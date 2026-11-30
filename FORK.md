@@ -45,6 +45,13 @@ non vanno in conflitto:
   resoconto e nei task. La ri-trascrizione ha un limite di tempo, scaduto il quale resta il testo dal
   vivo. Dettagli in [docs/fork/glossary-numbers.md](docs/fork/glossary-numbers.md). Codice in
   `frontend/src-tauri/src/glossary/`.
+- **Recording guard** (acceso di default, impostazioni in Settings > Recording): avviso se il canale
+  dell'audio della riunione o il microfono restano muti troppo a lungo durante una registrazione;
+  marcatore "[audio interrotto mm:ss]" nella trascrizione quando il microfono viene sostituito;
+  salvataggio dei pezzi audio a prova di crash (scrittura atomica, memoria limitata, il fallimento
+  del salvataggio non ferma mai la registrazione) e recupero automatico all'avvio di una
+  registrazione interrotta. Dettagli in [docs/fork/recording-guard.md](docs/fork/recording-guard.md).
+  Codice in `frontend/src-tauri/src/recording_guard/` e `audio/checkpoint_files.rs`.
 
 Durante un merge da upstream, cercare `Fork:` per ritrovare tutti gli agganci.
 
