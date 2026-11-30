@@ -15,6 +15,7 @@ pub const IDLE_LIMIT: u32 = 60;
 const MAX_SPANS: usize = 20_000;
 /// Hard cap on one recording: a reader that was never stopped ends by itself.
 pub const MAX_SECONDS: f64 = 8.0 * 3600.0;
+#[cfg_attr(not(windows), allow(dead_code))]
 const MAX_NAME_CHARS: usize = 60;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,6 +26,7 @@ pub struct Span {
 }
 
 /// A display name usable as a label; None for anything odd.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn clean_name(raw: &str) -> Option<String> {
     let name = raw.trim();
     let ok = !name.is_empty() && name.chars().count() <= MAX_NAME_CHARS && !name.chars().any(char::is_control) && !name.contains(['[', ']']);
@@ -33,6 +35,7 @@ pub fn clean_name(raw: &str) -> Option<String> {
 
 /// One line of the reader: `T<TAB>name<TAB>name...` (Teams found, these people show as speaking,
 /// possibly nobody) or `X` (no Teams window). Anything else is an error.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn parse_line(line: &str) -> Result<Option<Vec<String>>, String> {
     let line = line.trim_end_matches(['\r', '\n']);
     if line == "X" {
