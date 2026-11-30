@@ -48,6 +48,7 @@ pub mod doodle;
 pub mod notifications;
 mod fork_store; // Fork: small JSON settings files
 pub mod health; // Fork: health check of the meeting -> Notion flow
+pub mod glossary; // Fork: user glossary and uncertain-value marking
 pub mod meeting_automation; // Fork: automatic meetings, meeting bar, shortcut, audio retention
 pub mod meeting_edit; // Fork: merge meetings, remove parts of a meeting
 pub mod notion_agent; // Fork: recap and tasks in Notion (via Claude Code)
@@ -727,6 +728,7 @@ pub fn run() {
             // Fork: optional features, all off until turned on in Settings.
             custom_models::latin_filter::apply(_app.handle());
             teams_speaker::init(_app.handle());
+            glossary::init(_app.handle());
             post_meeting::start(_app.handle().clone());
             health::start(_app.handle().clone());
             meeting_automation::start(_app.handle().clone());
@@ -791,6 +793,8 @@ pub fn run() {
             voiceprint::voiceprint_delete,
             voiceprint::voiceprint_meeting_speakers,
             voiceprint::voiceprint_name_cluster,
+            glossary::glossary_settings_get,
+            glossary::glossary_settings_set,
             custom_models::latin_filter::latin_filter_get,
             custom_models::latin_filter::latin_filter_set,
             // Fork: merge meetings, remove parts of a meeting

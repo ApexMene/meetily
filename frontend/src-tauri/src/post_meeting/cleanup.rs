@@ -81,7 +81,7 @@ struct Segment {
 /// is kept as it is.
 pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, model: &str, meeting_id: &str, folder: &Path) -> Result<(usize, usize), String> {
     let dir = super::data_dir(app).ok_or("app data directory unavailable")?;
-    let prompt = load_prompt(&dir);
+    let prompt = format!("{}\n{}", load_prompt(&dir), crate::glossary::critical::PROMPT_NOTE);
     let alt = load_alt_texts(folder);
     speakers::tag_meeting(pool, meeting_id, folder).await; // no-op when the segments are already tagged
     let runs = speakers::load(folder);
