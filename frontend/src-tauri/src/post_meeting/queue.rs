@@ -168,6 +168,11 @@ fn list_jobs(dir: &Path) -> Vec<(PathBuf, Job)> {
     jobs
 }
 
+/// Meetings still to process (queued, waiting or retrying).
+pub fn queued_count<R: Runtime>(app: &AppHandle<R>) -> usize {
+    super::data_dir(app).map_or(0, |dir| list_jobs(&dir).len())
+}
+
 /// Queued jobs that already failed at least once (for the health check).
 pub fn failing_jobs<R: Runtime>(app: &AppHandle<R>) -> usize {
     super::data_dir(app).map_or(0, |dir| list_jobs(&dir).iter().filter(|(_, job)| job.attempts > 0).count())
@@ -187,6 +192,7 @@ async fn run_due_jobs<R: Runtime>(app: &AppHandle<R>, dir: &Path) {
         set_running(Some(&job.meeting_id));
         let result = run_job(app, &pool, &path, &mut job).await;
         set_running(None);
+        super::progress::end(&job.meeting_id);
         match result {
             Ok(Some(outcome)) => {
                 let record = serde_json::json!({

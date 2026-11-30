@@ -14,6 +14,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { MergeBar } from '@/components/MeetingEdit/MergeBar'; // Fork: merge meetings
+import { ProgressCard } from '@/components/PostMeeting/ProgressCard'; // Fork: after-meeting progress
 import { useRecordingState } from '@/contexts/RecordingStateContext';
 import { useImportDialog } from '@/contexts/ImportDialogContext';
 import { useConfig } from '@/contexts/ConfigContext';
@@ -796,6 +797,7 @@ const Sidebar: React.FC = () => {
         {!isCollapsed && (
 
           <div className="flex-shrink-0 p-2 border-t border-gray-100">
+            <ProgressCard />
             <button
               onClick={handleRecordingToggle}
               disabled={isRecording}

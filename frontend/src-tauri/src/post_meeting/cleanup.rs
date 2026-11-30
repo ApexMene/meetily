@@ -102,9 +102,13 @@ pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, model:
             }
         })
         .collect();
+    let starts: Vec<Option<f64>> = rows.iter().map(|row| row.try_get::<Option<f64>, _>("audio_start_time").ok().flatten()).collect();
+    let chunks = segments.len().div_ceil(CHUNK);
+    super::progress::step(meeting_id, super::progress::Step::Cleanup, Some(model.to_string()), chunks as u32, None);
     let env = crate::notion_agent::claude_env(app);
     let mut updates: Vec<(&str, Option<String>)> = Vec::new(); // None = drop
-    for chunk in segments.chunks(CHUNK) {
+    for (n, chunk) in segments.chunks(CHUNK).enumerate() {
+        super::progress::advance(meeting_id, n as u32, starts.get(n * CHUNK).copied().flatten());
         let content = numbered(chunk);
         let request = Request {
             model,

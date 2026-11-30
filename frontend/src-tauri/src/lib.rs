@@ -775,6 +775,7 @@ pub fn run() {
             post_meeting::jobs::post_meeting_retry,
             post_meeting::jobs::post_meeting_open_url,
             post_meeting::jobs::post_meeting_open_jobs,
+            post_meeting::progress::post_meeting_progress,
             health::health_status,
             health::health_run,
             custom_models::second_opinion::second_opinion_list,

@@ -93,6 +93,7 @@ Properties of each task:
   - if the computed date falls on Saturday or Sunday -> move it to the following Monday (work meetings).
 - priority: 4/4 if urgent/blocking others or due within 2 days; 3/4 if due within the week; otherwise 2/4.
 - Other: `{"meetily_id":"<meetily_id>","source":"meetily"}`
+- Icon: `https://api.iconify.design/lucide/circle-check.svg?color=%239a9aa2` (Blocked tasks: `circle-pause`). Never an emoji, never an empty page icon.
 - Task body: 1-3 lines of context ("From the meeting <title> of DD/MM: ...") + mention of the recap page.
 
 Deduplication: if an open task already covers the same action, do NOT create a new one: cite it in the recap

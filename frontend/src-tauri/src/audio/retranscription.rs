@@ -130,6 +130,8 @@ pub async fn start_retranscription_with_alt<R: Runtime>(
 
     // Unload the engine after the batch job (success, failure, or cancellation)
     super::common::unload_engine_after_batch(use_parakeet).await;
+    // Fork: a manual re-transcription has no job to clear the progress shown in the sidebar.
+    crate::post_meeting::progress::end_unless_job(&meeting_id);
 
     // Guard will automatically clear flag on drop
     // No need for manual: RETRANSCRIPTION_IN_PROGRESS.store(false, Ordering::SeqCst);
@@ -214,6 +216,7 @@ async fn run_retranscription<R: Runtime>(
     );
 
     // Emit progress: decoding
+    crate::post_meeting::progress::step(&meeting_id, crate::post_meeting::progress::Step::Preparing, None, 0, None);
     emit_progress(&app, &meeting_id, "decoding", 5, "Decoding audio file...");
 
     // Check for cancellation
@@ -359,6 +362,14 @@ async fn run_retranscription<R: Runtime>(
 
     let processable_count = processable_segments.len();
     info!("Processing {} segments (after splitting)", processable_count);
+    let main_model_name = model.clone().unwrap_or_else(|| if use_parakeet { "Parakeet (live model)".into() } else { "Whisper".into() });
+    crate::post_meeting::progress::step(
+        &meeting_id,
+        crate::post_meeting::progress::Step::Transcribing,
+        Some(main_model_name),
+        processable_count as u32,
+        Some(duration_seconds),
+    );
 
     // Process each speech segment with progress updates
     let mut all_transcripts: Vec<(String, f64, f64)> = Vec::new(); // (text, start_ms, end_ms)
@@ -386,6 +397,8 @@ async fn run_retranscription<R: Runtime>(
                 segment_duration_sec
             ),
         );
+
+        crate::post_meeting::progress::advance(&meeting_id, i as u32, Some(segment.start_timestamp_ms / 1000.0));
 
         // Skip very short segments (< 100ms of audio = 1600 samples at 16kHz)
         if segment.samples.len() < 1600 {
@@ -447,16 +460,20 @@ async fn run_retranscription<R: Runtime>(
     let alt_texts: Option<Vec<String>> = match alt_model {
         Some(AltModel::Ctc(dir)) if !all_transcripts.is_empty() => {
             emit_progress(&app, &meeting_id, "transcribing", 80, "Second opinion model...");
+            let alt_name = dir.file_name().map(|name| name.to_string_lossy().to_string());
+            crate::post_meeting::progress::step(&meeting_id, crate::post_meeting::progress::Step::SecondOpinion, alt_name, kept_segments.len() as u32, None);
+            let progress_id = meeting_id.clone();
             let indices = kept_segments.clone();
             let segments_for_alt = processable_segments;
             let started = std::time::Instant::now();
             let outcome = tokio::task::spawn_blocking(move || -> Result<Vec<String>> {
                 let mut model = crate::parakeet_engine::ctc_model::CtcModel::load(&dir).map_err(|e| anyhow!("second opinion model: {}", e))?;
                 let mut texts = Vec::with_capacity(indices.len());
-                for &i in &indices {
+                for (n, &i) in indices.iter().enumerate() {
                     if RETRANSCRIPTION_CANCELLED.load(Ordering::SeqCst) {
                         return Err(anyhow!("Retranscription cancelled"));
                     }
+                    crate::post_meeting::progress::advance(&progress_id, n as u32, Some(segments_for_alt[i].start_timestamp_ms / 1000.0));
                     texts.push(model.transcribe(&segments_for_alt[i].samples).unwrap_or_default());
                 }
                 Ok(texts)
@@ -467,15 +484,17 @@ async fn run_retranscription<R: Runtime>(
         }
         Some(AltModel::Parakeet(name)) if !all_transcripts.is_empty() && use_parakeet => {
             emit_progress(&app, &meeting_id, "transcribing", 80, "Second opinion model...");
+            crate::post_meeting::progress::step(&meeting_id, crate::post_meeting::progress::Step::SecondOpinion, Some(name.clone()), kept_segments.len() as u32, None);
             let started = std::time::Instant::now();
             let outcome: Result<Vec<String>> = async {
                 // Swaps the model in the shared engine (one model in memory at a time).
                 let engine = get_or_init_parakeet(&app, Some(&name)).await.map_err(|e| anyhow!("second opinion model: {}", e))?;
                 let mut texts = Vec::with_capacity(kept_segments.len());
-                for &i in &kept_segments {
+                for (n, &i) in kept_segments.iter().enumerate() {
                     if RETRANSCRIPTION_CANCELLED.load(Ordering::SeqCst) {
                         return Err(anyhow!("Retranscription cancelled"));
                     }
+                    crate::post_meeting::progress::advance(&meeting_id, n as u32, Some(processable_segments[i].start_timestamp_ms / 1000.0));
                     texts.push(engine.transcribe_audio(processable_segments[i].samples.clone()).await.unwrap_or_default());
                 }
                 Ok(texts)

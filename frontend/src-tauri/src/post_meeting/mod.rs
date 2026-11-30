@@ -14,6 +14,7 @@
 
 mod cleanup;
 pub mod jobs;
+pub mod progress;
 mod queue;
 mod retranscribe;
 
