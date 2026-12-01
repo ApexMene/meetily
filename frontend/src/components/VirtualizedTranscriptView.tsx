@@ -8,6 +8,7 @@ import { ConfidenceIndicator } from "./ConfidenceIndicator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { RecordingStatusBar } from "./RecordingStatusBar";
 import { motion, AnimatePresence } from "framer-motion";
+import { Bookmark } from "lucide-react";
 import { TranscriptSegmentData } from "@/types";
 
 export interface VirtualizedTranscriptViewProps {
@@ -108,8 +109,33 @@ const TranscriptSegment = memo(function TranscriptSegment({
     searchQuery?: string;
     onTimestampClick?: (seconds: number) => void;
 }) {
-    const displayText = cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text);
-    const content = renderHighlightedText(displayText, searchQuery);
+    const isBookmark = text.trim().startsWith('[BOOKMARK]');
+    const rawDisplayText = isBookmark
+        ? text.trim().replace(/^\[BOOKMARK\]\s*/i, '') || 'Key moment marked'
+        : (cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text));
+    const content = renderHighlightedText(rawDisplayText, searchQuery);
+
+    if (isBookmark) {
+        return (
+            <div id={`segment-${id}`} className="my-2 px-3 py-2 rounded-lg bg-card border border-border border-l-2 border-l-rec flex items-center gap-2.5">
+                {onTimestampClick ? (
+                    <button
+                        type="button"
+                        onClick={() => onTimestampClick(timestamp)}
+                        className="font-mono text-[11px] tabular-nums text-muted-foreground hover:text-foreground shrink-0 cursor-pointer transition-colors"
+                    >
+                        {formatRecordingTime(timestamp)}
+                    </button>
+                ) : (
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground shrink-0">
+                        {formatRecordingTime(timestamp)}
+                    </span>
+                )}
+                <Bookmark className="w-3.5 h-3.5 text-rec shrink-0" strokeWidth={1.75} />
+                <span className="text-xs font-medium text-foreground">{content}</span>
+            </div>
+        );
+    }
 
     return (
         <div id={`segment-${id}`} className="group py-2 px-2 -mx-2 rounded-lg hover:bg-raised/40 transition-colors">

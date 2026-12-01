@@ -61,6 +61,64 @@ struct Voiceprints {
 
 static SETTINGS: Store<Settings> = Store::new("voiceprints/settings.json");
 static VOICEPRINTS: Store<Voiceprints> = Store::new("voiceprints/voiceprints.json");
+static LIVE_MODEL: std::sync::Mutex<Option<model::SpeakerModel>> = std::sync::Mutex::new(None);
+
+/// Fork: real-time speaker identification on a single live audio chunk (works on Meet, Zoom,
+/// Teams, or any system audio without depending on Teams UI). Uses only the already-installed
+/// WeSpeaker ONNX model and enrolled voiceprints; returns None immediately if unavailable.
+pub fn identify_live_chunk<R: Runtime>(
+    app: &AppHandle<R>,
+    samples: &[f32],
+    sample_rate: u32,
+) -> Option<String> {
+    if samples.is_empty() || sample_rate == 0 {
+        return None;
+    }
+    let settings = SETTINGS.get(app);
+    let store = VOICEPRINTS.get(app);
+    if store.people.is_empty() {
+        return None;
+    }
+
+    // Resample to 16 kHz mono if needed
+    let mono_16k: std::borrow::Cow<'_, [f32]> = if sample_rate == 16_000 {
+        std::borrow::Cow::Borrowed(samples)
+    } else {
+        let ratio = sample_rate as f64 / 16_000.0;
+        let out_len = ((samples.len() as f64) / ratio).floor() as usize;
+        if out_len < (model::MIN_SECONDS * 16_000.0) as usize {
+            return None;
+        }
+        let mut out = Vec::with_capacity(out_len);
+        for i in 0..out_len {
+            let pos = i as f64 * ratio;
+            let idx = pos as usize;
+            let frac = (pos - idx as f64) as f32;
+            let a = samples[idx];
+            let b = samples.get(idx + 1).copied().unwrap_or(a);
+            out.push(a + (b - a) * frac);
+        }
+        std::borrow::Cow::Owned(out)
+    };
+
+    if mono_16k.len() < (model::MIN_SECONDS * 16_000.0) as usize {
+        return None;
+    }
+
+    let mut guard = LIVE_MODEL.lock().ok()?;
+    if guard.is_none() {
+        let path = crate::custom_models::speaker_model::model_path(app)?;
+        *guard = model::SpeakerModel::load(&path).ok();
+    }
+    let speaker_model = guard.as_mut()?;
+    let embedding = speaker_model.embed(&mono_16k).ok().flatten()?;
+    let (idx, _) = cluster::best_match(
+        &embedding,
+        store.people.iter().map(|p| p.embedding.as_slice()),
+        settings.match_threshold,
+    )?;
+    store.people.get(idx).map(|p| p.name.clone())
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Group {

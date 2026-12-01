@@ -236,7 +236,19 @@ export function TranscriptPanel({
               onPause={() => setIsPlaying(false)}
               onEnded={() => setIsPlaying(false)}
               onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-              onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+              onLoadedMetadata={(e) => {
+                setDuration(e.currentTarget.duration);
+                try {
+                  const tParam = new URLSearchParams(window.location.search).get('t');
+                  const target = tParam ? Number(tParam) : NaN;
+                  if (Number.isFinite(target) && target > 0 && target < e.currentTarget.duration) {
+                    e.currentTarget.currentTime = target;
+                    setCurrentTime(target);
+                  }
+                } catch {
+                  // Ignore URL parse errors
+                }
+              }}
             />
             <button
               type="button"

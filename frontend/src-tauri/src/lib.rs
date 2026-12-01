@@ -57,6 +57,7 @@ pub mod post_meeting; // Fork: re-transcription, clean-up and Notion after the m
 mod teams_speaker; // Fork: Teams active speaker (optional, off by default)
 mod voiceprint; // Fork: speaker voiceprints (embeddings of the remote voices)
 mod speakers; // Fork: microphone/system timeline (speakers.json)
+pub mod ask_meetings; // Fork: cross-meeting local Q&A using configured AI provider
 pub mod ollama;
 pub mod onboarding;
 pub mod openai;
@@ -927,6 +928,9 @@ pub fn run() {
             groq::groq::get_groq_models,
             api::api_get_meetings,
             api::api_search_transcripts,
+            ask_meetings::api_ask_meetings,
+            ask_meetings::api_list_action_items,
+            ask_meetings::api_sync_meeting_to_notion,
             api::api_get_profile,
             api::api_save_profile,
             api::api_update_profile,

@@ -238,7 +238,17 @@ pub fn start_transcription_task<R: Runtime>(
                         .max(queued.saturating_sub(completed_before));
 
                     let chunk_timestamp = chunk.timestamp;
+                    let chunk_sample_rate = chunk.sample_rate;
                     let chunk_duration = chunk.data.len() as f64 / chunk.sample_rate as f64;
+                    let live_source = crate::speakers::live_dominant(
+                        chunk_timestamp,
+                        chunk_timestamp + chunk_duration,
+                    );
+                    let voiceprint_audio = if live_source == Some(crate::speakers::Source::System) {
+                        Some(chunk.data.clone())
+                    } else {
+                        None
+                    };
                     let processing_started = Instant::now();
 
                     if !engine_clone.is_model_loaded().await {
@@ -276,14 +286,18 @@ pub fn start_transcription_task<R: Runtime>(
                                         SEQUENCE_COUNTER.fetch_add(1, Ordering::SeqCst);
                                     // Fork: glossary correction (no-op without a glossary)
                                     let transcript = crate::glossary::apply(&transcript);
-                                    // Fork: live speaker attribution (mic = you, system = others / active Teams colleague)
-                                    let live_source = crate::speakers::live_dominant(
-                                        chunk_timestamp,
-                                        chunk_timestamp + chunk_duration,
-                                    );
+                                    // Fork: live speaker attribution (mic = you, system = Teams active speaker or live Voiceprint match)
                                     let speaker = live_source.map(|s| s.as_str().to_string());
                                     let speaker_name = if live_source == Some(crate::speakers::Source::System) {
-                                        crate::teams_speaker::current_speaker()
+                                        crate::teams_speaker::current_speaker().or_else(|| {
+                                            voiceprint_audio.as_deref().and_then(|samples| {
+                                                crate::voiceprint::identify_live_chunk(
+                                                    &app_clone,
+                                                    samples,
+                                                    chunk_sample_rate,
+                                                )
+                                            })
+                                        })
                                     } else {
                                         None
                                     };

@@ -98,16 +98,34 @@ Choose the workflow that fits your stack, or combine them:
 ### 4. Architecture
 
 ```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'background': '#151618',
+    'primaryColor': '#1a1b1d',
+    'primaryTextColor': '#e6e7eb',
+    'primaryBorderColor': '#28292d',
+    'lineColor': '#52525b',
+    'secondaryColor': '#1f2023',
+    'tertiaryColor': '#151618',
+    'fontFamily': 'Inter, Segoe UI, system-ui, sans-serif'
+  }
+}}%%
 flowchart LR
-  A["Mic + System Audio"] --> B["Rust Audio Pipeline + Guard"]
-  B --> C["Local ASR (Parakeet v3 Ultra / Whisper)"]
-  B --> D["Speaker Attribution + Teams Reader"]
-  C --> E["Local SQLite + Audio Folder"]
+  classDef capture fill:#1f2023,stroke:#e5484d,stroke-width:1.5px,color:#e6e7eb
+  classDef engine fill:#1a1b1d,stroke:#28292d,stroke-width:1px,color:#e6e7eb
+  classDef store fill:#151618,stroke:#3f3f46,stroke-width:1.5px,color:#f4f4f6
+  classDef surface fill:#1a1b1d,stroke:#28292d,stroke-width:1px,color:#e6e7eb
+
+  A["Mic + System Audio"]:::capture --> B["Rust Audio Pipeline + Guard"]:::engine
+  B --> C["Local ASR (Parakeet v3 Ultra / Whisper)"]:::engine
+  B --> D["Speaker Attribution + Voiceprint"]:::engine
+  C --> E[("Local SQLite + Audio Folder")]:::store
   D --> E
-  E --> F["Linear Desktop UI (Tauri + Next.js)"]
-  E --> G["Local MCP Server (stdio JSON-RPC)"]
-  F --> H["Obsidian Vault / Notion / Markdown"]
-  G --> I["Claude Code / Antigravity / Cursor"]
+  E --> F["Linear Desktop UI (Tauri + Next.js)"]:::surface
+  E --> G["Local MCP Server (stdio JSON-RPC)"]:::surface
+  F --> H["Obsidian Vault | Notion | Markdown"]:::surface
+  G --> I["Claude Code | Antigravity | Cursor"]:::surface
 ```
 
 ---

@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronDown, ChevronRight, FileText, Settings, PanelLeftClose, PanelLeftOpen, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, Sun, Moon } from 'lucide-react';
+import { ChevronDown, ChevronRight, CheckSquare, FileText, Settings, PanelLeftClose, PanelLeftOpen, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter, usePathname } from 'next/navigation';
 import { useSidebar } from './SidebarProvider';
@@ -528,6 +528,23 @@ const Sidebar: React.FC = () => {
               </TooltipContent>
             </Tooltip>
 
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => router.push('/tasks')}
+                  className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
+                    pathname === '/tasks' ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-raised/60'
+                  }`}
+                >
+                  <CheckSquare className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>Tasks</p>
+              </TooltipContent>
+            </Tooltip>
+
             {betaFeatures.importAndRetranscribe && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -812,6 +829,26 @@ const Sidebar: React.FC = () => {
                 )}
                 <Home className="w-4 h-4 text-muted-foreground relative z-10" strokeWidth={1.5} />
                 <span className="relative z-10">Overview</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => router.push('/tasks')}
+                className={`relative w-full flex items-center gap-2 px-2.5 h-8 rounded-md text-[13px] font-medium transition-colors ${
+                  pathname === '/tasks'
+                    ? 'text-foreground'
+                    : 'text-foreground/75 hover:bg-raised/60 hover:text-foreground'
+                }`}
+              >
+                {pathname === '/tasks' && (
+                  <motion.span
+                    layoutId="sidebar-nav-pill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    className="absolute inset-0 rounded-md bg-raised -z-0"
+                  />
+                )}
+                <CheckSquare className="w-4 h-4 text-muted-foreground relative z-10" strokeWidth={1.5} />
+                <span className="relative z-10">Tasks</span>
               </button>
 
               {betaFeatures.importAndRetranscribe && (

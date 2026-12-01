@@ -2,14 +2,15 @@ import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptVie
 import { PermissionWarning } from '@/components/PermissionWarning';
 import { HomeDashboard } from './HomeDashboard';
 import { Button } from '@/components/ui/button';
-import { Copy, GlobeIcon } from 'lucide-react';
+import { Bookmark, Copy, GlobeIcon } from 'lucide-react';
 import { useTranscripts } from '@/contexts/TranscriptContext';
 import { useConfig } from '@/contexts/ConfigContext';
 import { useRecordingState } from '@/contexts/RecordingStateContext';
 import { usePermissionCheck } from '@/hooks/usePermissionCheck';
 import { ModalType } from '@/hooks/useModalState';
 import { useIsLinux } from '@/hooks/usePlatform';
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { toast } from 'sonner';
 
 interface TranscriptPanelProps {
   isProcessingStop: boolean;
@@ -26,11 +27,46 @@ export function TranscriptPanel({
   onStartRecording,
   isRecordingDisabled,
 }: TranscriptPanelProps) {
-  const { transcripts, transcriptContainerRef, copyTranscript } = useTranscripts();
+  const { transcripts, transcriptContainerRef, copyTranscript, addTranscript } = useTranscripts();
   const { transcriptModelConfig } = useConfig();
   const { isRecording, isPaused, isStartingRecording } = useRecordingState();
   const { checkPermissions, isChecking, hasSystemAudio, hasMicrophone } = usePermissionCheck();
   const isLinux = useIsLinux();
+
+  const handleAddBookmark = useCallback(() => {
+    const last = transcripts[transcripts.length - 1];
+    const nowSecs = last?.audio_end_time ?? last?.audio_start_time ?? 0;
+    const now = new Date();
+    const wall = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+    addTranscript({
+      text: '[BOOKMARK] Key moment marked',
+      timestamp: wall,
+      source: 'Bookmark',
+      sequence_id: -Date.now(),
+      chunk_start_time: nowSecs,
+      is_partial: false,
+      confidence: 1.0,
+      audio_start_time: nowSecs,
+      audio_end_time: nowSecs,
+      duration: 0,
+    });
+    const mins = Math.floor(nowSecs / 60).toString().padStart(2, '0');
+    const secs = Math.floor(nowSecs % 60).toString().padStart(2, '0');
+    toast.success('Moment bookmarked', { description: `Marked at [${mins}:${secs}]` });
+  }, [transcripts, addTranscript]);
+
+  // Global Ctrl+M / Cmd+M live bookmark shortcut while recording
+  useEffect(() => {
+    if (!isRecording) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        handleAddBookmark();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isRecording, handleAddBookmark]);
 
   const segments = useMemo(() =>
     transcripts.map(t => ({
@@ -86,6 +122,21 @@ export function TranscriptPanel({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {isRecording && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-2.5 text-xs font-medium bg-card border-border hover:bg-raised"
+              onClick={handleAddBookmark}
+              title="Bookmark key moment (Ctrl+M)"
+            >
+              <Bookmark className="w-3.5 h-3.5 mr-1.5 text-rec" strokeWidth={1.5} />
+              <span>Bookmark</span>
+              <kbd className="hidden sm:inline-block ml-1.5 px-1 py-0.5 text-[10px] font-mono text-muted-foreground bg-background border border-border rounded">
+                Ctrl M
+              </kbd>
+            </Button>
+          )}
           {transcripts?.length > 0 && (
             <Button
               variant="outline"

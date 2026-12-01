@@ -7,7 +7,12 @@ import { invoke } from "@tauri-apps/api/core"
 import Analytics from "@/lib/analytics"
 import AnalyticsConsentSwitch from "./AnalyticsConsentSwitch"
 import { useConfig, NotificationSettings } from "@/contexts/ConfigContext"
-import { getObsidianVaultPath, setObsidianVaultPath } from "@/lib/obsidian"
+import {
+  getObsidianVaultPath,
+  setObsidianVaultPath,
+  getObsidianAutoSave,
+  setObsidianAutoSave,
+} from "@/lib/obsidian"
 import { toast } from "sonner"
 
 export function PreferenceSettings() {
@@ -23,12 +28,19 @@ export function PreferenceSettings() {
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [previousNotificationsEnabled, setPreviousNotificationsEnabled] = useState<boolean | null>(null);
   const [obsidianVault, setObsidianVault] = useState<string>('');
+  const [obsidianAutoSave, setObsidianAutoSaveState] = useState<boolean>(false);
   const [obsidianSaved, setObsidianSaved] = useState(false);
   const hasTrackedViewRef = useRef(false);
 
   useEffect(() => {
     setObsidianVault(getObsidianVaultPath());
+    setObsidianAutoSaveState(getObsidianAutoSave());
   }, []);
+
+  const handleToggleObsidianAutoSave = (checked: boolean) => {
+    setObsidianAutoSaveState(checked);
+    setObsidianAutoSave(checked);
+  };
 
   const handleSaveObsidianVault = () => {
     setObsidianVaultPath(obsidianVault);
@@ -218,6 +230,16 @@ export function PreferenceSettings() {
             {obsidianSaved && <Check className="w-3.5 h-3.5 text-foreground" strokeWidth={1.75} />}
             <span>{obsidianSaved ? 'Saved' : 'Save'}</span>
           </button>
+        </div>
+        <div className="flex items-center justify-between gap-4 pt-1">
+          <span className="text-xs text-muted-foreground">
+            Auto-save to Obsidian vault when a meeting summary completes
+          </span>
+          <Switch
+            checked={obsidianAutoSave}
+            onCheckedChange={handleToggleObsidianAutoSave}
+            disabled={!obsidianVault.trim()}
+          />
         </div>
       </div>
 

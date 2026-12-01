@@ -10,6 +10,11 @@ import { ModelConfig } from '@/components/ModelSettingsModal';
 import { useSidebar } from '@/components/Sidebar/SidebarProvider';
 import { invoke as invokeTauri } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
+import {
+  exportNoteToObsidianVault,
+  getObsidianAutoSave,
+  getObsidianVaultPath,
+} from '@/lib/obsidian';
 import Analytics from '@/lib/analytics';
 
 import {
@@ -263,6 +268,36 @@ export function useSummaryGeneration({
             : 'Your meeting summary is ready',
           duration: 4000,
         });
+      }
+
+      // Optional auto-save to local Obsidian vault when enabled in Settings -> General
+      const vaultPath = getObsidianVaultPath();
+      if (vaultPath && getObsidianAutoSave()) {
+        const summaryMd = typeof (summary as any)?.markdown === 'string' ? (summary as any).markdown : '';
+        const formatTime = (seconds: number | undefined, fallback?: string) => {
+          if (seconds === undefined) return fallback || '[--:--]';
+          const total = Math.floor(seconds);
+          const mins = Math.floor(total / 60);
+          const secs = total % 60;
+          return `[${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}]`;
+        };
+        const lines = (transcripts || []).map((t) => {
+          const ts = formatTime(t.audio_start_time, t.timestamp);
+          const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ' **Others:**' : '';
+          return `- \`${ts}\`${spk} ${t.text.trim()}`;
+        });
+        void exportNoteToObsidianVault(vaultPath, {
+          title: meetingName || (meeting as { title?: string }).title || 'Untitled Meeting',
+          createdAt: meeting.created_at,
+          summaryMarkdown: summaryMd,
+          transcriptLines: lines,
+        })
+          .then(({ filename }) => {
+            toast.success('Auto-saved to Obsidian', { description: filename });
+          })
+          .catch((err) => {
+            console.warn('Obsidian auto-save skipped:', err);
+          });
       }
       if (meetingName && onMeetingUpdated) {
         await onMeetingUpdated();

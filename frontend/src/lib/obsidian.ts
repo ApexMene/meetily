@@ -1,6 +1,25 @@
 import { writeTextFile } from '@tauri-apps/plugin-fs';
 
 const OBSIDIAN_VAULT_KEY = 'meetily_obsidian_vault_path';
+const OBSIDIAN_AUTOSAVE_KEY = 'meetily_obsidian_auto_save';
+
+export function getObsidianAutoSave(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(OBSIDIAN_AUTOSAVE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setObsidianAutoSave(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(OBSIDIAN_AUTOSAVE_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function getObsidianVaultPath(): string {
   if (typeof window === 'undefined') return '';

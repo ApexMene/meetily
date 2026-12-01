@@ -9,6 +9,7 @@ import { useSidebar } from '@/components/Sidebar/SidebarProvider';
 import { useConfig } from '@/contexts/ConfigContext';
 import { useImportDialog } from '@/contexts/ImportDialogContext';
 import { openCommandPalette } from '@/components/CommandPalette';
+import { AskMeetingsCard } from '@/components/AskMeetingsCard';
 import {
   AudioDevice,
   fetchAudioDevices,
@@ -272,6 +273,9 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             </div>
           </div>
         </div>
+
+        {/* Ask Your Meetings — cross-meeting local Q&A */}
+        <AskMeetingsCard />
 
         {/* Asymmetric Linear workspace: Recent meetings (2/3) + Capture desk (1/3) */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
