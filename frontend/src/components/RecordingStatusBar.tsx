@@ -9,17 +9,11 @@ interface RecordingStatusBarProps {
 }
 
 export const RecordingStatusBar: React.FC<RecordingStatusBarProps> = ({ isPaused = false }) => {
-  // Get recording duration from backend-synced context (in seconds)
-  // Backend polls every 500ms, providing smooth updates
-  const { activeDuration, isRecording } = useRecordingState();
-
-  // Display state synced from backend
+  const { activeDuration } = useRecordingState();
   const [displaySeconds, setDisplaySeconds] = useState(0);
 
-  // Sync with backend duration when it changes (handles refresh/navigation)
   useEffect(() => {
     if (activeDuration !== null) {
-      // Round to nearest second to avoid decimal issues
       setDisplaySeconds(Math.floor(activeDuration));
     }
   }, [activeDuration]);
@@ -32,15 +26,18 @@ export const RecordingStatusBar: React.FC<RecordingStatusBarProps> = ({ isPaused
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: -10 }}
+      initial={{ opacity: 0.98, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.2 }}
-      className="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg mb-2"
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      className="inline-flex items-center gap-2.5 px-3 py-1.5 bg-card border border-border rounded-lg mb-2"
     >
-      <div className={`w-2 h-2 rounded-full ${isPaused ? 'bg-orange-500' : 'bg-red-500 animate-pulse'}`} />
-      <span className={`text-sm ${isPaused ? 'text-orange-700' : 'text-gray-700'}`}>
-        {isPaused ? 'Paused' : 'Recording'} • {formatDuration(displaySeconds)}
+      <span className={`w-2 h-2 rounded-full shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-rec'}`} />
+      <span className="text-xs font-medium text-foreground">
+        {isPaused ? 'Paused' : 'Recording'}
+      </span>
+      <span className="text-xs font-mono tabular-nums text-muted-foreground">
+        {formatDuration(displaySeconds)}
       </span>
     </motion.div>
   );

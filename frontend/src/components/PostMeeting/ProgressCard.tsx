@@ -80,11 +80,11 @@ export function ProgressCard() {
 
   if (!p) {
     return (
-      <button onClick={open} className="w-full mb-2 px-3 py-2 text-left rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 transition-colors">
-        <div className="text-xs font-medium text-gray-700">After the meeting</div>
-        <div className="text-xs text-gray-500 mt-0.5">
+      <button onClick={open} className="w-full mb-1.5 px-2.5 py-2 text-left rounded-lg border border-border bg-card hover:bg-raised/70 transition-colors">
+        <div className="text-xs font-medium text-foreground">Post-meeting queue</div>
+        <div className="text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums">
           {status.queued} {status.queued === 1 ? 'meeting' : 'meetings'} waiting
-          {status.recording ? ' · starts when the recording ends' : ''}
+          {status.recording ? ' · after stop' : ''}
         </div>
       </button>
     );
@@ -93,9 +93,9 @@ export function ProgressCard() {
   const fraction = p.total > 0 ? Math.min(1, p.done / p.total) : null;
   const where =
     p.audioSeconds != null && p.audioTotalSeconds
-      ? `${minutes(p.audioSeconds)} of ${minutes(p.audioTotalSeconds)}`
+      ? `${minutes(p.audioSeconds)} / ${minutes(p.audioTotalSeconds)}`
       : p.total > 0
-        ? `${p.done} of ${p.total}`
+        ? `${p.done} / ${p.total}`
         : null;
   const left = timeLeft(p);
   const steps = status.steps.length ? status.steps : [p.step];
@@ -105,34 +105,34 @@ export function ProgressCard() {
   return (
     <button
       onClick={open}
-      title="Open the after-the-meeting window"
-      className="w-full mb-2 px-3 py-2 text-left rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 transition-colors"
+      title="Open post-meeting jobs"
+      className="w-full mb-1.5 px-2.5 py-2 text-left rounded-lg border border-border bg-card hover:bg-raised/70 transition-colors"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs font-medium text-gray-800 truncate">{LABELS[p.step]}</span>
+        <span className="text-xs font-medium text-foreground truncate">{LABELS[p.step]}</span>
         {index >= 0 && (
-          <span className="text-[11px] text-gray-500 tabular-nums flex-shrink-0">
-            step {index + 1} of {steps.length}
+          <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums flex-shrink-0">
+            {index + 1}/{steps.length}
           </span>
         )}
       </div>
       {shortModel(p.model) && (
-        <div className="text-[11px] text-gray-500 truncate" title={p.model ?? undefined}>
+        <div className="text-[11px] font-mono text-muted-foreground truncate mt-0.5" title={p.model ?? undefined}>
           {shortModel(p.model)}
         </div>
       )}
-      <div className="mt-2 h-1 rounded-full bg-gray-200 overflow-hidden">
+      <div className="mt-2 h-1 rounded-full bg-raised overflow-hidden">
         {fraction != null ? (
-          <div className="h-full bg-blue-600 transition-[width] duration-500" style={{ width: `${Math.max(2, fraction * 100)}%` }} />
+          <div className="h-full bg-foreground transition-[width] duration-500" style={{ width: `${Math.max(4, fraction * 100)}%` }} />
         ) : (
-          <div className="h-full w-1/3 bg-blue-600/60 animate-pulse" />
+          <div className="h-full w-1/3 bg-foreground/60" />
         )}
       </div>
-      <div className="mt-1.5 flex justify-between gap-2 text-[11px] text-gray-500 tabular-nums">
+      <div className="mt-1.5 flex justify-between gap-2 text-[10.5px] font-mono text-muted-foreground tabular-nums">
         <span>{where ?? 'working'}</span>
         {left && <span>{left}</span>}
       </div>
-      {others > 0 && <div className="mt-1 text-[11px] text-gray-500">then {others} more {others === 1 ? 'meeting' : 'meetings'}</div>}
+      {others > 0 && <div className="mt-1 text-[10.5px] text-muted-foreground">+{others} queued</div>}
     </button>
   );
 }
