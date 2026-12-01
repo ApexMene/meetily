@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, BookOpen, Download, Pencil } from 'lucide-react';
 import { ContinueButton } from '@/components/MeetingEdit/ContinueButton';
 import { MeetingSummary, SummaryProcessResponse } from '@/types';
 import { useSidebar } from '@/components/Sidebar/SidebarProvider';
@@ -62,6 +62,9 @@ export default function PageContent({
   const [customPrompt, setCustomPrompt] = useState<string>('');
   const isRecording = false;
   const [activeTab, setActiveTab] = useState<MeetingDetailsTab>('transcript');
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   // Ref to store the modal open function from SummaryGeneratorButtonGroup
   const openModelSettingsRef = useRef<(() => void) | null>(null);
@@ -143,6 +146,34 @@ export default function PageContent({
     meeting,
   });
 
+  const startEditingTitle = () => {
+    const current = meetingData.meetingTitle || meeting.title || '';
+    setTitleDraft(current);
+    setIsEditingTitle(true);
+    requestAnimationFrame(() => {
+      titleInputRef.current?.focus();
+      titleInputRef.current?.select();
+    });
+  };
+
+  const commitTitleEdit = async () => {
+    const trimmed = titleDraft.trim();
+    const current = (meetingData.meetingTitle || meeting.title || '').trim();
+    setIsEditingTitle(false);
+    if (!trimmed || trimmed === current) return;
+    try {
+      await invoke('api_save_meeting_title', {
+        meetingId: meeting.id,
+        title: trimmed,
+      });
+      meetingData.updateMeetingTitle(trimmed);
+      toast.success('Title updated');
+    } catch (error) {
+      console.error('Failed to rename meeting:', error);
+      toast.error('Failed to update title');
+    }
+  };
+
   // Track page view
   useEffect(() => {
     Analytics.trackPageView('meeting_details');
@@ -206,9 +237,40 @@ export default function PageContent({
             <span>Overview</span>
           </button>
           <span className="text-muted-foreground/50 select-none">/</span>
-          <span className="text-[13px] font-medium text-foreground truncate">
-            {meetingData.meetingTitle || meeting.title}
-          </span>
+          {isEditingTitle ? (
+            <input
+              ref={titleInputRef}
+              type="text"
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={() => void commitTitleEdit()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void commitTitleEdit();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setIsEditingTitle(false);
+                }
+              }}
+              className="h-7 px-2 min-w-[180px] max-w-[360px] rounded-md bg-background border border-foreground/30 text-[13px] font-medium text-foreground focus:outline-none"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={startEditingTitle}
+              title="Click to rename meeting"
+              className="group/title inline-flex items-center gap-1.5 min-w-0 max-w-[380px] px-1.5 py-0.5 -mx-1 rounded-md hover:bg-raised transition-colors text-left"
+            >
+              <span className="text-[13px] font-medium text-foreground truncate">
+                {meetingData.meetingTitle || meeting.title}
+              </span>
+              <Pencil
+                className="w-3 h-3 text-muted-foreground opacity-0 group-hover/title:opacity-100 transition-opacity shrink-0"
+                strokeWidth={1.5}
+              />
+            </button>
+          )}
           {meeting.created_at && (
             <span className="hidden sm:inline font-mono text-[11px] tabular-nums text-muted-foreground shrink-0 ml-1">
               {new Date(meeting.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
@@ -216,7 +278,25 @@ export default function PageContent({
           )}
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={copyOperations.handleExportObsidian}
+            title="Save note with YAML frontmatter directly into your Obsidian vault"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised active:scale-[0.98] transition-all"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+            <span className="hidden md:inline">Obsidian</span>
+          </button>
+          <button
+            type="button"
+            onClick={copyOperations.handleExportMarkdown}
+            title="Export summary & transcript as Markdown (.md)"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised active:scale-[0.98] transition-all"
+          >
+            <Download className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Export .md</span>
+          </button>
           {!isRecording && (
             <ContinueButton meetingId={meeting.id} meetingTitle={meetingData.meetingTitle || meeting.title} />
           )}

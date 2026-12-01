@@ -206,7 +206,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
               type="button"
               onClick={onStartRecording}
               disabled={isStarting || isDisabled}
-              className="group h-8 px-3.5 inline-flex items-center gap-2 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-rec hover:text-rec-foreground active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+              className="group h-8 px-3.5 inline-flex items-center gap-2 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:!bg-rec hover:!text-white active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
             >
               <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-white shrink-0 transition-colors duration-150" aria-hidden="true" />
               <span>{isStarting ? 'Starting…' : 'Record now'}</span>
@@ -347,7 +347,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                 type="button"
                 onClick={onStartRecording}
                 disabled={isStarting || isDisabled}
-                className="group w-full h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-[13.5px] font-medium bg-primary text-primary-foreground hover:bg-rec hover:text-rec-foreground active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                className="group w-full h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-[13.5px] font-medium bg-primary text-primary-foreground hover:!bg-rec hover:!text-white active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
               >
                 <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-white shrink-0 transition-colors duration-150" aria-hidden="true" />
                 <span>{isStarting ? 'Starting recording…' : 'Record now'}</span>

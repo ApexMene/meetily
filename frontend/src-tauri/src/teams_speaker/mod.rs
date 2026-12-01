@@ -30,6 +30,18 @@ pub struct Settings {
 static SETTINGS: Store<Settings> = Store::new("teams-speaker/settings.json");
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
+static LIVE_SPEAKER: Mutex<Option<String>> = Mutex::new(None);
+
+pub(super) fn set_live_speaker(name: Option<String>) {
+    if let Ok(mut live) = LIVE_SPEAKER.lock() {
+        *live = name;
+    }
+}
+
+/// Fork: current single active Teams speaker name during a live recording, if any.
+pub fn current_speaker() -> Option<String> {
+    LIVE_SPEAKER.lock().ok().and_then(|live| live.clone())
+}
 
 struct Session {
     stop: Arc<AtomicBool>,
@@ -43,6 +55,7 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
 
 /// A recording starts. Returns immediately.
 pub fn start() {
+    set_live_speaker(None);
     if !ENABLED.load(Ordering::Relaxed) {
         return;
     }
@@ -78,6 +91,7 @@ pub fn start() {
 
 /// Stops the reader without saving anything.
 pub fn stop() {
+    set_live_speaker(None);
     if let Some(session) = SESSION.lock().ok().and_then(|mut s| s.take()) {
         session.stop.store(true, Ordering::Relaxed);
     }
@@ -85,6 +99,7 @@ pub fn stop() {
 
 /// The recording stopped: saves what was read next to it. Never blocks the caller.
 pub fn stop_and_save(folder: &Path) {
+    set_live_speaker(None);
     let Some(session) = SESSION.lock().ok().and_then(|mut s| s.take()) else { return };
     session.stop.store(true, Ordering::Relaxed);
     let folder = folder.to_path_buf();

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import { ChevronDown, ChevronRight, FileText, Settings, PanelLeftClose, PanelLeftOpen, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter, usePathname } from 'next/navigation';
@@ -796,14 +797,21 @@ const Sidebar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => router.push('/')}
-                className={`w-full flex items-center gap-2 px-2.5 h-8 rounded-md text-[13px] font-medium transition-colors ${
+                className={`relative w-full flex items-center gap-2 px-2.5 h-8 rounded-md text-[13px] font-medium transition-colors ${
                   pathname === '/'
-                    ? 'bg-raised text-foreground'
+                    ? 'text-foreground'
                     : 'text-foreground/75 hover:bg-raised/60 hover:text-foreground'
                 }`}
               >
-                <Home className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
-                <span>Overview</span>
+                {pathname === '/' && (
+                  <motion.span
+                    layoutId="sidebar-nav-pill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    className="absolute inset-0 rounded-md bg-raised -z-0"
+                  />
+                )}
+                <Home className="w-4 h-4 text-muted-foreground relative z-10" strokeWidth={1.5} />
+                <span className="relative z-10">Overview</span>
               </button>
 
               {betaFeatures.importAndRetranscribe && (
@@ -820,14 +828,21 @@ const Sidebar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => pathname === '/feedback' ? router.replace('/settings') : router.push('/settings')}
-                className={`w-full flex items-center gap-2 px-2.5 h-8 rounded-md text-[13px] font-medium transition-colors ${
+                className={`relative w-full flex items-center gap-2 px-2.5 h-8 rounded-md text-[13px] font-medium transition-colors ${
                   pathname === '/settings'
-                    ? 'bg-raised text-foreground'
+                    ? 'text-foreground'
                     : 'text-foreground/75 hover:bg-raised/60 hover:text-foreground'
                 }`}
               >
-                <Settings className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
-                <span>Settings</span>
+                {pathname === '/settings' && (
+                  <motion.span
+                    layoutId="sidebar-nav-pill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    className="absolute inset-0 rounded-md bg-raised -z-0"
+                  />
+                )}
+                <Settings className="w-4 h-4 text-muted-foreground relative z-10" strokeWidth={1.5} />
+                <span className="relative z-10">Settings</span>
               </button>
             </div>
           )}

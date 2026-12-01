@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import Analytics from '@/lib/analytics';
 import { invoke as invokeTauri } from '@tauri-apps/api/core';
 import { hasVisibleSummaryContent } from '@/lib/summary-content';
+import { exportNoteToObsidianVault, getObsidianVaultPath } from '@/lib/obsidian';
 
 interface UseCopyOperationsProps {
   meeting: any;
@@ -194,8 +195,163 @@ export function useCopyOperations({
     }
   }, [aiSummary, meetingTitle, meeting, blockNoteSummaryRef]);
 
+  // Export full meeting (summary + timestamped transcript) as a local .md file
+  const handleExportMarkdown = useCallback(async () => {
+    try {
+      const title = (meetingTitle || meeting.title || 'Untitled Meeting').trim();
+      const dateStr = meeting.created_at
+        ? new Date(meeting.created_at).toLocaleString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '';
+
+      // 1. Extract summary markdown if available
+      let summaryMarkdown = '';
+      if (hasVisibleSummaryContent(aiSummary)) {
+        if (blockNoteSummaryRef.current?.getMarkdown) {
+          summaryMarkdown = await blockNoteSummaryRef.current.getMarkdown();
+        }
+        if (!summaryMarkdown && aiSummary && typeof aiSummary.markdown === 'string') {
+          summaryMarkdown = aiSummary.markdown;
+        }
+        if (!summaryMarkdown && aiSummary) {
+          summaryMarkdown = Object.entries(aiSummary)
+            .filter(([key]) => !['markdown', 'summary_json', '_section_order', 'MeetingName'].includes(key))
+            .map(([, section]) => {
+              if (section && typeof section === 'object' && 'title' in section && 'blocks' in section) {
+                return `### ${section.title}\n\n${section.blocks.map((b: any) => `- ${b.content}`).join('\n')}`;
+              }
+              return '';
+            })
+            .filter((s) => s.trim())
+            .join('\n\n');
+        }
+      }
+
+      // 2. Fetch full transcript (fallback to in-memory transcripts if outside Tauri)
+      let allTranscripts = await fetchAllTranscripts(meeting.id);
+      if (!allTranscripts.length && transcripts?.length) {
+        allTranscripts = transcripts;
+      }
+
+      const formatTime = (seconds: number | undefined, fallbackTimestamp?: string): string => {
+        if (seconds === undefined) return fallbackTimestamp || '[--:--]';
+        const totalSecs = Math.floor(seconds);
+        const mins = Math.floor(totalSecs / 60);
+        const secs = totalSecs % 60;
+        return `[${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}]`;
+      };
+
+      const parts: string[] = [`# ${title}`];
+      if (dateStr) parts.push(`*${dateStr}*`);
+
+      if (summaryMarkdown.trim()) {
+        parts.push(`## Summary\n\n${summaryMarkdown.trim()}`);
+      }
+
+      if (allTranscripts.length > 0) {
+        const lines = allTranscripts.map((t) => {
+          const ts = formatTime(t.audio_start_time, t.timestamp);
+          const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ' **Others:**' : '';
+          return `- \`${ts}\`${spk} ${t.text.trim()}`;
+        });
+        parts.push(`## Transcript\n\n${lines.join('\n')}`);
+      }
+
+      const md = parts.join('\n\n') + '\n';
+      const slug = title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60) || 'meeting';
+      const datePrefix = meeting.created_at
+        ? new Date(meeting.created_at).toISOString().slice(0, 10) + '-'
+        : '';
+      const filename = `${datePrefix}${slug}.md`;
+
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      toast.success('Exported Markdown', { description: filename });
+    } catch (error) {
+      console.error('❌ Failed to export markdown:', error);
+      toast.error('Failed to export Markdown');
+    }
+  }, [aiSummary, meetingTitle, meeting, transcripts, blockNoteSummaryRef, fetchAllTranscripts]);
+
+  // Export meeting directly into configured local Obsidian Vault folder (with YAML frontmatter)
+  const handleExportObsidian = useCallback(async () => {
+    const vaultPath = getObsidianVaultPath();
+    if (!vaultPath) {
+      toast.error('Obsidian vault not configured', {
+        description: 'Set your Obsidian vault folder in Settings → General.',
+      });
+      return;
+    }
+
+    try {
+      const title = (meetingTitle || meeting.title || 'Untitled Meeting').trim();
+
+      let summaryMarkdown = '';
+      if (hasVisibleSummaryContent(aiSummary)) {
+        if (blockNoteSummaryRef.current?.getMarkdown) {
+          summaryMarkdown = await blockNoteSummaryRef.current.getMarkdown();
+        }
+        if (!summaryMarkdown && aiSummary && typeof aiSummary.markdown === 'string') {
+          summaryMarkdown = aiSummary.markdown;
+        }
+      }
+
+      let allTranscripts = await fetchAllTranscripts(meeting.id);
+      if (!allTranscripts.length && transcripts?.length) {
+        allTranscripts = transcripts;
+      }
+
+      const formatTime = (seconds: number | undefined, fallbackTimestamp?: string): string => {
+        if (seconds === undefined) return fallbackTimestamp || '[--:--]';
+        const totalSecs = Math.floor(seconds);
+        const mins = Math.floor(totalSecs / 60);
+        const secs = totalSecs % 60;
+        return `[${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}]`;
+      };
+
+      const transcriptLines = allTranscripts.map((t) => {
+        const ts = formatTime(t.audio_start_time, t.timestamp);
+        const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ' **Others:**' : '';
+        return `- \`${ts}\`${spk} ${t.text.trim()}`;
+      });
+
+      const { filename } = await exportNoteToObsidianVault(vaultPath, {
+        title,
+        createdAt: meeting.created_at,
+        summaryMarkdown,
+        transcriptLines,
+      });
+
+      toast.success('Saved to Obsidian vault', { description: filename });
+    } catch (error) {
+      console.error('❌ Failed to export to Obsidian:', error);
+      toast.error('Failed to save to Obsidian', {
+        description: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }, [aiSummary, meetingTitle, meeting, transcripts, blockNoteSummaryRef, fetchAllTranscripts]);
+
   return {
     handleCopyTranscript,
     handleCopySummary,
+    handleExportMarkdown,
+    handleExportObsidian,
   };
 }

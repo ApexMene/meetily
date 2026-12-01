@@ -1,12 +1,21 @@
 <div align="center">
-  <img src="docs/screenshots/meetily-icon.png" width="96" height="96" alt="Meetily" />
+  <img src="docs/screenshots/meetily-icon.png" width="92" height="92" alt="Meetily" />
   <h1>Meetily</h1>
-  <p>Local-first meeting recorder, live transcription, and structured notes — redesigned with a Linear-inspired interface.</p>
+  <p><strong>Local-first meeting recorder, live transcription, and structured notes.</strong><br/>100% offline audio &amp; speech-to-text, Notion &amp; Obsidian native workflows, built-in local MCP server, and a Linear-inspired interface.</p>
   <p>
-    <a href="https://github.com/ApexMene/meetily/releases"><strong>Releases</strong></a> ·
-    <a href="DESIGN.md"><strong>Design System</strong></a> ·
-    <a href="FORK.md"><strong>Fork Guide</strong></a> ·
-    <a href="docs/fork/meeting-edit.md"><strong>Meeting Edit Docs</strong></a>
+    <a href="https://github.com/ApexMene/meetily/releases"><img src="https://img.shields.io/github/v/release/ApexMene/meetily?include_prereleases&style=flat-square&color=1f2023&labelColor=151618&label=release" alt="Release" /></a>
+    <img src="https://img.shields.io/badge/platform-Windows%20(NSIS)-1f2023?style=flat-square&labelColor=151618" alt="Windows" />
+    <img src="https://img.shields.io/badge/processing-100%25%20Local-1f2023?style=flat-square&labelColor=151618" alt="100% Local" />
+    <img src="https://img.shields.io/badge/integrations-Notion%20%7C%20Obsidian%20%7C%20MCP-1f2023?style=flat-square&labelColor=151618" alt="Integrations" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f2023?style=flat-square&labelColor=151618" alt="MIT License" /></a>
+  </p>
+  <p>
+    <a href="https://github.com/ApexMene/meetily/releases"><strong>Download</strong></a> |
+    <a href="#interface"><strong>Interface</strong></a> |
+    <a href="#capabilities"><strong>Capabilities</strong></a> |
+    <a href="#knowledge-integrations-notion--obsidian--mcp"><strong>Notion &amp; Obsidian</strong></a> |
+    <a href="mcp-server/README.md"><strong>Local MCP</strong></a> |
+    <a href="DESIGN.md"><strong>Design System</strong></a>
   </p>
 </div>
 
@@ -15,31 +24,90 @@
 ## Interface
 
 <p align="center">
-  <img src="docs/screenshots/overview-dark.png" alt="Meetily Overview — Linear Dark" width="100%" />
+  <img src="docs/screenshots/meetily-demo.gif" alt="Meetily interactive overview" width="100%" />
+</p>
+
+<details>
+<summary><strong>Static screenshots (auto-adapts to GitHub Light / Dark theme)</strong></summary>
+<br/>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.png" />
+    <img src="docs/screenshots/overview-dark.png" alt="Meetily Overview" width="100%" />
+  </picture>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/settings-dark.png" alt="Meetily Settings — Linear Dark" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/settings-light.png" />
+    <img src="docs/screenshots/settings-dark.png" alt="Meetily Settings" width="100%" />
+  </picture>
 </p>
+
+</details>
 
 ---
 
-## Highlights (ApexMene Fork)
+## Why This Edition
 
-- **Linear-inspired UI/UX (Dark & Light)** — Monochrome graphite dark mode (`#151618` / `#1a1b1d` / `#1f2023`) and crisp neutral light mode, `Instrument Sans` + `JetBrains Mono` (`tabular-nums`) for timecodes and metrics, collapsible sidebar with hover-morph app mark, and an Overview dashboard with weekly/monthly stats and quick capture.
-- **Continue Recording, Merge & Trim** — Resume recording directly into an existing meeting (concatenating audio via FFmpeg and merging `speakers.json`), Ctrl+click multiple meetings in the sidebar to merge them on a continuous timeline, or remove off-topic segments from both transcript and audio.
-- **100% Local Audio & Live Transcription** — Captures microphone and system audio locally with Whisper, Parakeet, or custom Hugging Face / local models.
-- **Speaker Attribution & Diarization** — Automatic `[mic]` / `[system]` tags stored in SQLite, optional Teams active-speaker reader on Windows, and ONNX voiceprint clustering.
-- **Glossary & Uncertain Values** — Custom domain terms fed to the transcription engine; post-meeting second-opinion cross-check marks disputed numbers, versions, IPs, and dates with `(?)`.
-- **Recording Guard** — Silent-channel alerts, hardware swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
-- **Built-in Local MCP Server** ([`mcp-server/meetily_mcp.py`](mcp-server/meetily_mcp.py)) — Zero-dependency Python 3 MCP server (`stdio`, JSON-RPC 2.0) that gives Claude Code, Antigravity, Cursor, or any MCP client read-only access to your local SQLite database (`list_meetings`, `get_meeting`, `search_transcripts`, `get_meeting_stats`, `export_meeting_markdown`). No cloud, no hosting required.
-- **Post-Meeting Automation & Notion** — Optional automatic meeting detection, post-meeting re-transcription, Claude Code cleanup & summary provider (with task owners, deadlines, and quote evidence), and direct Notion sync.
+| Capability | Meetily (ApexMene) | Cloud Meeting Bots |
+| :--- | :--- | :--- |
+| **Audio & Speech-to-Text** | 100% local (Parakeet v3 / Whisper / Custom ONNX) | Uploaded to third-party servers |
+| **Bot in the Call** | None (captures OS audio + mic directly) | Visible bot joins every call |
+| **Live Speaker Attribution** | Real-time `You` / `Others` + Teams active speaker name | Cloud diarization after call |
+| **Post-Meeting Editing** | Continue recording, Merge meetings, Trim segments | Limited or unavailable |
+| **Knowledge Sync** | Your choice: **Notion**, **Obsidian Vault**, or `.md` | Locked to proprietary workspace |
+| **AI Agent Access** | Built-in zero-dependency **Local MCP Server** | Paid API / cloud webhooks |
+| **Interface** | Linear-inspired Dark & Light UI, `Ctrl+K` palette | Web dashboard |
+
+---
+
+## Capabilities
+
+### 1. Capture & Live Transcription
+- **Local ASR Engines**: Runs `parakeet-tdt-0.6b-v3-int8` out of the box for real-time low-latency transcription, with full support for local Whisper and custom Hugging Face / ONNX models.
+- **Live Speaker Attribution**: Displays `You` (microphone) and `Others` (system audio) live as segments appear, and surfaces the specific colleague's name in real time when the optional Windows Teams active-speaker reader is enabled.
+- **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
+- **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
+- **Domain Glossary & Second Opinion**: Feed custom terminology to the transcription engine and optionally cross-check disputed numbers, versions, IPs, and dates after the call.
+
+### 2. Meeting Editing & Playback
+- **Continue Recording**: Resume recording directly into an existing saved meeting, concatenating audio via FFmpeg, appending transcript segments on a continuous timeline, and merging `speakers.json`.
+- **Merge & Trim**: Ctrl+click meetings in the sidebar to merge multi-part sessions, or remove off-topic segments from both transcript and audio.
+- **Synced Audio Playback**: Click any `[MM:SS]` transcript timestamp to jump and play local meeting audio immediately, with variable playback speed (`1x` - `2x`).
+- **Fast Review**: Inline full-text search inside transcripts with live match counter, plus click-to-rename titles directly in the top breadcrumb bar.
+
+### 3. Knowledge Integrations (Notion | Obsidian | MCP)
+Choose the workflow that fits your stack, or combine them:
+
+- **Obsidian Vault (100% Local)**: Configure your local vault path in `Settings -> General`, then save any meeting in 1 click as `YYYY-MM-DD <Title>.md` with structured YAML frontmatter (`title`, `date`, `type`, `source`, `tags`), summary, and timestamped transcript.
+- **Notion Sync**: Push structured summaries and action items directly to your Notion workspace.
+- **1-Click Markdown Export**: Download a clean `.md` bundle (summary + speaker-tagged transcript) from any meeting.
+- **Built-in Local MCP Server**: Give Claude Code, Antigravity, Cursor, or any MCP client read-only access to your local SQLite database with zero cloud hosting and zero external dependencies.
+
+### 4. Architecture
+
+```mermaid
+flowchart LR
+  A["Mic + System Audio"] --> B["Rust Audio Pipeline + Guard"]
+  B --> C["Local ASR (Parakeet v3 / Whisper)"]
+  B --> D["Speaker Attribution + Teams Reader"]
+  C --> E["Local SQLite + Audio Folder"]
+  D --> E
+  E --> F["Linear Desktop UI (Tauri + Next.js)"]
+  E --> G["Local MCP Server (stdio JSON-RPC)"]
+  F --> H["Obsidian Vault / Notion / Markdown"]
+  G --> I["Claude Code / Antigravity / Cursor"]
+```
 
 ---
 
 ## Local MCP Server
 
-Connect Claude Code, Antigravity, or Cursor directly to your local Meetily meetings (zero hosting, zero external dependencies):
+Connect any MCP-compatible AI assistant directly to your local Meetily SQLite database (Python 3 stdlib only, zero external packages, zero server hosting):
 
 ```json
 {
@@ -52,24 +120,33 @@ Connect Claude Code, Antigravity, or Cursor directly to your local Meetily meeti
 }
 ```
 
-See [`mcp-server/README.md`](mcp-server/README.md) for all tools and `MEETILY_DB_PATH` configuration.
+Exposed read-only tools: `list_meetings` | `get_meeting` | `search_transcripts` | `get_meeting_stats` | `export_meeting_markdown`.
+See [`mcp-server/README.md`](mcp-server/README.md) for `MEETILY_DB_PATH` and WSL/Windows configuration.
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl + K` / `Cmd + K` | Open Command Palette (jump to meetings, start recording, switch theme) |
+| `Ctrl + Click` (Sidebar) | Select multiple meetings to merge |
+| `Enter` / `Esc` (Title) | Save or cancel inline title rename in Meeting Details |
 
 ---
 
 ## Installation (Windows)
 
-Download the latest signed NSIS installer (`meetily_<version>_x64-setup.exe`) from [GitHub Releases](https://github.com/ApexMene/meetily/releases). Subsequent updates are delivered automatically via the fork updater.
+1. Download the latest NSIS installer (`meetily_<version>_x64-setup.exe`) from **[GitHub Releases](https://github.com/ApexMene/meetily/releases)**.
+2. Run the installer and select your audio devices on the Overview Capture Desk.
+3. Future updates are delivered automatically via the built-in updater.
 
-For local builds, release workflows, and upstream sync rules, see [FORK.md](FORK.md).
+For local builds, release workflows, and fork internals, see [`FORK.md`](FORK.md) and [`docs/fork/meeting-edit.md`](docs/fork/meeting-edit.md).
 
 ---
 
-## Contributors
+## Maintainer & Credits
 
-- **[Gianluca Meneghetti (@ApexMene)](https://github.com/ApexMene)** — Fork maintainer, UI/UX Linear redesign, Continue recording, local MCP server, Notion & post-meeting workflow
-- **[Leonardo Rocca (@LeoRock-13)](https://github.com/LeoRock-13/meetily)** — Core fork architecture, custom models, Claude Code provider, meeting automation, merge/trim, recording guard & Windows release pipeline
-- **[Alessandro Kuz (@AlessandroKuz)](https://github.com/AlessandroKuz)** — Product ideas, testing & feature design (Continue recording, transcript aggregation)
-
-## Credits
-
-Forked from [Zackriya-Solutions/meetily](https://github.com/Zackriya-Solutions/meetily) and [LeoRock-13/meetily](https://github.com/LeoRock-13/meetily). Licensed under MIT.
+- **Maintainer**: [Gianluca Meneghetti (@ApexMene)](https://github.com/ApexMene)
+- **Thanks & Contributions**: [@LeoRock-13](https://github.com/LeoRock-13) | [@AlessandroKuz](https://github.com/AlessandroKuz)
+- **Upstream**: Originally forked from [Zackriya-Solutions/meetily](https://github.com/Zackriya-Solutions/meetily) | Licensed under [MIT](LICENSE).

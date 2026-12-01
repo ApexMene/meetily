@@ -165,9 +165,9 @@ export function RecordingSettings({ onSave }: RecordingSettingsProps) {
 
   if (loading) {
     return (
-      <div className="animate-pulse">
-        <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
-        <div className="h-8 bg-gray-200 rounded mb-4"></div>
+      <div className="animate-pulse space-y-3">
+        <div className="h-4 bg-raised rounded w-1/4" />
+        <div className="h-10 bg-raised rounded" />
       </div>
     );
   }
@@ -175,106 +175,98 @@ export function RecordingSettings({ onSave }: RecordingSettingsProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold mb-4">Recording Settings</h3>
-        <p className="text-sm text-gray-600 mb-6">
-          Configure how your audio recordings are saved during meetings.
+        <h3 className="text-sm font-medium text-foreground">Recording Settings</h3>
+        <p className="text-xs text-muted-foreground mt-1">
+          Configure how audio recordings and default devices are managed during meetings.
         </p>
       </div>
 
-      {/* Auto Save Toggle */}
-      <div className="flex items-center justify-between p-4 border rounded-lg">
-        <div className="flex-1">
-          <div className="font-medium">Save Audio Recordings</div>
-          <div className="text-sm text-gray-600">
-            Automatically save audio files when recording stops
+      {/* Grouped Linear rows */}
+      <div className="rounded-lg border border-border bg-card divide-y divide-border overflow-hidden">
+        {/* Auto Save Toggle */}
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <div className="min-w-0">
+            <div className="text-[13px] font-medium text-foreground">Save Audio Recordings</div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              Automatically save audio files ({preferences.file_format.toUpperCase()}) when recording stops
+            </div>
           </div>
+          <Switch
+            checked={preferences.auto_save}
+            onCheckedChange={handleAutoSaveToggle}
+            disabled={saving}
+          />
         </div>
-        <Switch
-          checked={preferences.auto_save}
-          onCheckedChange={handleAutoSaveToggle}
-          disabled={saving}
-        />
-      </div>
 
-      {/* Folder Location - Only shown when auto_save is enabled */}
-      {preferences.auto_save && (
-        <div className="space-y-4">
-          <div className="p-4 border rounded-lg bg-gray-50">
-            <div className="font-medium mb-2">Save Location</div>
-            <div className="text-sm text-gray-600 mb-3 break-all">
-              {preferences.save_folder || 'Default folder'}
+        {/* Folder Location - Only shown when auto_save is enabled */}
+        {preferences.auto_save ? (
+          <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+            <div className="min-w-0">
+              <div className="text-[13px] font-medium text-foreground">Save Location</div>
+              <div className="font-mono text-[11.5px] text-muted-foreground mt-0.5 break-all">
+                {preferences.save_folder || 'Default folder'}
+              </div>
             </div>
             <button
+              type="button"
               onClick={handleOpenFolder}
-              className="flex items-center gap-2 px-3 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md border border-border bg-background text-foreground/85 hover:bg-raised hover:text-foreground active:scale-[0.98] transition-all shrink-0"
             >
-              <FolderOpen className="w-4 h-4" />
-              Open Folder
+              <FolderOpen className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+              Open folder
             </button>
           </div>
+        ) : (
+          <div className="px-4 py-3 bg-background/50">
+            <p className="text-xs text-muted-foreground">
+              Audio saving is disabled. Enable &ldquo;Save Audio Recordings&rdquo; to keep local meeting audio.
+            </p>
+          </div>
+        )}
 
-          <div className="p-4 border rounded-lg bg-blue-50">
-            <div className="text-sm text-blue-800">
-              <strong>File Format:</strong> {preferences.file_format.toUpperCase()} files
+        {/* Recording Notification Toggle */}
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <div className="min-w-0">
+            <div className="text-[13px] font-medium text-foreground">Recording Start Notification</div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              Show reminder to inform participants when recording starts
             </div>
-            <div className="text-xs text-blue-600 mt-1">
-              Recordings are saved with timestamp: recording_YYYYMMDD_HHMMSS.{preferences.file_format}
-            </div>
           </div>
+          <Switch
+            checked={showRecordingNotification}
+            onCheckedChange={handleNotificationToggle}
+          />
         </div>
-      )}
-
-      {/* Info when auto_save is disabled */}
-      {!preferences.auto_save && (
-        <div className="p-4 border rounded-lg bg-yellow-50">
-          <div className="text-sm text-yellow-800">
-            Audio recording is disabled. Enable "Save Audio Recordings" to automatically save your meeting audio.
-          </div>
-        </div>
-      )}
-
-      {/* Recording Notification Toggle */}
-      <div className="flex items-center justify-between p-4 border rounded-lg">
-        <div className="flex-1">
-          <div className="font-medium">Recording Start Notification</div>
-          <div className="text-sm text-gray-600">
-            Show reminder to inform participants when recording starts
-          </div>
-        </div>
-        <Switch
-          checked={showRecordingNotification}
-          onCheckedChange={handleNotificationToggle}
-        />
       </div>
 
       {/* Device Preferences */}
-      <div className="space-y-4">
-        <div className="border-t pt-6">
-          <h4 className="text-base font-medium text-gray-900 mb-4">Default Audio Devices</h4>
-          <p className="text-sm text-gray-600 mb-4">
-            Set your preferred microphone and system audio devices for recording. These will be automatically selected when starting new recordings.
+      <div className="space-y-3 pt-2">
+        <div>
+          <h4 className="text-sm font-medium text-foreground">Default Audio Devices</h4>
+          <p className="text-xs text-muted-foreground mt-1">
+            Preferred microphone and system audio devices used automatically for new recordings.
           </p>
+        </div>
 
-          {isRecording && (
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md p-2 mb-4"
-            >
-              Device selection is locked while a recording is in progress. Connecting a new device mid-recording will not switch to it. Stop the current meeting to change devices.
-            </p>
-          )}
+        {isRecording && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-xs text-muted-foreground bg-card border border-border rounded-md px-3 py-2"
+          >
+            Device selection is locked while a recording is in progress. Stop the current meeting to change devices.
+          </p>
+        )}
 
-          <div className="border rounded-lg p-4 bg-gray-50">
-            <DeviceSelection
-              selectedDevices={{
-                micDevice: preferences.preferred_mic_device,
-                systemDevice: preferences.preferred_system_device
-              }}
-              onDeviceChange={handleDeviceChange}
-              disabled={saving || isRecording}
-            />
-          </div>
+        <div className="border border-border rounded-lg p-4 bg-card">
+          <DeviceSelection
+            selectedDevices={{
+              micDevice: preferences.preferred_mic_device,
+              systemDevice: preferences.preferred_system_device
+            }}
+            onDeviceChange={handleDeviceChange}
+            disabled={saving || isRecording}
+          />
         </div>
       </div>
     </div>

@@ -34,6 +34,11 @@ export interface VirtualizedTranscriptViewProps {
     totalCount?: number;
     loadedCount?: number;
     onLoadMore?: () => void;
+
+    // Optional inline search highlight
+    searchQuery?: string;
+    // Optional click-to-seek audio playback on segment timestamps
+    onTimestampClick?: (seconds: number) => void;
 }
 
 // Threshold for enabling virtualization (below this, use simple rendering)
@@ -63,6 +68,22 @@ function cleanStopWords(text: string): string {
     return cleanedText.replace(/\s+/g, ' ').trim();
 }
 
+function renderHighlightedText(text: string, query?: string) {
+    const trimmed = query?.trim();
+    if (!trimmed) return text;
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
+    return parts.map((part, i) =>
+        part.toLowerCase() === trimmed.toLowerCase() ? (
+            <mark key={i} className="bg-foreground/15 text-foreground rounded-sm px-0.5 font-medium">
+                {part}
+            </mark>
+        ) : (
+            part
+        )
+    );
+}
+
 // Memoized transcript segment component
 const TranscriptSegment = memo(function TranscriptSegment({
     id,
@@ -70,51 +91,73 @@ const TranscriptSegment = memo(function TranscriptSegment({
     text,
     confidence,
     speaker,
+    speakerName,
     isStreaming,
     showConfidence,
+    searchQuery,
+    onTimestampClick,
 }: {
     id: string;
     timestamp: number;
     text: string;
     confidence?: number;
     speaker?: 'mic' | 'system' | null;
+    speakerName?: string | null;
     isStreaming: boolean;
     showConfidence: boolean;
+    searchQuery?: string;
+    onTimestampClick?: (seconds: number) => void;
 }) {
     const displayText = cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text);
+    const content = renderHighlightedText(displayText, searchQuery);
 
     return (
         <div id={`segment-${id}`} className="group py-2 px-2 -mx-2 rounded-lg hover:bg-raised/40 transition-colors">
             <div className="flex items-start gap-3">
                 <Tooltip>
-                    <TooltipTrigger>
-                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground mt-1 flex-shrink-0 w-12 text-left select-none">
-                            {formatRecordingTime(timestamp)}
-                        </span>
+                    <TooltipTrigger asChild>
+                        {onTimestampClick ? (
+                            <button
+                                type="button"
+                                onClick={() => onTimestampClick(timestamp)}
+                                className="font-mono text-[11px] tabular-nums text-muted-foreground hover:text-foreground mt-1 flex-shrink-0 w-12 text-left select-none cursor-pointer transition-colors"
+                            >
+                                {formatRecordingTime(timestamp)}
+                            </button>
+                        ) : (
+                            <span className="font-mono text-[11px] tabular-nums text-muted-foreground mt-1 flex-shrink-0 w-12 text-left select-none">
+                                {formatRecordingTime(timestamp)}
+                            </span>
+                        )}
                     </TooltipTrigger>
                     <TooltipContent>
-                        {confidence !== undefined && showConfidence && (
-                            <ConfidenceIndicator confidence={confidence} showIndicator={showConfidence} />
-                        )}
+                        <div className="flex flex-col gap-1">
+                            {onTimestampClick && (
+                                <span className="text-[11px]">Play from {formatRecordingTime(timestamp)}</span>
+                            )}
+                            {confidence !== undefined && showConfidence && (
+                                <ConfidenceIndicator confidence={confidence} showIndicator={showConfidence} />
+                            )}
+                        </div>
                     </TooltipContent>
                 </Tooltip>
                 <div className="flex-1 min-w-0">
-                    {speaker && (
-                        // Fork: microphone = you, system audio = the other participants
+                    {(speaker || speakerName) && (
+                        // Fork: microphone = you, system audio = colleague name (Teams) or Others
                         <span className={`inline-block mr-2 rounded px-1.5 py-0.5 text-[11px] font-medium align-middle border ${
                             speaker === 'mic'
                                 ? 'bg-rec/10 text-rec border-rec/20'
-                                : 'bg-raised text-muted-foreground border-border'
+                                : 'bg-raised text-foreground/80 border-border'
                         }`}>
-                            {speaker === 'mic' ? 'You' : 'Others'}
+                            {speaker === 'mic' ? 'You' : (speakerName || 'Others')}
                         </span>
                     )}
                     {isStreaming ? (
                         <div className="bg-card border border-border rounded-lg px-3 py-2">
-                            <p className="text-[14.5px] text-foreground leading-[1.65]">{displayText}</p>
+                            <p className="text-[14.5px] text-foreground leading-[1.65]">{content}</p>
                         </div>
                     ) : (
-                        <p className="text-[14.5px] text-foreground/90 leading-[1.65]">{displayText}</p>
+                        <p className="text-[14.5px] text-foreground/90 leading-[1.65]">{content}</p>
                     )}
                 </div>
             </div>
@@ -136,6 +179,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     totalCount = 0,
     loadedCount = 0,
     onLoadMore,
+    searchQuery,
+    onTimestampClick,
 }) => {
     // Create scroll ref first - shared between virtualizer and auto-scroll hook
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -266,6 +311,15 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                 {isPaused ? 'Resume recording to continue capturing audio' : 'Speech will appear here as it is transcribed'}
                             </p>
                         </div>
+                    ) : searchQuery?.trim() ? (
+                        <div className="max-w-sm space-y-1.5">
+                            <h2 className="text-sm font-medium text-foreground">
+                                No matching segments
+                            </h2>
+                            <p className="text-xs text-muted-foreground">
+                                No transcript lines matched &ldquo;{searchQuery.trim()}&rdquo;
+                            </p>
+                        </div>
                     ) : (
                         <div className="max-w-sm space-y-2.5">
                             <h2 className="text-lg font-medium tracking-[-0.015em] text-foreground">
@@ -310,8 +364,11 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         text={getDisplayText(segment)}
                                         confidence={segment.confidence}
                                         speaker={segment.speaker}
+                                        speakerName={segment.speakerName}
                                         isStreaming={isStreaming}
                                         showConfidence={showConfidence}
+                                        searchQuery={searchQuery}
+                                        onTimestampClick={onTimestampClick}
                                     />
                                 </div>
                             );
@@ -367,8 +424,11 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         text={getDisplayText(segment)}
                                         confidence={segment.confidence}
                                         speaker={segment.speaker}
+                                        speakerName={segment.speakerName}
                                         isStreaming={isStreaming}
                                         showConfidence={showConfidence}
+                                        searchQuery={searchQuery}
+                                        onTimestampClick={onTimestampClick}
                                     />
                                 </motion.div>
                             );

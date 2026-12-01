@@ -110,6 +110,13 @@ pub fn load(folder: &Path) -> Vec<Run> {
         .unwrap_or_default()
 }
 
+/// The source that clearly dominates `start..end` (seconds) in the current live recording, if any.
+pub fn live_dominant(start: f64, end: f64) -> Option<Source> {
+    let guard = RECORDER.lock().ok()?;
+    let recorder = guard.as_ref()?;
+    dominant(&recorder.runs, start, end)
+}
+
 /// The source that clearly dominates `start..end` (seconds), if any.
 pub fn dominant(runs: &[Run], start: f64, end: f64) -> Option<Source> {
     let (mut mic, mut system) = (0.0, 0.0);

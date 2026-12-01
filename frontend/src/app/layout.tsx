@@ -4,7 +4,7 @@ import './globals.css'
 import { Instrument_Sans, JetBrains_Mono } from 'next/font/google'
 import Sidebar from '@/components/Sidebar'
 import { SidebarProvider } from '@/components/Sidebar/SidebarProvider'
-import { ThemeProvider } from '@/contexts/ThemeContext'
+import { ThemeProvider, useTheme } from '@/contexts/ThemeContext'
 import { CommandPalette } from '@/components/CommandPalette'
 import MainContent from '@/components/MainContent'
 import AnalyticsProvider from '@/components/AnalyticsProvider'
@@ -70,6 +70,27 @@ function ConditionalImportDialog({
 }
 
 // export { metadata } from './metadata'
+
+function ThemedToaster() {
+  const { theme } = useTheme();
+  return (
+    <Toaster
+      theme={theme}
+      position="bottom-right"
+      closeButton
+      toastOptions={{
+        classNames: {
+          toast:
+            'bg-card text-foreground border border-border shadow-lg font-sans text-xs rounded-lg',
+          title: 'text-foreground font-medium text-xs',
+          description: 'text-muted-foreground text-[11.5px]',
+          closeButton:
+            'bg-card border-border text-muted-foreground hover:text-foreground',
+        },
+      }}
+    />
+  );
+}
 
 export default function RootLayout({
   children,
@@ -291,9 +312,8 @@ export default function RootLayout({
             </TranscriptProvider>
           </RecordingStateProvider>
         </AnalyticsProvider>
+        <ThemedToaster />
         </ThemeProvider>
-
-        <Toaster position="bottom-center" closeButton />
       </body>
     </html>
   )

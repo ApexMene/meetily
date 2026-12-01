@@ -172,6 +172,11 @@ pub struct TranscriptUpdate {
     pub audio_start_time: f64, // Seconds from recording start (e.g., 125.3)
     pub audio_end_time: f64,   // Seconds from recording start (e.g., 128.6)
     pub duration: f64,          // Segment duration in seconds (e.g., 3.3)
+    // Fork: live speaker attribution ("mic" / "system") + optional Teams active speaker name
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speaker: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speaker_name: Option<String>,
 }
 
 // NOTE: get_transcript_history and get_recording_meeting_name functions
@@ -271,6 +276,17 @@ pub fn start_transcription_task<R: Runtime>(
                                         SEQUENCE_COUNTER.fetch_add(1, Ordering::SeqCst);
                                     // Fork: glossary correction (no-op without a glossary)
                                     let transcript = crate::glossary::apply(&transcript);
+                                    // Fork: live speaker attribution (mic = you, system = others / active Teams colleague)
+                                    let live_source = crate::speakers::live_dominant(
+                                        chunk_timestamp,
+                                        chunk_timestamp + chunk_duration,
+                                    );
+                                    let speaker = live_source.map(|s| s.as_str().to_string());
+                                    let speaker_name = if live_source == Some(crate::speakers::Source::System) {
+                                        crate::teams_speaker::current_speaker()
+                                    } else {
+                                        None
+                                    };
                                     let update = TranscriptUpdate {
                                         text: transcript,
                                         timestamp: format_current_timestamp(),
@@ -282,6 +298,8 @@ pub fn start_transcription_task<R: Runtime>(
                                         audio_start_time: chunk_timestamp,
                                         audio_end_time: chunk_timestamp + chunk_duration,
                                         duration: chunk_duration,
+                                        speaker,
+                                        speaker_name,
                                     };
 
                                     if app_clone.emit("transcript-update", &update).is_ok() {
@@ -507,6 +525,8 @@ pub fn emit_transcript_marker<R: Runtime>(app: &AppHandle<R>, text: String, star
         audio_start_time: start_secs,
         audio_end_time: end_secs.max(start_secs),
         duration,
+        speaker: None,
+        speaker_name: None,
     };
     if let Err(error) = app.emit("transcript-update", &update) {
         warn!("cannot emit the transcript marker: {}", error);

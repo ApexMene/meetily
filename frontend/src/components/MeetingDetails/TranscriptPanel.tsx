@@ -1,12 +1,25 @@
 "use client";
 
 import { Transcript, TranscriptSegmentData } from '@/types';
-import { TranscriptView } from '@/components/TranscriptView';
 import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptView';
 import { TranscriptButtonGroup } from './TranscriptButtonGroup';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pause, Play, Search, X } from 'lucide-react';
+import { convertFileSrc } from '@tauri-apps/api/core';
+import { readDir } from '@tauri-apps/plugin-fs';
 import { TrimSegments } from '@/components/MeetingEdit/TrimSegments'; // Fork: remove parts of a meeting
 import { ContinueButton } from '@/components/MeetingEdit/ContinueButton'; // Fork: continue recording a meeting
+
+const AUDIO_EXTENSIONS = ['.mp4', '.m4a', '.wav', '.mp3', '.ogg', '.webm'];
+const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
+
+function formatClock(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+  const total = Math.floor(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
 
 interface TranscriptPanelProps {
   transcripts: Transcript[];
@@ -58,7 +71,6 @@ export function TranscriptPanel({
     if (usePagination && segments) {
       return segments;
     }
-    // Convert transcripts to segments for virtualization
     return transcripts.map(t => ({
       id: t.id,
       timestamp: t.audio_start_time ?? 0,
@@ -68,7 +80,84 @@ export function TranscriptPanel({
       speaker: t.speaker,
     }));
   }, [transcripts, usePagination, segments]);
+
   const [trimming, setTrimming] = useState(false); // Fork: remove parts of a meeting
+  const [searchQuery, setSearchQuery] = useState('');
+  const [audioSrc, setAudioSrc] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Locate local meeting audio file inside meetingFolderPath (Tauri runtime only)
+  useEffect(() => {
+    let cancelled = false;
+    setAudioSrc(null);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+
+    if (!meetingFolderPath || isRecording) return;
+    if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return;
+
+    (async () => {
+      try {
+        const entries = await readDir(meetingFolderPath);
+        const match = entries.find((entry) => {
+          if (!entry.name || entry.isDirectory) return false;
+          const lower = entry.name.toLowerCase();
+          if (lower.startsWith('audio.original.') || lower.startsWith('audio.trim-tmp.')) return false;
+          return AUDIO_EXTENSIONS.some((ext) => lower.endsWith(ext));
+        });
+        if (!cancelled && match?.name) {
+          const sep = meetingFolderPath.includes('\\') ? '\\' : '/';
+          const fullPath = `${meetingFolderPath.replace(/[\\/]+$/, '')}${sep}${match.name}`;
+          setAudioSrc(convertFileSrc(fullPath));
+        }
+      } catch {
+        // Folder may not exist or audio retention deleted it; hide player silently
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [meetingFolderPath, isRecording]);
+
+  const handleTogglePlay = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      void audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  }, []);
+
+  const handleTimestampClick = useCallback((seconds: number) => {
+    const audio = audioRef.current;
+    if (!audio || !audioSrc) return;
+    audio.currentTime = Math.max(0, seconds);
+    void audio.play().catch(() => {});
+  }, [audioSrc]);
+
+  const handleCycleRate = useCallback(() => {
+    const nextIdx = (PLAYBACK_RATES.indexOf(playbackRate) + 1) % PLAYBACK_RATES.length;
+    const nextRate = PLAYBACK_RATES[nextIdx];
+    setPlaybackRate(nextRate);
+    if (audioRef.current) {
+      audioRef.current.playbackRate = nextRate;
+    }
+  }, [playbackRate]);
+
+  const filteredSegments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return convertedSegments;
+    return convertedSegments.filter((seg) => seg.text.toLowerCase().includes(q));
+  }, [convertedSegments, searchQuery]);
+
+  const isSearching = searchQuery.trim().length > 0;
 
   return (
     <div className="flex h-full min-w-0 w-full bg-background flex-col relative @container">
@@ -90,6 +179,7 @@ export function TranscriptPanel({
             onRefetchTranscripts={onRefetchTranscripts}
           />
         </div>
+
         {/* Fork: continue recording or remove parts of a meeting */}
         {!isRecording && meetingId && !trimming && (
           <div className="flex items-center justify-between gap-3 pt-0.5">
@@ -103,6 +193,91 @@ export function TranscriptPanel({
                 Remove parts…
               </button>
             )}
+          </div>
+        )}
+
+        {/* Inline transcript search */}
+        {!isRecording && !trimming && convertedSegments.length > 0 && (
+          <div className="relative flex items-center">
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 pointer-events-none" strokeWidth={1.5} />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search in transcript..."
+              className="w-full h-7 pl-8 pr-16 rounded-md bg-background border border-border text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-foreground/30 transition-colors"
+            />
+            {isSearching && (
+              <div className="absolute right-1.5 flex items-center gap-1">
+                <span className="font-mono text-[10px] tabular-nums text-muted-foreground px-1">
+                  {filteredSegments.length}/{convertedSegments.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-raised transition-colors"
+                  title="Clear search"
+                >
+                  <X className="w-3 h-3" strokeWidth={1.5} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Compact Linear inline audio player when local recording exists */}
+        {!isRecording && !trimming && audioSrc && (
+          <div className="flex items-center gap-2.5 h-8 px-2.5 rounded-md bg-background border border-border">
+            <audio
+              ref={audioRef}
+              src={audioSrc}
+              preload="metadata"
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+            />
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              className="w-5 h-5 rounded flex items-center justify-center text-foreground hover:bg-raised active:scale-95 transition-all shrink-0"
+              title={isPlaying ? 'Pause audio' : 'Play audio'}
+            >
+              {isPlaying ? (
+                <Pause className="w-3.5 h-3.5" strokeWidth={1.75} />
+              ) : (
+                <Play className="w-3.5 h-3.5 ml-0.5" strokeWidth={1.75} />
+              )}
+            </button>
+            <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground shrink-0">
+              {formatClock(currentTime)}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={duration || 0}
+              step={0.1}
+              value={Math.min(currentTime, duration || 0)}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                setCurrentTime(next);
+                if (audioRef.current) audioRef.current.currentTime = next;
+              }}
+              className="flex-1 h-1 accent-foreground cursor-pointer"
+              aria-label="Audio playback position"
+            />
+            <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground shrink-0">
+              {formatClock(duration)}
+            </span>
+            <button
+              type="button"
+              onClick={handleCycleRate}
+              className="font-mono text-[10px] tabular-nums px-1.5 py-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-raised transition-colors shrink-0"
+              title="Playback speed"
+            >
+              {playbackRate}x
+            </button>
           </div>
         )}
       </div>
@@ -119,24 +294,26 @@ export function TranscriptPanel({
           onTrimmed={onRefetchTranscripts}
         />
       ) : (
-      /* Transcript content - use virtualized view for better performance */
-      <div className="flex-1 overflow-hidden px-2 pb-4">
-        <VirtualizedTranscriptView
-          segments={convertedSegments}
-          isRecording={isRecording}
-          isPaused={false}
-          isProcessing={false}
-          isStopping={false}
-          enableStreaming={false}
-          showConfidence={true}
-          disableAutoScroll={disableAutoScroll}
-          hasMore={hasMore}
-          isLoadingMore={isLoadingMore}
-          totalCount={totalCount}
-          loadedCount={loadedCount}
-          onLoadMore={onLoadMore}
-        />
-      </div>
+        /* Transcript content - use virtualized view for better performance */
+        <div className="flex-1 overflow-hidden px-2 pb-4">
+          <VirtualizedTranscriptView
+            segments={filteredSegments}
+            isRecording={isRecording}
+            isPaused={false}
+            isProcessing={false}
+            isStopping={false}
+            enableStreaming={false}
+            showConfidence={true}
+            disableAutoScroll={disableAutoScroll}
+            hasMore={!isSearching && hasMore}
+            isLoadingMore={isLoadingMore}
+            totalCount={totalCount}
+            loadedCount={loadedCount}
+            onLoadMore={onLoadMore}
+            searchQuery={searchQuery}
+            onTimestampClick={audioSrc ? handleTimestampClick : undefined}
+          />
+        </div>
       )}
 
       {/* Custom prompt input at bottom of transcript section */}

@@ -2,11 +2,13 @@
 
 import { useEffect, useState, useRef } from "react"
 import { Switch } from "./ui/switch"
-import { FolderOpen } from "lucide-react"
+import { FolderOpen, BookOpen, Check } from "lucide-react"
 import { invoke } from "@tauri-apps/api/core"
 import Analytics from "@/lib/analytics"
 import AnalyticsConsentSwitch from "./AnalyticsConsentSwitch"
 import { useConfig, NotificationSettings } from "@/contexts/ConfigContext"
+import { getObsidianVaultPath, setObsidianVaultPath } from "@/lib/obsidian"
+import { toast } from "sonner"
 
 export function PreferenceSettings() {
   const {
@@ -20,7 +22,22 @@ export function PreferenceSettings() {
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean | null>(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [previousNotificationsEnabled, setPreviousNotificationsEnabled] = useState<boolean | null>(null);
+  const [obsidianVault, setObsidianVault] = useState<string>('');
+  const [obsidianSaved, setObsidianSaved] = useState(false);
   const hasTrackedViewRef = useRef(false);
+
+  useEffect(() => {
+    setObsidianVault(getObsidianVaultPath());
+  }, []);
+
+  const handleSaveObsidianVault = () => {
+    setObsidianVaultPath(obsidianVault);
+    setObsidianSaved(true);
+    setTimeout(() => setObsidianSaved(false), 1800);
+    toast.success(
+      obsidianVault.trim() ? 'Obsidian vault folder saved' : 'Obsidian vault cleared'
+    );
+  };
 
   // Lazy load preferences on mount (only loads if not already cached)
   useEffect(() => {
@@ -173,6 +190,39 @@ export function PreferenceSettings() {
           <FolderOpen className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
           <span>Open</span>
         </button>
+      </div>
+
+      {/* Obsidian Vault Row */}
+      <div className="px-5 py-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h3 className="text-sm font-medium text-foreground">Obsidian vault folder</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Optional local folder for 1-click Markdown + YAML frontmatter export (works alongside Notion)
+            </p>
+          </div>
+          <BookOpen className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={obsidianVault}
+            onChange={(e) => setObsidianVault(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleSaveObsidianVault();
+            }}
+            placeholder="e.g. C:\Users\you\Documents\Obsidian\Meetings"
+            className="flex-1 h-8 px-2.5 rounded-md bg-background border border-border font-mono text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground/30 transition-colors"
+          />
+          <button
+            type="button"
+            onClick={handleSaveObsidianVault}
+            className="h-8 px-3 shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-foreground bg-background border border-border rounded-md hover:bg-raised active:scale-[0.98] transition-all"
+          >
+            {obsidianSaved && <Check className="w-3.5 h-3.5 text-foreground" strokeWidth={1.75} />}
+            <span>{obsidianSaved ? 'Saved' : 'Save'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Analytics Row */}

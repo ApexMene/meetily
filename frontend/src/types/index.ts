@@ -17,6 +17,7 @@ export interface Transcript {
   audio_end_time?: number;   // Seconds from recording start (e.g., 128.6)
   duration?: number;          // Segment duration in seconds (e.g., 3.3)
   speaker?: 'mic' | 'system' | null; // Fork: microphone (you) or system audio (others)
+  speaker_name?: string | null; // Fork: live Teams active speaker name when available
 }
 
 export interface TranscriptUpdate {
@@ -31,6 +32,8 @@ export interface TranscriptUpdate {
   audio_start_time: number; // Seconds from recording start
   audio_end_time: number;   // Seconds from recording start
   duration: number;          // Segment duration in seconds
+  speaker?: 'mic' | 'system' | null; // Fork: live speaker attribution
+  speaker_name?: string | null; // Fork: live Teams active speaker name
 }
 
 export interface Block {
@@ -143,4 +146,5 @@ export interface TranscriptSegmentData {
   text: string;
   confidence?: number;
   speaker?: 'mic' | 'system' | null; // Fork: microphone (you) or system audio (others)
+  speakerName?: string | null; // Fork: live Teams active speaker name
 }

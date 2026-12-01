@@ -123,12 +123,14 @@ export function SummaryModelSettings({ refetchTrigger }: SummaryModelSettingsPro
   };
 
   return (
-    <div className='flex flex-col gap-4'>
-      <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-        <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-4">
+      <div className="bg-card rounded-lg border border-border px-4 py-3.5">
+        <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Auto Summary</h3>
-            <p className="text-sm text-gray-600">Auto Generating summary after meeting completion(Stopping)</p>
+            <h3 className="text-[13px] font-medium text-foreground">Auto Summary</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Automatically generate a summary after a recording stops
+            </p>
           </div>
           <Switch checked={isAutoSummary} onCheckedChange={toggleIsAutoSummary} />
         </div>
@@ -136,9 +138,9 @@ export function SummaryModelSettings({ refetchTrigger }: SummaryModelSettingsPro
 
       <SummaryLanguageSettings />
 
-      <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-        <h3 className="text-lg font-semibold mb-4">Summary Model Configuration</h3>
-        <p className="text-sm text-gray-600 mb-6">
+      <div className="bg-card rounded-lg border border-border p-5">
+        <h3 className="text-sm font-medium text-foreground">Summary Model Configuration</h3>
+        <p className="text-xs text-muted-foreground mt-1 mb-5">
           Configure the AI model used for generating meeting summaries.
         </p>
 

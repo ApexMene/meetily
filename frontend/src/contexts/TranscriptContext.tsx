@@ -315,6 +315,8 @@ export function TranscriptProvider({ children }: { children: ReactNode }) {
             audio_start_time: update.audio_start_time,
             audio_end_time: update.audio_end_time,
             duration: update.duration,
+            speaker: update.speaker ?? null,
+            speaker_name: update.speaker_name ?? null,
           };
 
           // Add to buffer

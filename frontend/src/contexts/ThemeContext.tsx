@@ -42,6 +42,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      const param = new URLSearchParams(window.location.search).get('theme');
+      if (param === 'dark' || param === 'light') {
+        applyTheme(param);
+        return;
+      }
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved === 'dark' || saved === 'light') {
         applyTheme(saved);

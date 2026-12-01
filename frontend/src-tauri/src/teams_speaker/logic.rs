@@ -132,10 +132,15 @@ pub fn run(reader: &mut dyn Reader, stop: &AtomicBool, now: &dyn Fn() -> f64) ->
                 breaker.ok();
                 seen = true;
                 collector.push(now(), &names);
+                super::set_live_speaker(match names.as_slice() {
+                    [single] => Some(single.clone()),
+                    _ => None,
+                });
             }
             Ok(None) => {
                 breaker.ok();
                 collector.close();
+                super::set_live_speaker(None);
                 idle += 1;
                 if !seen && idle >= IDLE_LIMIT {
                     disabled = Some("no Teams window found".to_string());
@@ -145,6 +150,7 @@ pub fn run(reader: &mut dyn Reader, stop: &AtomicBool, now: &dyn Fn() -> f64) ->
             Err(error) => {
                 breaker.fail();
                 collector.close();
+                super::set_live_speaker(None);
                 if breaker.is_open() {
                     disabled = Some(format!("{} failures in a row, last: {}", MAX_FAILURES, error));
                     break;
@@ -152,6 +158,7 @@ pub fn run(reader: &mut dyn Reader, stop: &AtomicBool, now: &dyn Fn() -> f64) ->
             }
         }
     }
+    super::set_live_speaker(None);
     Outcome { spans: collector.finish(), disabled }
 }
 
