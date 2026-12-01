@@ -124,11 +124,11 @@
     @apply bg-background text-foreground font-sans;
     overflow: hidden;
     height: 100%;
-    caret-color: hsl(var(--rec));
+    caret-color: hsl(var(--foreground));
   }
 
   ::selection {
-    background-color: hsl(var(--rec) / 0.16);
+    background-color: hsl(var(--foreground) / 0.16);
     color: hsl(var(--foreground));
   }
 

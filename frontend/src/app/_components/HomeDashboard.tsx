@@ -1,13 +1,21 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { invoke } from '@tauri-apps/api/core';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Mic, Volume2, Cpu, FileText, Upload, Search } from 'lucide-react';
+import { ArrowUpRight, Mic, Volume2, Cpu, FileText, Upload, Search, RefreshCw, ChevronRight } from 'lucide-react';
 import { useSidebar } from '@/components/Sidebar/SidebarProvider';
 import { useConfig } from '@/contexts/ConfigContext';
 import { useImportDialog } from '@/contexts/ImportDialogContext';
 import { openCommandPalette } from '@/components/CommandPalette';
+import {
+  AudioDevice,
+  fetchAudioDevices,
+  encodeDeviceOption,
+  decodeDeviceOption,
+  deviceLabel,
+} from '@/lib/audioDevices';
 
 interface HomeDashboardProps {
   onStartRecording: () => void;
@@ -32,8 +40,62 @@ function formatShortTime(iso?: string): string {
 export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: HomeDashboardProps) {
   const router = useRouter();
   const { meetings, setCurrentMeeting } = useSidebar();
-  const { selectedDevices, transcriptModelConfig, betaFeatures } = useConfig();
+  const { selectedDevices, setSelectedDevices, transcriptModelConfig, betaFeatures } = useConfig();
   const { openImportDialog } = useImportDialog();
+
+  const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([]);
+  const [refreshingDevices, setRefreshingDevices] = useState(false);
+
+  const loadDevices = useCallback(async () => {
+    if (typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window)) return;
+    setRefreshingDevices(true);
+    try {
+      const list = await fetchAudioDevices();
+      setAudioDevices(list);
+    } catch {
+      // Non-blocking when outside Tauri or audio backend busy
+    } finally {
+      setRefreshingDevices(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDevices();
+  }, [loadDevices]);
+
+  const inputDevices = useMemo(
+    () => audioDevices.filter((d) => d.device_type === 'Input'),
+    [audioDevices]
+  );
+  const outputDevices = useMemo(
+    () => audioDevices.filter((d) => d.device_type === 'Output'),
+    [audioDevices]
+  );
+
+  const updateDevice = useCallback(
+    async (kind: 'mic' | 'system', encoded: string) => {
+      const decoded = decodeDeviceOption(encoded);
+      if (decoded === undefined) return;
+      const next = {
+        micDevice: kind === 'mic' ? decoded : (selectedDevices?.micDevice ?? null),
+        systemDevice: kind === 'system' ? decoded : (selectedDevices?.systemDevice ?? null),
+      };
+      setSelectedDevices(next);
+      try {
+        const current = await invoke<Record<string, unknown>>('get_recording_preferences');
+        await invoke('set_recording_preferences', {
+          preferences: {
+            ...current,
+            preferred_mic_device: next.micDevice,
+            preferred_system_device: next.systemDevice,
+          },
+        });
+      } catch {
+        // Ignore persistence errors outside Tauri
+      }
+    },
+    [selectedDevices, setSelectedDevices]
+  );
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -56,7 +118,6 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
       if (diff <= monthMs) thisMonth++;
     }
 
-    // 14-day daily activity buckets (real data from saved meetings)
     const days: { key: string; label: string; count: number; isToday: boolean }[] = [];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -155,7 +216,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
 
         {/* Metric strip: 3 clean Linear stat cells + 14-day activity cadence */}
         <div className="grid grid-cols-1 md:grid-cols-4 rounded-lg border border-border bg-card divide-y md:divide-y-0 md:divide-x divide-border">
-          <div className="px-5 py-4">
+          <div className="px-5 py-4 transition-colors hover:bg-raised/30">
             <div className="text-xs text-muted-foreground">This week</div>
             <div className="mt-1.5 text-[28px] leading-none font-medium tracking-[-0.02em] font-mono tabular-nums text-foreground">
               {stats.thisWeek}
@@ -163,7 +224,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             <div className="mt-2 text-[11px] text-muted-foreground">Last 7 days</div>
           </div>
 
-          <div className="px-5 py-4">
+          <div className="px-5 py-4 transition-colors hover:bg-raised/30">
             <div className="text-xs text-muted-foreground">This month</div>
             <div className="mt-1.5 text-[28px] leading-none font-medium tracking-[-0.02em] font-mono tabular-nums text-foreground">
               {stats.thisMonth}
@@ -171,7 +232,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             <div className="mt-2 text-[11px] text-muted-foreground">Last 30 days</div>
           </div>
 
-          <div className="px-5 py-4">
+          <div className="px-5 py-4 transition-colors hover:bg-raised/30">
             <div className="text-xs text-muted-foreground">Total meetings</div>
             <div className="mt-1.5 text-[28px] leading-none font-medium tracking-[-0.02em] font-mono tabular-nums text-foreground">
               {stats.total}
@@ -181,7 +242,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             </div>
           </div>
 
-          <div className="px-5 py-4 flex flex-col justify-between">
+          <div className="px-5 py-4 flex flex-col justify-between transition-colors hover:bg-raised/30">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>14-day cadence</span>
               <span className="font-mono text-[10px] tabular-nums">Today</span>
@@ -193,15 +254,15 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                   <div
                     key={day.key}
                     title={`${day.label}: ${day.count} ${day.count === 1 ? 'meeting' : 'meetings'}`}
-                    className="flex-1 h-full flex items-end"
+                    className="flex-1 h-full flex items-end group/bar"
                   >
                     <div
-                      className={`w-full rounded-[2px] transition-[height,background-color] duration-200 ${
+                      className={`w-full rounded-[2px] transition-[height,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         day.isToday && day.count > 0
                           ? 'bg-rec'
                           : day.count > 0
-                            ? 'bg-foreground/70 hover:bg-foreground'
-                            : 'bg-border'
+                            ? 'bg-foreground/70 group-hover/bar:bg-foreground'
+                            : 'bg-border group-hover/bar:bg-foreground/25'
                       }`}
                       style={{ height: `${pct}%` }}
                     />
@@ -240,9 +301,9 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                       setCurrentMeeting({ id: meeting.id, title: meeting.title, created_at: meeting.created_at });
                       router.push(`/meeting-details?id=${meeting.id}`);
                     }}
-                    className="w-full px-4 h-10 flex items-center gap-3 text-left hover:bg-raised/60 transition-colors group"
+                    className="w-full px-4 h-10 flex items-center gap-3 text-left hover:bg-raised/60 active:bg-raised transition-colors duration-150 group"
                   >
-                    <FileText className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
+                    <FileText className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" strokeWidth={1.5} />
                     <span className="flex-1 text-[13.5px] text-foreground truncate">
                       {meeting.title}
                     </span>
@@ -250,7 +311,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                       {formatShortDate(meeting.created_at)} {formatShortTime(meeting.created_at)}
                     </span>
                     <ArrowUpRight
-                      className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                      className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-[opacity,transform] duration-150 shrink-0"
                       strokeWidth={1.5}
                     />
                   </button>
@@ -259,14 +320,26 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             )}
           </div>
 
-          {/* Right: Capture desk & Record now */}
+          {/* Right: Capture desk with live inline audio input/output switchers */}
           <div className="rounded-lg border border-border bg-card overflow-hidden">
             <div className="flex items-center justify-between px-4 h-10 border-b border-border">
               <span className="text-xs font-medium text-foreground">Capture</span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Ready
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void loadDevices()}
+                  disabled={refreshingDevices}
+                  className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-raised transition-colors"
+                  title="Refresh audio devices"
+                  aria-label="Refresh audio devices"
+                >
+                  <RefreshCw className={`w-3 h-3 ${refreshingDevices ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+                </button>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Ready
+                </span>
+              </div>
             </div>
 
             <div className="p-4 space-y-4">
@@ -281,35 +354,70 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
               </button>
 
               <div className="divide-y divide-border border-t border-border pt-1">
+                {/* Inline Mic selector */}
                 <div className="py-2.5 flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 text-xs text-muted-foreground shrink-0">
+                  <label htmlFor="capture-mic-select" className="inline-flex items-center gap-2 text-xs text-muted-foreground shrink-0">
                     <Mic className="w-3.5 h-3.5" strokeWidth={1.5} />
                     Mic
-                  </span>
-                  <span className="text-xs text-foreground truncate font-mono">
-                    {selectedDevices?.micDevice || 'System default'}
-                  </span>
+                  </label>
+                  <select
+                    id="capture-mic-select"
+                    value={encodeDeviceOption(selectedDevices?.micDevice ?? null)}
+                    onChange={(e) => void updateDevice('mic', e.target.value)}
+                    className="max-w-[190px] bg-transparent hover:bg-raised/70 focus:bg-raised text-right text-xs font-mono text-foreground rounded px-1.5 py-1 border border-transparent hover:border-border focus:border-border focus:outline-none truncate cursor-pointer transition-colors"
+                  >
+                    <option value={encodeDeviceOption(null)} className="bg-card text-foreground">
+                      System default
+                    </option>
+                    {inputDevices.map((d) => (
+                      <option key={d.name} value={encodeDeviceOption(d.name)} className="bg-card text-foreground">
+                        {deviceLabel(d)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
+                {/* Inline System audio selector */}
                 <div className="py-2.5 flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 text-xs text-muted-foreground shrink-0">
+                  <label htmlFor="capture-sys-select" className="inline-flex items-center gap-2 text-xs text-muted-foreground shrink-0">
                     <Volume2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                     System
-                  </span>
-                  <span className="text-xs text-foreground truncate font-mono">
-                    {selectedDevices?.systemDevice || 'System default'}
-                  </span>
+                  </label>
+                  <select
+                    id="capture-sys-select"
+                    value={encodeDeviceOption(selectedDevices?.systemDevice ?? null)}
+                    onChange={(e) => void updateDevice('system', e.target.value)}
+                    className="max-w-[190px] bg-transparent hover:bg-raised/70 focus:bg-raised text-right text-xs font-mono text-foreground rounded px-1.5 py-1 border border-transparent hover:border-border focus:border-border focus:outline-none truncate cursor-pointer transition-colors"
+                  >
+                    <option value={encodeDeviceOption(null)} className="bg-card text-foreground">
+                      System default
+                    </option>
+                    {outputDevices.map((d) => (
+                      <option key={d.name} value={encodeDeviceOption(d.name)} className="bg-card text-foreground">
+                        {deviceLabel(d)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div className="py-2.5 flex items-center justify-between gap-3">
+                {/* Clickable Model row -> opens Settings */}
+                <button
+                  type="button"
+                  onClick={() => router.push('/settings')}
+                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left group hover:bg-raised/40 -mx-1 px-1 rounded transition-colors"
+                  title="Change transcription model in Settings"
+                >
                   <span className="inline-flex items-center gap-2 text-xs text-muted-foreground shrink-0">
                     <Cpu className="w-3.5 h-3.5" strokeWidth={1.5} />
                     Model
                   </span>
-                  <span className="text-xs text-foreground truncate font-mono">
-                    {transcriptModelConfig?.model || transcriptModelConfig?.provider || 'Local'}
+                  <span className="inline-flex items-center gap-1 min-w-0">
+                    <span className="text-xs text-foreground truncate font-mono">
+                      {transcriptModelConfig?.model || transcriptModelConfig?.provider || 'Local'}
+                    </span>
+                    <ChevronRight className="w-3 h-3 text-muted-foreground opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[opacity,transform] shrink-0" strokeWidth={1.5} />
                   </span>
-                </div>
+                </button>
               </div>
             </div>
           </div>
