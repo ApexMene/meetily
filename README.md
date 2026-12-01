@@ -46,22 +46,12 @@
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/command-palette-dark.png" alt="Meetily Command Palette" width="100%" />
-      <p align="center"><sub><strong>Command Palette (Ctrl+K)</strong> | Instant fuzzy jump to meetings &amp; actions</sub></p>
-    </td>
-    <td width="50%">
-      <img src="docs/screenshots/settings-dark.png" alt="Meetily Settings - General and Obsidian Vault" width="100%" />
-      <p align="center"><sub><strong>Settings &amp; Obsidian Vault</strong> | Configure Notion, Obsidian, or Markdown export</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="docs/screenshots/settings-recordings-dark.png" alt="Meetily Settings - Recordings and Devices" width="100%" />
-      <p align="center"><sub><strong>Recordings &amp; Audio Devices</strong> | Local audio retention &amp; default mic/system devices</sub></p>
+      <img src="docs/screenshots/settings-dark.png" alt="Meetily Settings - Linear Dark" width="100%" />
+      <p align="center"><sub><strong>Settings &amp; Obsidian Vault (Dark)</strong> | Notifications, recordings folder &amp; Obsidian vault</sub></p>
     </td>
     <td width="50%">
       <img src="docs/screenshots/settings-light.png" alt="Meetily Settings - Neutral Light" width="100%" />
-      <p align="center"><sub><strong>Settings (Neutral Light)</strong> | Typographic tabs &amp; instant theme toggle</sub></p>
+      <p align="center"><sub><strong>Settings &amp; Obsidian Vault (Light)</strong> | Typographic tabs &amp; instant theme toggle</sub></p>
     </td>
   </tr>
 </table>
