@@ -64,6 +64,12 @@ For local builds, release workflows, and upstream sync rules, see [FORK.md](FORK
 
 ---
 
+## Contributors
+
+- **[Gianluca Meneghetti (@ApexMene)](https://github.com/ApexMene)** — Fork maintainer, UI/UX Linear redesign, Continue recording, local MCP server, Notion & post-meeting workflow
+- **[Leonardo Rocca (@LeoRock-13)](https://github.com/LeoRock-13/meetily)** — Core fork architecture, custom models, Claude Code provider, meeting automation, merge/trim, recording guard & Windows release pipeline
+- **[Alessandro Kuz (@AlessandroKuz)](https://github.com/AlessandroKuz)** — Product ideas, testing & feature design (Continue recording, transcript aggregation)
+
 ## Credits
 
 Forked from [Zackriya-Solutions/meetily](https://github.com/Zackriya-Solutions/meetily) and [LeoRock-13/meetily](https://github.com/LeoRock-13/meetily). Licensed under MIT.
