@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  --font-instrument-sans: 'Inter', 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-jetbrains-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', ui-monospace, SFMono-Regular, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

@@ -124,6 +124,31 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
         setMeetings(transformedMeetings);
         Analytics.trackBackendConnection(true);
       } catch (error) {
+        if (
+          typeof window !== 'undefined' &&
+          !('__TAURI_INTERNALS__' in window) &&
+          new URLSearchParams(window.location.search).get('demo') === '1'
+        ) {
+          const day = 86400_000;
+          const now = Date.now();
+          setMeetings([
+            { id: 'demo-1', title: 'Q4 Platform Architecture Sync', created_at: new Date(now - 0.1 * day).toISOString() },
+            { id: 'demo-2', title: 'Infra Deploy - Cluster Rollout', created_at: new Date(now - 0.4 * day).toISOString() },
+            { id: 'demo-3', title: 'Audio Pipeline & Parakeet v3 Tuning', created_at: new Date(now - 1 * day).toISOString() },
+            { id: 'demo-4', title: 'Design Review - Linear UI System', created_at: new Date(now - 1.2 * day).toISOString() },
+            { id: 'demo-5', title: 'Weekly Engineering Standup', created_at: new Date(now - 2 * day).toISOString() },
+            { id: 'demo-6', title: 'Client Technical Onboarding - Acme', created_at: new Date(now - 3 * day).toISOString() },
+            { id: 'demo-7', title: 'MCP Server & Obsidian Workflow', created_at: new Date(now - 3.3 * day).toISOString() },
+            { id: 'demo-8', title: 'Security Audit & Local Storage Review', created_at: new Date(now - 5 * day).toISOString() },
+            { id: 'demo-9', title: 'Sprint 14 Retrospective', created_at: new Date(now - 6 * day).toISOString() },
+            { id: 'demo-10', title: 'Voiceprint Diarization Benchmarks', created_at: new Date(now - 8 * day).toISOString() },
+            { id: 'demo-11', title: 'Quarterly Product Roadmap', created_at: new Date(now - 9 * day).toISOString() },
+            { id: 'demo-12', title: 'Release Pipeline & NSIS Signing', created_at: new Date(now - 11 * day).toISOString() },
+            { id: 'demo-13', title: 'API Contract Alignment', created_at: new Date(now - 12 * day).toISOString() },
+            { id: 'demo-14', title: 'Incident Postmortem - Latency Spike', created_at: new Date(now - 13 * day).toISOString() },
+          ]);
+          return;
+        }
         console.error('Error fetching meetings:', error);
         setMeetings([]);
         Analytics.trackBackendConnection(false, error instanceof Error ? error.message : 'Unknown error');

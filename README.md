@@ -24,14 +24,6 @@
 ## Interface
 
 <p align="center">
-  <img src="docs/screenshots/meetily-demo.gif" alt="Meetily interactive overview" width="100%" />
-</p>
-
-<details>
-<summary><strong>Static screenshots (auto-adapts to GitHub Light / Dark theme)</strong></summary>
-<br/>
-
-<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.png" />
@@ -39,15 +31,40 @@
   </picture>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/settings-light.png" />
-    <img src="docs/screenshots/settings-dark.png" alt="Meetily Settings" width="100%" />
-  </picture>
-</p>
+### Visual Tour
 
-</details>
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/overview-dark.png" alt="Meetily Overview - Linear Dark" width="100%" />
+      <p align="center"><sub><strong>Overview (Linear Dark)</strong> | Weekly stats, 14-day cadence &amp; inline Capture Desk</sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/overview-light.png" alt="Meetily Overview - Neutral Light" width="100%" />
+      <p align="center"><sub><strong>Overview (Neutral Light)</strong> | High-contrast monochrome light mode</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/command-palette-dark.png" alt="Meetily Command Palette" width="100%" />
+      <p align="center"><sub><strong>Command Palette (Ctrl+K)</strong> | Instant fuzzy jump to meetings &amp; actions</sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/settings-dark.png" alt="Meetily Settings - General and Obsidian Vault" width="100%" />
+      <p align="center"><sub><strong>Settings &amp; Obsidian Vault</strong> | Configure Notion, Obsidian, or Markdown export</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/settings-recordings-dark.png" alt="Meetily Settings - Recordings and Devices" width="100%" />
+      <p align="center"><sub><strong>Recordings &amp; Audio Devices</strong> | Local audio retention &amp; default mic/system devices</sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/settings-light.png" alt="Meetily Settings - Neutral Light" width="100%" />
+      <p align="center"><sub><strong>Settings (Neutral Light)</strong> | Typographic tabs &amp; instant theme toggle</sub></p>
+    </td>
+  </tr>
+</table>
 
 ---
 

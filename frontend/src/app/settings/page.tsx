@@ -34,6 +34,17 @@ export default function SettingsPage() {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [underlineStyle, setUnderlineStyle] = useState({ left: 0, width: 0 });
 
+  useEffect(() => {
+    try {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab && TABS.some((t) => t.value === tab)) {
+        setActiveTab(tab);
+      }
+    } catch {
+      // Ignore URL parse errors
+    }
+  }, []);
+
   // Load saved transcript configuration on mount
   useEffect(() => {
     const loadTranscriptConfig = async () => {

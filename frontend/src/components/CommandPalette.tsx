@@ -41,6 +41,13 @@ export function CommandPalette() {
   const { isRecording } = useRecordingState();
 
   useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('palette') === '1') {
+        setOpen(true);
+      }
+    } catch {
+      // Ignore URL parse errors
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();

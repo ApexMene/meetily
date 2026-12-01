@@ -150,18 +150,14 @@ export function PreferenceSettings() {
     }
   };
 
-  // Show loading only if we're actually loading and don't have cached data
-  if (isLoadingPreferences && !notificationSettings && !storageLocations) {
-    return <div className="max-w-2xl mx-auto p-6">Loading Preferences...</div>
-  }
-
-  // Show loading if notificationsEnabled hasn't been determined yet
-  if (notificationsEnabled === null && !isLoadingPreferences) {
-    return <div className="max-w-2xl mx-auto p-6">Loading Preferences...</div>
+  // Show loading only inside Tauri while initial preferences are being fetched
+  const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+  if (isTauri && isLoadingPreferences && !notificationSettings && !storageLocations) {
+    return <div className="max-w-2xl mx-auto p-6 text-xs text-muted-foreground">Loading preferences...</div>
   }
 
   // Ensure we have a boolean value for the Switch component
-  const notificationsEnabledValue = notificationsEnabled ?? false;
+  const notificationsEnabledValue = notificationsEnabled ?? true;
 
   return (
     <div className="mt-6 rounded-xl border border-border bg-card divide-y divide-border">
