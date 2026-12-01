@@ -72,7 +72,7 @@
 
 | Capability | Meetily (ApexMene) | Cloud Meeting Bots |
 | :--- | :--- | :--- |
-| **Audio & Speech-to-Text** | 100% local (Parakeet v3 / Whisper / Custom ONNX) | Uploaded to third-party servers |
+| **Audio & Speech-to-Text** | 100% local (Parakeet v3 Ultra / Whisper / Custom ONNX) | Uploaded to third-party servers |
 | **Bot in the Call** | None (captures OS audio + mic directly) | Visible bot joins every call |
 | **Live Speaker Attribution** | Real-time `You` / `Others` + Teams active speaker name | Cloud diarization after call |
 | **Post-Meeting Editing** | Continue recording, Merge meetings, Trim segments | Limited or unavailable |
@@ -85,7 +85,7 @@
 ## Capabilities
 
 ### 1. Capture & Live Transcription
-- **Local ASR Engines**: Runs `parakeet-tdt-0.6b-v3-int8` out of the box for real-time low-latency transcription, with full support for local Whisper and custom Hugging Face / ONNX models.
+- **Local ASR Engines**: Runs Parakeet v3 Ultra (`parakeet-tdt-0.6b-v3-ultra-onnx`) and Parakeet v3 for real-time low-latency transcription, with full support for local Whisper and custom Hugging Face / ONNX models.
 - **Live Speaker Attribution**: Displays `You` (microphone) and `Others` (system audio) live as segments appear, and surfaces the specific colleague's name in real time when the optional Windows Teams active-speaker reader is enabled.
 - **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
 - **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
@@ -110,7 +110,7 @@ Choose the workflow that fits your stack, or combine them:
 ```mermaid
 flowchart LR
   A["Mic + System Audio"] --> B["Rust Audio Pipeline + Guard"]
-  B --> C["Local ASR (Parakeet v3 / Whisper)"]
+  B --> C["Local ASR (Parakeet v3 Ultra / Whisper)"]
   B --> D["Speaker Attribution + Teams Reader"]
   C --> E["Local SQLite + Audio Folder"]
   D --> E
