@@ -232,7 +232,11 @@
   .dark .hover\:bg-gray-100:hover,
   .dark .hover\:bg-gray-200:hover { background-color: hsl(var(--surface-raised)) !important; }
   .dark .bg-blue-50,
-  .dark .bg-blue-100 { background-color: hsl(var(--surface-raised)) !important; }
+  .dark .bg-blue-100,
+  .dark .bg-amber-50,
+  .dark .bg-yellow-50,
+  .dark .bg-green-50,
+  .dark .bg-red-50 { background-color: hsl(var(--surface-raised)) !important; }
   .dark .text-gray-900,
   .dark .text-gray-800 { color: hsl(var(--foreground)) !important; }
   .dark .text-gray-700,
@@ -241,9 +245,15 @@
   .dark .text-gray-400 { color: hsl(var(--muted-foreground)) !important; }
   .dark .text-blue-800,
   .dark .text-blue-700,
-  .dark .text-blue-600 { color: hsl(var(--foreground)) !important; }
+  .dark .text-blue-600,
+  .dark .text-amber-900,
+  .dark .text-amber-800 { color: hsl(var(--foreground)) !important; }
   .dark .border-gray-100,
   .dark .border-gray-200,
   .dark .border-gray-300,
-  .dark .border-blue-200 { border-color: hsl(var(--border)) !important; }
+  .dark .border-blue-200,
+  .dark .border-amber-400,
+  .dark .border-amber-200,
+  .dark .border-yellow-100,
+  .dark .border-red-300 { border-color: hsl(var(--border)) !important; }
 }
