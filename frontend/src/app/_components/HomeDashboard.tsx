@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { ArrowUpRight, Mic, Volume2, Cpu, FileText, Upload } from 'lucide-react';
 import { useSidebar } from '@/components/Sidebar/SidebarProvider';
 import { useConfig } from '@/contexts/ConfigContext';
@@ -74,7 +75,12 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
 
   return (
     <div className="flex-1 overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-[1160px] px-8 py-7 space-y-6">
+      <motion.div
+        initial={{ opacity: 0.99, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto max-w-[1160px] px-8 py-7 space-y-6"
+      >
         {/* Page title row */}
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -90,7 +96,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
               <button
                 type="button"
                 onClick={() => openImportDialog()}
-                className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-foreground/85 bg-card border border-border hover:bg-raised transition-colors"
+                className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-foreground/85 bg-card border border-border hover:bg-raised active:scale-[0.98] transition-[background-color,transform] duration-150"
               >
                 <Upload className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
                 <span>Import audio</span>
@@ -100,7 +106,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
               type="button"
               onClick={onStartRecording}
               disabled={isStarting || isDisabled}
-              className="h-8 px-3.5 inline-flex items-center gap-2 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 transition-opacity shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+              className="h-8 px-3.5 inline-flex items-center gap-2 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-[opacity,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
             >
               <span className="w-2 h-2 rounded-full bg-rec shrink-0" aria-hidden="true" />
               <span>{isStarting ? 'Starting…' : 'Record now'}</span>
@@ -239,7 +245,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

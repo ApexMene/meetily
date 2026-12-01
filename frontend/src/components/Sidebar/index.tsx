@@ -30,6 +30,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden"
 
 import { MessageToast } from '../MessageToast';
 import Logo from '../Logo';
+import { MeetilyMark } from '../MeetilyMark';
 import FeedbackLink from '../FeedbackLink';
 import { ComplianceNotification } from '../ComplianceNotification';
 import { Input } from '../ui/input';
@@ -707,21 +708,34 @@ const Sidebar: React.FC = () => {
         className={`h-screen bg-sidebar border-r border-border flex flex-col transition-[width] duration-200 ${isCollapsed ? 'w-16' : 'w-64'
           }`}
       >
-        {/* Header: brand + collapse toggle */}
+        {/* Header: brand + collapse toggle (when collapsed: app icon morphs to expand on hover) */}
         <div className={`flex-shrink-0 px-3 pt-3 pb-2 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
           {!isCollapsed && <Logo isCollapsed={isCollapsed} />}
-          <button
-            onClick={toggleCollapse}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-raised transition-colors"
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {isCollapsed ? (
-              <PanelLeftOpen className="w-4 h-4" strokeWidth={1.5} />
-            ) : (
+          {isCollapsed ? (
+            <button
+              type="button"
+              onClick={toggleCollapse}
+              className="group relative w-8 h-8 flex items-center justify-center rounded-lg hover:bg-raised transition-colors"
+              aria-label="Expand sidebar"
+              title="Open sidebar"
+            >
+              <MeetilyMark className="w-6 h-6 transition-[opacity,transform] duration-150 group-hover:opacity-0 group-hover:scale-90" />
+              <PanelLeftOpen
+                className="w-4 h-4 text-foreground absolute opacity-0 scale-90 transition-[opacity,transform] duration-150 group-hover:opacity-100 group-hover:scale-100"
+                strokeWidth={1.5}
+              />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={toggleCollapse}
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-raised transition-colors"
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+            >
               <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />
-            )}
-          </button>
+            </button>
+          )}
         </div>
 
         {/* Top primary action + Search */}

@@ -4,6 +4,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { VisuallyHidden } from "./ui/visually-hidden";
 import { About } from "./About";
+import { MeetilyMark } from "./MeetilyMark";
 
 interface LogoProps {
   isCollapsed: boolean;
@@ -54,10 +55,10 @@ const Logo = React.forwardRef<HTMLButtonElement, LogoProps>(
             <button
               ref={ref}
               type="button"
-              className="flex items-center gap-2 px-1 py-1 rounded-md text-[15px] font-medium tracking-[-0.01em] text-foreground hover:bg-raised transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex items-center gap-2 px-1 py-1 rounded-md text-[15px] font-medium tracking-[-0.015em] text-foreground hover:bg-raised transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="About Meetily"
             >
-              <span className="inline-block w-2 h-2 rounded-full bg-rec shrink-0" aria-hidden="true" />
+              <MeetilyMark className="w-5 h-5 shrink-0" />
               <span>Meetily</span>
             </button>
           </DialogTrigger>
