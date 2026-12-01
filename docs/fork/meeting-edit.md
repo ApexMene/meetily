@@ -9,6 +9,7 @@ Contributed in LeoRock-13/meetily#4 and LeoRock-13/meetily#5, reworked during th
 |---|---|---|
 | Merge meetings | Sidebar: Ctrl/Cmd+click two or more meetings, then **Merge** | Creates a new meeting with the transcripts of the selected ones in chronological order, each block opened by `--- <title> ---`. The sources are not changed. The new meeting has no audio and no summary |
 | Remove parts | Meeting page, under the transcript buttons: **Remove parts…** | Tick segments (greetings, off-topic talk) and remove them. The same time ranges are cut from the recording, so the remaining segments stay in sync |
+| Continue recording | Meeting page, under the transcript buttons: **Continue recording** | Starts a new recording session and, on stop, appends its transcript (preceded by `--- Continued ---`), concatenates its audio via FFmpeg, and merges its speaker timeline (`speakers.json`) into the existing meeting |
 
 ## 2. Behaviour
 
@@ -33,8 +34,12 @@ Contributed in LeoRock-13/meetily#4 and LeoRock-13/meetily#5, reworked during th
 |---|---|
 | `src-tauri/src/meeting_edit/merge.rs` | `meeting_edit_merge` command, timeline placement |
 | `src-tauri/src/meeting_edit/trim.rs` | `meeting_edit_trim` command, ranges, FFmpeg cut, speaker timeline cut |
+| `src-tauri/src/meeting_edit/append.rs` | `meeting_edit_append` and `meeting_edit_can_continue` commands, FFmpeg concat, speaker timeline merge |
 | `src/components/MeetingEdit/MergeBar.tsx` | Bar over the meeting list while meetings are selected |
 | `src/components/MeetingEdit/TrimSegments.tsx` | Segment picker that replaces the transcript while removing parts |
+| `src/components/MeetingEdit/ContinueButton.tsx` | Button under the transcript to resume recording into the same meeting |
+| `src/components/MeetingEdit/ContinueBanner.tsx` | Banner on Home while continuing an existing meeting (with "Save as new instead") |
+| `src/components/MeetingEdit/continueRecording.ts` | Session-scoped target storage for continuation recordings |
 
 Hooks in upstream files (search `Fork:`): `lib.rs` (module, commands),
 `audio/retranscription.rs` (`find_audio_file` visible to the crate),

@@ -67,7 +67,7 @@ fn cut_runs(runs: &[Run], ranges: &[Range]) -> Vec<Run> {
 }
 
 /// Encoder for the cut file: the recordings are AAC in MP4; other containers use FFmpeg's default.
-fn encoder_args(extension: &str) -> &'static [&'static str] {
+pub(super) fn encoder_args(extension: &str) -> &'static [&'static str] {
     match extension {
         "mp4" | "m4a" | "aac" => &["-c:a", "aac", "-b:a", "192k"],
         _ => &[],
@@ -75,7 +75,7 @@ fn encoder_args(extension: &str) -> &'static [&'static str] {
 }
 
 /// The recording of the meeting folder, never the backup of a previous trim.
-fn audio_file(folder: &Path) -> Option<PathBuf> {
+pub(super) fn audio_file(folder: &Path) -> Option<PathBuf> {
     let audio = crate::audio::retranscription::find_audio_file(folder).ok()?;
     let name = audio.file_name()?.to_string_lossy().to_ascii_lowercase();
     (!name.starts_with(BACKUP_PREFIX)).then_some(audio)

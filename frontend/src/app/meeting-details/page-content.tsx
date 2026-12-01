@@ -216,6 +216,7 @@ export default function PageContent({
               loadedCount={loadedCount}
               onLoadMore={onLoadMore}
               meetingId={meeting.id}
+              meetingTitle={meetingData.meetingTitle}
               meetingFolderPath={meeting.folder_path}
               onRefetchTranscripts={onRefetchTranscripts}
             />

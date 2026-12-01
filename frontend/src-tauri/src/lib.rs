@@ -801,9 +801,11 @@ pub fn run() {
             glossary::glossary_settings_set,
             custom_models::latin_filter::latin_filter_get,
             custom_models::latin_filter::latin_filter_set,
-            // Fork: merge meetings, remove parts of a meeting
+            // Fork: merge meetings, remove parts of a meeting, continue a meeting
             meeting_edit::merge::meeting_edit_merge,
             meeting_edit::trim::meeting_edit_trim,
+            meeting_edit::append::meeting_edit_append,
+            meeting_edit::append::meeting_edit_can_continue,
             start_recording,
             stop_recording,
             is_recording,

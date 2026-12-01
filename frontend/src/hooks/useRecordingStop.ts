@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { listen } from '@tauri-apps/api/event';
+import { invoke } from '@tauri-apps/api/core'; // Fork: continue recording a meeting
 import { toast } from 'sonner';
+import { clearContinueTarget, consumeContinueTarget } from '@/components/MeetingEdit/continueRecording'; // Fork: continue recording a meeting
 import { useTranscripts } from '@/contexts/TranscriptContext';
 import { useSidebar } from '@/components/Sidebar/SidebarProvider';
 import { useRecordingState, RecordingStatus } from '@/contexts/RecordingStateContext';
@@ -253,39 +255,74 @@ export function useRecordingStop(
         });
 
         try {
-          const responseData = await storageService.saveMeeting(
-            savedMeetingName || meetingTitle || 'New Meeting',  // PREFER savedMeetingName (backend source)
-            freshTranscripts,
-            folderPath
-          );
+          // Fork: if continuing an existing meeting, append transcripts & audio to it instead of creating a new one
+          const continueTarget = consumeContinueTarget();
+          let meetingId: string | undefined;
+          let appendedInfo: { title: string; appended_segments: number; audio_merged: boolean } | null = null;
 
-          const meetingId = responseData.meeting_id;
+          if (continueTarget) {
+            try {
+              const appendResult = await invoke<{
+                meeting_id: string;
+                appended_segments: number;
+                audio_merged: boolean;
+              }>('meeting_edit_append', {
+                meetingId: continueTarget.id,
+                transcripts: freshTranscripts,
+                folderPath,
+              });
+              meetingId = appendResult.meeting_id;
+              appendedInfo = {
+                title: continueTarget.title,
+                appended_segments: appendResult.appended_segments,
+                audio_merged: appendResult.audio_merged,
+              };
+            } catch (appendError) {
+              console.warn('Failed to append to existing meeting, falling back to new meeting:', appendError);
+              toast.warning(`Could not append to "${continueTarget.title}"`, {
+                description: `${String(appendError)}. Saving as a new meeting instead.`,
+                duration: 8000,
+              });
+            }
+          }
+
           if (!meetingId) {
-            console.error('No meeting_id in response:', responseData);
+            const responseData = await storageService.saveMeeting(
+              savedMeetingName || meetingTitle || 'New Meeting',  // PREFER savedMeetingName (backend source)
+              freshTranscripts,
+              folderPath
+            );
+            meetingId = responseData.meeting_id;
+          }
+
+          if (!meetingId) {
+            console.error('No meeting_id in response');
             throw new Error('No meeting ID received from save operation');
           }
 
-          let shouldDetectSummaryLanguage = false;
-          try {
-            shouldDetectSummaryLanguage = !(await applyPinnedSummaryLanguageToMeeting(meetingId));
-          } catch (error) {
-            console.warn('Failed to apply pinned summary language preference for new meeting:', error);
-            toast.warning('Could not apply default summary language', {
-              description: 'The meeting was saved, but the default summary language was not applied.',
-            });
-          }
-
-          if (shouldDetectSummaryLanguage) {
+          if (!appendedInfo) {
+            let shouldDetectSummaryLanguage = false;
             try {
-              await detectAndCacheSummaryLanguage(
-                meetingId,
-                freshTranscripts.map(t => t.text)
-              );
+              shouldDetectSummaryLanguage = !(await applyPinnedSummaryLanguageToMeeting(meetingId));
             } catch (error) {
-              console.warn('Failed to detect summary language for new meeting:', error);
-              toast.warning('Could not detect summary language', {
-                description: 'The meeting was saved, but Auto could not detect the summary language.',
+              console.warn('Failed to apply pinned summary language preference for new meeting:', error);
+              toast.warning('Could not apply default summary language', {
+                description: 'The meeting was saved, but the default summary language was not applied.',
               });
+            }
+
+            if (shouldDetectSummaryLanguage) {
+              try {
+                await detectAndCacheSummaryLanguage(
+                  meetingId,
+                  freshTranscripts.map(t => t.text)
+                );
+              } catch (error) {
+                console.warn('Failed to detect summary language for new meeting:', error);
+                toast.warning('Could not detect summary language', {
+                  description: 'The meeting was saved, but Auto could not detect the summary language.',
+                });
+              }
             }
           }
 
@@ -323,17 +360,22 @@ export function useRecordingStop(
           setStatus(RecordingStatus.COMPLETED);
 
           // Show success toast with navigation option
-          toast.success('Recording saved successfully!', {
-            description: `${freshTranscripts.length} transcript segments saved.`,
-            action: {
-              label: 'View Meeting',
-              onClick: () => {
-                router.push(`/meeting-details?id=${meetingId}`);
-                Analytics.trackButtonClick('view_meeting_from_toast', 'recording_complete');
-              }
-            },
-            duration: 10000,
-          });
+          toast.success(
+            appendedInfo ? `Recording appended to "${appendedInfo.title}"` : 'Recording saved successfully!',
+            {
+              description: appendedInfo
+                ? `${appendedInfo.appended_segments} segments added${appendedInfo.audio_merged ? ' and audio concatenated' : ''}.`
+                : `${freshTranscripts.length} transcript segments saved.`,
+              action: {
+                label: 'View Meeting',
+                onClick: () => {
+                  router.push(`/meeting-details?id=${meetingId}`);
+                  Analytics.trackButtonClick('view_meeting_from_toast', 'recording_complete');
+                }
+              },
+              duration: 10000,
+            }
+          );
 
           // Auto-navigate after a short delay with source parameter
           setTimeout(() => {
@@ -404,6 +446,7 @@ export function useRecordingStop(
           throw saveError;
         }
       } else {
+        clearContinueTarget(); // Fork: clear continue target when recording is discarded
         // No save needed, go back to IDLE
         setStatus(RecordingStatus.IDLE);
       }

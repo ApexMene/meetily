@@ -6,6 +6,7 @@ import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptVie
 import { TranscriptButtonGroup } from './TranscriptButtonGroup';
 import { useMemo, useState } from 'react';
 import { TrimSegments } from '@/components/MeetingEdit/TrimSegments'; // Fork: remove parts of a meeting
+import { ContinueButton } from '@/components/MeetingEdit/ContinueButton'; // Fork: continue recording a meeting
 
 interface TranscriptPanelProps {
   transcripts: Transcript[];
@@ -27,6 +28,7 @@ interface TranscriptPanelProps {
 
   // Retranscription props
   meetingId?: string;
+  meetingTitle?: string; // Fork: continue recording a meeting
   meetingFolderPath?: string | null;
   onRefetchTranscripts?: () => Promise<void>;
 }
@@ -47,6 +49,7 @@ export function TranscriptPanel({
   loadedCount,
   onLoadMore,
   meetingId,
+  meetingTitle,
   meetingFolderPath,
   onRefetchTranscripts,
 }: TranscriptPanelProps) {
@@ -79,11 +82,16 @@ export function TranscriptPanel({
           meetingFolderPath={meetingFolderPath}
           onRefetchTranscripts={onRefetchTranscripts}
         />
-        {/* Fork: remove parts of a meeting */}
-        {!isRecording && meetingId && !trimming && convertedSegments.length > 0 && (
-          <button className="block mx-auto mt-2 text-xs text-gray-500 hover:text-gray-800" onClick={() => setTrimming(true)}>
-            Remove parts…
-          </button>
+        {/* Fork: continue recording or remove parts of a meeting */}
+        {!isRecording && meetingId && !trimming && (
+          <div className="flex items-center justify-center gap-4 mt-2">
+            <ContinueButton meetingId={meetingId} meetingTitle={meetingTitle} />
+            {convertedSegments.length > 0 && (
+              <button className="text-xs text-gray-500 hover:text-gray-800" onClick={() => setTrimming(true)}>
+                Remove parts…
+              </button>
+            )}
+          </div>
         )}
       </div>
 

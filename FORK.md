@@ -34,9 +34,11 @@ non vanno in conflitto:
   [docs/fork/meeting-automation.md](docs/fork/meeting-automation.md). Codice in
   `frontend/src-tauri/src/meeting_automation/`, `post_meeting/`, `notion_agent/` e
   `frontend/src/components/ForkSettings.tsx`.
-- **Unire meeting e togliere parti di un meeting**: Ctrl+clic su più meeting nella barra laterale e
+- **Unire, tagliare e continuare meeting**: Ctrl+clic su più meeting nella barra laterale e
   **Merge**; nella pagina del meeting **Remove parts…** toglie i segmenti scelti dalla trascrizione e
-  gli stessi intervalli dall'audio. Dettagli in [docs/fork/meeting-edit.md](docs/fork/meeting-edit.md).
+  gli stessi intervalli dall'audio; **Continue recording** riprende la registrazione accodando testo,
+  audio (concatenato con FFmpeg) e speaker timeline allo stesso meeting. Dettagli in
+  [docs/fork/meeting-edit.md](docs/fork/meeting-edit.md).
   Codice in `frontend/src-tauri/src/meeting_edit/` e `frontend/src/components/MeetingEdit/`.
 - **Glossario e valori incerti** (Settings > Transcription): elenco di termini da scrivere giusti
   (suggerimento a Whisper, correzione prudente dei quasi-errori per tutti i motori); dopo il meeting la

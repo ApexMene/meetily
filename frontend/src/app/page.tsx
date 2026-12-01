@@ -20,6 +20,7 @@ import { TranscriptRecovery } from '@/components/TranscriptRecovery';
 import { indexedDBService } from '@/services/indexedDBService';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { ContinueBanner } from '@/components/MeetingEdit/ContinueBanner'; // Fork: continue recording banner
 
 export default function Home() {
   // Local page state (not moved to contexts)
@@ -206,6 +207,8 @@ export default function Home() {
         onDelete={deleteRecoverableMeeting}
         onLoadPreview={loadMeetingTranscripts}
       />
+      {/* Fork: banner shown while continuing an existing meeting */}
+      <ContinueBanner />
       <div className="flex flex-1 overflow-hidden">
         <TranscriptPanel
           isProcessingStop={isProcessingStop}

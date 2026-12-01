@@ -13,6 +13,7 @@ import {
   type ModelWithStatus,
 } from '@/lib/transcription-model-readiness';
 import { toast } from 'sonner';
+import { clearContinueTarget, getContinueTarget } from '@/components/MeetingEdit/continueRecording'; // Fork: continue recording a meeting
 
 const TRANSCRIPTION_RUNTIME_START_ERROR_CODE = 'TRANSCRIPTION_RUNTIME_INITIALIZATION_FAILED';
 const TRANSCRIPTION_RUNTIME_USER_MESSAGE = 'Speech recognition could not initialize. Restart Meetily. If the problem continues, repair or reinstall the app.';
@@ -149,6 +150,7 @@ export function useRecordingStart(
 
       console.log('Selected transcription model ready - setting up meeting title and state');
 
+      clearContinueTarget(); // Fork: manual start always creates a new meeting
       const randomTitle = generateMeetingTitle();
       setMeetingTitle(randomTitle);
 
@@ -220,6 +222,7 @@ export function useRecordingStart(
           // Check the selected transcription model before starting.
           const modelReady = await checkModelReady();
           if (!modelReady) {
+            clearContinueTarget(); // Fork: don't leak continue target if start is aborted
             const isDownloading = await checkIfModelDownloading();
             if (isDownloading) {
               toast.info('Model download in progress', {
@@ -242,8 +245,9 @@ export function useRecordingStart(
 
           // Start the actual backend recording
           try {
-            // Generate meeting title
-            const generatedMeetingTitle = generateMeetingTitle();
+            // Fork: reuse target meeting title when continuing an existing meeting
+            const continueTarget = getContinueTarget();
+            const generatedMeetingTitle = continueTarget ? continueTarget.title : generateMeetingTitle();
 
             // Set STARTING status before initiating backend recording
             setStatus(RecordingStatus.STARTING, 'Initializing recording...');
@@ -273,6 +277,7 @@ export function useRecordingStart(
               // Benign race — another start won and is live; skip ERROR/alert.
               setStatus(RecordingStatus.RECORDING);
             } else {
+              clearContinueTarget(); // Fork: reset continue target on start failure
               const isRuntimeError = isTranscriptionRuntimeStartError(error);
               setStatus(RecordingStatus.ERROR, isRuntimeError
                 ? TRANSCRIPTION_RUNTIME_USER_MESSAGE
@@ -340,6 +345,7 @@ export function useRecordingStart(
       }
 
       try {
+        clearContinueTarget(); // Fork: sidebar start always creates a new meeting
         // Generate meeting title
         const generatedMeetingTitle = generateMeetingTitle();
 
