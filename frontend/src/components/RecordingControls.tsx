@@ -385,102 +385,88 @@ export const RecordingControls: React.FC<RecordingControlsProps> = ({
               ) : (
                 <>
                   {!isRecording ? (
-                    // Start recording button
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          onClick={() => {
-                            Analytics.trackButtonClick('start_recording', 'recording_controls');
-                            handleStartRecording();
-                          }}
-                          disabled={isStarting || isProcessing || isRecordingDisabled || isValidatingModel || isStartingRecording}
-                          className={`w-12 h-12 flex items-center justify-center ${isStarting || isProcessing || isValidatingModel || isStartingRecording ? 'bg-gray-400' : 'bg-red-500 hover:bg-red-600'
-                            } rounded-full text-white transition-colors relative`}
-                        >
-                          {isValidatingModel || isStartingRecording ? (
-                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                          ) : (
-                            <Mic size={20} />
-                          )}
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Start recording</p>
-                      </TooltipContent>
-                    </Tooltip>
+                    // Start recording button — labeled, unmistakable primary action
+                    <button
+                      type="button"
+                      onClick={() => {
+                        Analytics.trackButtonClick('start_recording', 'recording_controls');
+                        handleStartRecording();
+                      }}
+                      disabled={isStarting || isProcessing || isRecordingDisabled || isValidatingModel || isStartingRecording}
+                      className={`h-10 px-4 flex items-center justify-center gap-2.5 rounded-xl text-sm font-medium transition-colors ${
+                        isStarting || isProcessing || isValidatingModel || isStartingRecording
+                          ? 'bg-raised text-muted-foreground cursor-not-allowed'
+                          : 'bg-primary text-primary-foreground hover:opacity-90 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                      }`}
+                    >
+                      {isValidatingModel || isStartingRecording ? (
+                        <>
+                          <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-current" />
+                          <span>Starting…</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="w-2.5 h-2.5 rounded-full bg-rec shrink-0" />
+                          <span>Start recording</span>
+                        </>
+                      )}
+                    </button>
                   ) : (
-                    // Recording controls (pause/resume + stop)
-                    <>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            onClick={() => {
-                              if (isPaused) {
-                                Analytics.trackButtonClick('resume_recording', 'recording_controls');
-                                handleResumeRecording();
-                              } else {
-                                Analytics.trackButtonClick('pause_recording', 'recording_controls');
-                                handlePauseRecording();
-                              }
-                            }}
-                            disabled={isPausing || isResuming || isStopping}
-                            className={`w-10 h-10 flex items-center justify-center ${isPausing || isResuming || isStopping
-                              ? 'bg-gray-200 border-2 border-gray-300 text-gray-400'
-                              : 'bg-white border-2 border-gray-300 text-gray-600 hover:border-gray-400 hover:bg-gray-50'
-                              } rounded-full transition-colors relative`}
-                          >
-                            {isPaused ? <Play size={16} /> : <Pause size={16} />}
-                            {(isPausing || isResuming) && (
-                              <div className="absolute -top-8 text-gray-600 font-medium text-xs">
-                                {isPausing ? 'Pausing...' : 'Resuming...'}
-                              </div>
-                            )}
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>{isPaused ? 'Resume recording' : 'Pause recording'}</p>
-                        </TooltipContent>
-                      </Tooltip>
+                    // Live recording transport controls: tally + timecode + meter + pause + stop
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2 pl-1.5 pr-2">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-rec'}`} />
+                        <span className="font-mono text-xs tabular-nums text-foreground min-w-[38px]">
+                          {formatTime(Math.floor(recordingState.activeDuration ?? recordingState.recordingDuration ?? 0))}
+                        </span>
+                        <div className="flex items-center gap-0.5 h-5 ml-1">
+                          {barHeights.map((height, index) => (
+                            <div
+                              key={index}
+                              className={`w-[3px] rounded-full transition-[height,opacity] duration-150 ${isPaused ? 'bg-amber-500' : 'bg-rec'}`}
+                              style={{
+                                height: isRecording && !isPaused ? height : '4px',
+                                opacity: isPaused ? 0.5 : 0.9,
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
 
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            onClick={() => {
-                              Analytics.trackButtonClick('stop_recording', 'recording_controls');
-                              handleStopRecording();
-                            }}
-                            disabled={isStopping || isPausing || isResuming || isStartingRecording}
-                            className={`w-10 h-10 flex items-center justify-center ${isStopping || isPausing || isResuming || isStartingRecording ? 'bg-gray-400' : 'bg-red-500 hover:bg-red-600'
-                              } rounded-full text-white transition-colors relative`}
-                          >
-                            <Square size={16} />
-                            {isStopping && (
-                              <div className="absolute -top-8 text-gray-600 font-medium text-xs">
-                                Stopping...
-                              </div>
-                            )}
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Stop recording</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </>
-                  )}
+                      <div className="w-px h-5 bg-border" />
 
-                  <div className="flex items-center space-x-1 mx-4">
-                    {barHeights.map((height, index) => (
-                      <div
-                        key={index}
-                        className={`w-1 rounded-full transition-all duration-200 ${isPaused ? 'bg-orange-500' : 'bg-red-500'
-                          }`}
-                        style={{
-                          height: isRecording && !isPaused ? height : '4px',
-                          opacity: isPaused ? 0.6 : 1,
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isPaused) {
+                            Analytics.trackButtonClick('resume_recording', 'recording_controls');
+                            handleResumeRecording();
+                          } else {
+                            Analytics.trackButtonClick('pause_recording', 'recording_controls');
+                            handlePauseRecording();
+                          }
                         }}
-                      />
-                    ))}
-                  </div>
+                        disabled={isPausing || isResuming || isStopping}
+                        className="h-9 px-3 flex items-center gap-1.5 rounded-lg text-xs font-medium bg-raised text-foreground border border-border hover:bg-raised/80 disabled:opacity-50 transition-colors"
+                      >
+                        {isPaused ? <Play className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Pause className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                        <span>{isPausing ? 'Pausing…' : isResuming ? 'Resuming…' : isPaused ? 'Resume' : 'Pause'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          Analytics.trackButtonClick('stop_recording', 'recording_controls');
+                          handleStopRecording();
+                        }}
+                        disabled={isStopping || isPausing || isResuming || isStartingRecording}
+                        className="h-9 px-3.5 flex items-center gap-1.5 rounded-lg text-xs font-medium bg-rec text-rec-foreground hover:opacity-90 disabled:opacity-50 transition-colors"
+                      >
+                        <Square className="w-3 h-3 fill-current" />
+                        <span>{isStopping ? 'Stopping…' : 'Stop'}</span>
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </>

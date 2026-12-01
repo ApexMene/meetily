@@ -30,13 +30,13 @@ export function MergeBar({ selection, onCancel, onMerged }: MergeBarProps) {
   };
 
   return (
-    <div className="flex items-center gap-3 mx-3 my-1 px-3 py-2 text-sm text-gray-600 border-b border-gray-200">
-      <span className="flex-1 tabular-nums">{selection.length} selected</span>
-      <button className="text-gray-500 hover:text-gray-800" onClick={onCancel} disabled={merging}>
+    <div className="flex items-center gap-3 my-1 px-2.5 py-2 text-xs text-muted-foreground bg-card border border-border rounded-lg">
+      <span className="flex-1 font-mono tabular-nums text-foreground">{selection.length} selected</span>
+      <button className="text-muted-foreground hover:text-foreground transition-colors" onClick={onCancel} disabled={merging}>
         Cancel
       </button>
       <button
-        className="font-medium text-blue-700 hover:text-blue-900 disabled:text-gray-400"
+        className="font-medium text-foreground hover:opacity-80 disabled:text-muted-foreground transition-opacity"
         disabled={selection.length < 2 || merging}
         title={selection.length < 2 ? 'Ctrl+click at least two meetings' : undefined}
         onClick={merge}

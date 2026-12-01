@@ -71,23 +71,35 @@ export function TranscriptPanel({
   const [trimming, setTrimming] = useState(false); // Fork: remove parts of a meeting
 
   return (
-    <div className="flex h-full min-w-0 w-full bg-white flex-col relative @container">
-      {/* Title area */}
-      <div className="p-4 border-b border-gray-200">
-        <TranscriptButtonGroup
-          transcriptCount={usePagination ? (totalCount ?? convertedSegments.length) : (transcripts?.length || 0)}
-          onCopyTranscript={onCopyTranscript}
-          onOpenMeetingFolder={onOpenMeetingFolder}
-          meetingId={meetingId}
-          meetingFolderPath={meetingFolderPath}
-          onRefetchTranscripts={onRefetchTranscripts}
-        />
+    <div className="flex h-full min-w-0 w-full bg-background flex-col relative @container">
+      {/* Header bar */}
+      <div className="px-4 py-3 border-b border-border bg-card/60 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-[13.5px] font-medium text-foreground">Transcript</span>
+            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              {usePagination ? (totalCount ?? convertedSegments.length) : (transcripts?.length || 0)}
+            </span>
+          </div>
+          <TranscriptButtonGroup
+            transcriptCount={usePagination ? (totalCount ?? convertedSegments.length) : (transcripts?.length || 0)}
+            onCopyTranscript={onCopyTranscript}
+            onOpenMeetingFolder={onOpenMeetingFolder}
+            meetingId={meetingId}
+            meetingFolderPath={meetingFolderPath}
+            onRefetchTranscripts={onRefetchTranscripts}
+          />
+        </div>
         {/* Fork: continue recording or remove parts of a meeting */}
         {!isRecording && meetingId && !trimming && (
-          <div className="flex items-center justify-center gap-4 mt-2">
+          <div className="flex items-center justify-between gap-3 pt-0.5">
             <ContinueButton meetingId={meetingId} meetingTitle={meetingTitle} />
             {convertedSegments.length > 0 && (
-              <button className="text-xs text-gray-500 hover:text-gray-800" onClick={() => setTrimming(true)}>
+              <button
+                type="button"
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setTrimming(true)}
+              >
                 Remove parts…
               </button>
             )}
@@ -108,7 +120,7 @@ export function TranscriptPanel({
         />
       ) : (
       /* Transcript content - use virtualized view for better performance */
-      <div className="flex-1 overflow-hidden pb-4">
+      <div className="flex-1 overflow-hidden px-2 pb-4">
         <VirtualizedTranscriptView
           segments={convertedSegments}
           isRecording={isRecording}
@@ -129,10 +141,10 @@ export function TranscriptPanel({
 
       {/* Custom prompt input at bottom of transcript section */}
       {!isRecording && convertedSegments.length > 0 && (
-        <div className="p-1 border-t border-gray-200">
+        <div className="p-3 border-t border-border bg-card/50">
           <textarea
-            placeholder="Add context for AI summary. For example people involved, meeting overview, objective etc..."
-            className="w-full px-3 py-2 border border-gray-200 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white shadow-sm min-h-[80px] resize-y"
+            placeholder="Add context for summary (participants, goals, key terms)"
+            className="w-full px-3 py-2 border border-border rounded-lg text-[13px] bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring min-h-[72px] resize-y"
             value={customPrompt}
             onChange={(e) => onPromptChange(e.target.value)}
           />

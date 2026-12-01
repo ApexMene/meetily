@@ -54,9 +54,10 @@ const Logo = React.forwardRef<HTMLButtonElement, LogoProps>(
             <button
               ref={ref}
               type="button"
-              className="w-full text-lg text-center border rounded-full bg-blue-50 border-white font-semibold text-gray-700 mb-2 block items-center cursor-pointer hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex items-center gap-2 px-1 py-1 rounded-md text-[15px] font-medium tracking-[-0.01em] text-foreground hover:bg-raised transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label="About Meetily"
             >
+              <span className="inline-block w-2 h-2 rounded-full bg-rec shrink-0" aria-hidden="true" />
               <span>Meetily</span>
             </button>
           </DialogTrigger>

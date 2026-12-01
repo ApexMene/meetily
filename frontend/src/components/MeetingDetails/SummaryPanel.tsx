@@ -242,48 +242,51 @@ export function SummaryPanel({
   );
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col bg-white overflow-hidden h-full w-full @container">
-      {/* Top-level actions — always visible, same pattern as TranscriptPanel */}
-      <div className="p-4 border-b border-gray-200">
-        <div className="flex items-center justify-center w-full min-w-0 gap-2 flex-wrap">
-          <div className="flex-shrink-0 min-w-0">
-            <SummaryGeneratorButtonGroup
-              modelConfig={modelConfig}
-              setModelConfig={setModelConfig}
-              onSaveModelConfig={onSaveModelConfig}
-              onGenerateSummary={onGenerateSummary}
-              onStopGeneration={onStopGeneration}
-              customPrompt={customPrompt}
-              summaryStatus={summaryStatus}
-              availableTemplates={availableTemplates}
-              selectedTemplate={selectedTemplate}
-              onTemplateSelect={onTemplateSelect}
-              hasTranscripts={transcripts.length > 0}
-              hasSummary={hasSummary}
-              isModelConfigLoading={isModelConfigLoading}
-              onOpenModelSettings={onOpenModelSettings}
-              languageSlot={transcripts.length > 0 || hasSummary ? languageSlot : undefined}
-            />
-          </div>
-
-          {hasSummary && !isSummaryLoading && (
-            <div className="flex-shrink-0">
-              <SummaryUpdaterButtonGroup
-                isSaving={isSaving}
-                isDirty={isSummaryDirty}
-                onSave={onSaveAll}
-                onCopy={onCopySummary}
+    <div className="flex-1 min-w-0 flex flex-col bg-card overflow-hidden h-full w-full @container">
+      {/* Top-level actions — aligned bar matching TranscriptPanel */}
+      <div className="px-6 py-3 border-b border-border bg-card/80">
+        <div className="flex items-center justify-between w-full min-w-0 gap-3 flex-wrap">
+          <span className="text-[13.5px] font-medium text-foreground">Notes</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex-shrink-0 min-w-0">
+              <SummaryGeneratorButtonGroup
+                modelConfig={modelConfig}
+                setModelConfig={setModelConfig}
+                onSaveModelConfig={onSaveModelConfig}
+                onGenerateSummary={onGenerateSummary}
+                onStopGeneration={onStopGeneration}
+                customPrompt={customPrompt}
+                summaryStatus={summaryStatus}
+                availableTemplates={availableTemplates}
+                selectedTemplate={selectedTemplate}
+                onTemplateSelect={onTemplateSelect}
+                hasTranscripts={transcripts.length > 0}
+                hasSummary={hasSummary}
+                isModelConfigLoading={isModelConfigLoading}
+                onOpenModelSettings={onOpenModelSettings}
+                languageSlot={transcripts.length > 0 || hasSummary ? languageSlot : undefined}
               />
             </div>
-          )}
+
+            {hasSummary && !isSummaryLoading && (
+              <div className="flex-shrink-0">
+                <SummaryUpdaterButtonGroup
+                  isSaving={isSaving}
+                  isDirty={isSummaryDirty}
+                  onSave={onSaveAll}
+                  onCopy={onCopySummary}
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {isSummaryLoading ? (
         <div className="flex items-center justify-center flex-1">
-          <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
-            <p className="text-gray-600">Generating AI Summary...</p>
+          <div className="text-center space-y-3">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-2 border-border border-t-foreground" />
+            <p className="text-sm text-muted-foreground">Generating summary…</p>
           </div>
         </div>
       ) : !hasSummary ? (
@@ -294,8 +297,8 @@ export function SummaryPanel({
           error={summaryError}
         />
       ) : (
-        <div className="flex-1 overflow-y-auto overflow-x-auto min-h-0">
-          <div className="p-6 w-full">
+        <div className="flex-1 overflow-y-auto overflow-x-auto min-h-0 custom-scrollbar">
+          <div className="mx-auto max-w-[760px] px-8 py-6 w-full">
             <BlockNoteSummaryView
               ref={summaryRef}
               summaryData={aiSummary}

@@ -10,7 +10,16 @@ module.exports = {
   	extend: {
   		fontFamily: {
   			sans: [
-  				'var(--font-source-sans-3)'
+  				'var(--font-instrument-sans)',
+  				'system-ui',
+  				'-apple-system',
+  				'sans-serif'
+  			],
+  			mono: [
+  				'var(--font-jetbrains-mono)',
+  				'ui-monospace',
+  				'SFMono-Regular',
+  				'monospace'
   			]
   		},
   		colors: {
@@ -19,6 +28,13 @@ module.exports = {
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
   			ring: 'hsl(var(--ring))',
+  			sidebar: 'hsl(var(--surface-sidebar))',
+  			raised: 'hsl(var(--surface-raised))',
+  			rec: {
+  				DEFAULT: 'hsl(var(--rec))',
+  				soft: 'hsl(var(--rec-soft))',
+  				foreground: 'hsl(var(--rec-foreground))'
+  			},
   			primary: {
   				DEFAULT: 'hsl(var(--primary))',
   				foreground: 'hsl(var(--primary-foreground))'

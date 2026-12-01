@@ -84,11 +84,11 @@ const TranscriptSegment = memo(function TranscriptSegment({
     const displayText = cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text);
 
     return (
-        <div id={`segment-${id}`} className="mb-3">
-            <div className="flex items-start gap-2">
+        <div id={`segment-${id}`} className="group py-2 px-2 -mx-2 rounded-lg hover:bg-raised/40 transition-colors">
+            <div className="flex items-start gap-3">
                 <Tooltip>
                     <TooltipTrigger>
-                        <span className="text-xs text-gray-400 mt-1 flex-shrink-0 min-w-[50px]">
+                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground mt-1 flex-shrink-0 w-12 text-left select-none">
                             {formatRecordingTime(timestamp)}
                         </span>
                     </TooltipTrigger>
@@ -98,19 +98,23 @@ const TranscriptSegment = memo(function TranscriptSegment({
                         )}
                     </TooltipContent>
                 </Tooltip>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                     {speaker && (
                         // Fork: microphone = you, system audio = the other participants
-                        <span className={`mr-2 rounded px-1.5 py-0.5 text-[11px] font-medium align-middle ${speaker === 'mic' ? 'bg-blue-50 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
+                        <span className={`inline-block mr-2 rounded px-1.5 py-0.5 text-[11px] font-medium align-middle border ${
+                            speaker === 'mic'
+                                ? 'bg-rec/10 text-rec border-rec/20'
+                                : 'bg-raised text-muted-foreground border-border'
+                        }`}>
                             {speaker === 'mic' ? 'You' : 'Others'}
                         </span>
                     )}
                     {isStreaming ? (
-                        <div className="bg-gray-100 border border-gray-200 rounded-lg px-3 py-2">
-                            <p className="text-base text-gray-800 leading-relaxed">{displayText}</p>
+                        <div className="bg-card border border-border rounded-lg px-3 py-2">
+                            <p className="text-[14.5px] text-foreground leading-[1.65]">{displayText}</p>
                         </div>
                     ) : (
-                        <p className="text-base text-gray-800 leading-relaxed">{displayText}</p>
+                        <p className="text-[14.5px] text-foreground/90 leading-[1.65]">{displayText}</p>
                     )}
                 </div>
             </div>

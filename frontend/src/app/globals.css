@@ -2,34 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes vibrate {
-  0% {
-    transform: translate(0);
-  }
-
-  20% {
-    transform: translate(-2px, 2px);
-  }
-
-  40% {
-    transform: translate(-2px, -2px);
-  }
-
-  60% {
-    transform: translate(2px, 2px);
-  }
-
-  80% {
-    transform: translate(2px, -2px);
-  }
-
-  100% {
-    transform: translate(0);
-  }
-}
-
-.animate-vibrate {
-  animation: vibrate 0.3s linear;
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes fade-in {
@@ -37,7 +11,6 @@
     opacity: 0;
     transform: translateY(-4px);
   }
-
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -45,15 +18,14 @@
 }
 
 .animate-fade-in {
-  animation: fade-in 0.4s ease-out;
+  animation: fade-in 240ms var(--ease-out);
 }
 
 @keyframes fade-in-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -61,75 +33,79 @@
 }
 
 .animate-fade-in-up {
-  animation: fade-in-up 0.5s ease-out forwards;
+  animation: fade-in-up 320ms var(--ease-out) forwards;
 }
 
-.delay-75 {
-  animation-delay: 75ms;
-}
-
-.delay-100 {
-  animation-delay: 100ms;
-}
-
-.delay-150 {
-  animation-delay: 150ms;
-}
+.delay-75 { animation-delay: 40ms; }
+.delay-100 { animation-delay: 80ms; }
+.delay-150 { animation-delay: 120ms; }
 
 @layer base {
+  /* Light: Warm Editorial Paper (Granola / Studio Notebook) */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --surface-sidebar: 40 20% 93%;     /* #f2efe9 */
+    --background: 40 31% 95%;          /* #f7f4ee */
+    --card: 40 50% 98%;                /* #fdfbf7 */
+    --surface-raised: 38 22% 89%;      /* #ebe6dc */
+    --foreground: 33 17% 10%;          /* #1f1b16 */
+    --card-foreground: 33 17% 10%;
+    --popover: 40 50% 98%;
+    --popover-foreground: 33 17% 10%;
+    --primary: 33 17% 10%;             /* #1f1b16 */
+    --primary-foreground: 40 50% 98%;  /* #fdfbf7 */
+    --secondary: 38 22% 89%;           /* #ebe6dc */
+    --secondary-foreground: 33 17% 10%;
+    --muted: 38 22% 89%;
+    --muted-foreground: 34 9% 44%;     /* #7b7266 */
+    --accent: 38 22% 89%;
+    --accent-foreground: 33 17% 10%;
+    --destructive: 6 65% 48%;          /* #c93b2b */
+    --destructive-foreground: 40 50% 98%;
+    --rec: 6 65% 48%;                  /* #c93b2b Studio Tally */
+    --rec-soft: 6 65% 95%;
+    --rec-foreground: 40 50% 98%;
+    --border: 35 15% 84%;              /* quiet warm hairline */
+    --input: 35 15% 84%;
+    --ring: 33 17% 10%;
     --radius: 0.5rem;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --chart-1: 6 65% 48%;
+    --chart-2: 152 44% 38%;
+    --chart-3: 33 17% 28%;
+    --chart-4: 38 70% 50%;
+    --chart-5: 20 55% 48%;
   }
 
+  /* Dark: Linear Graphite (aligned with ApexMene/notion-linear-skin) */
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
+    --surface-sidebar: 220 7% 9%;      /* #151618 */
+    --background: 220 5% 11%;          /* #1a1b1d */
+    --card: 225 6% 13%;                /* #1f2023 */
+    --surface-raised: 225 5% 15%;      /* #252629 */
+    --foreground: 228 12% 91%;         /* #e6e7eb */
+    --card-foreground: 228 12% 91%;
+    --popover: 225 6% 13%;
+    --popover-foreground: 228 12% 91%;
+    --primary: 228 12% 91%;            /* #e6e7eb */
+    --primary-foreground: 220 7% 9%;   /* #151618 */
+    --secondary: 225 5% 15%;
+    --secondary-foreground: 228 12% 91%;
+    --muted: 225 5% 15%;
+    --muted-foreground: 234 5% 56%;    /* #8a8b94 */
+    --accent: 225 5% 15%;
+    --accent-foreground: 228 12% 91%;
+    --destructive: 358 75% 59%;        /* #e5484d */
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --rec: 358 75% 59%;                /* #e5484d Studio Tally */
+    --rec-soft: 358 40% 15%;
+    --rec-foreground: 0 0% 98%;
+    --border: 228 6% 17%;              /* #28292d */
+    --input: 228 6% 17%;
+    --ring: 233 5% 44%;                /* #6c6d75 */
+    --chart-1: 358 75% 59%;
+    --chart-2: 152 50% 53%;
+    --chart-3: 18 96% 62%;             /* #fc7840 */
+    --chart-4: 215 65% 60%;
+    --chart-5: 25 70% 56%;
   }
 }
 
@@ -138,11 +114,31 @@
     @apply border-border;
   }
 
-  /* html, */
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
     overflow: hidden;
     height: 100%;
+    caret-color: hsl(var(--rec));
+  }
+
+  ::selection {
+    background-color: hsl(var(--rec) / 0.16);
+    color: hsl(var(--foreground));
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring) / 0.45);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 3px;
   }
 
   /* Make the window draggable */
@@ -156,49 +152,55 @@
     app-region: no-drag;
   }
 
-  /* Custom scrollbar styles */
+  /* Custom scrollbars themed to the palette */
+  ::-webkit-scrollbar,
   .custom-scrollbar::-webkit-scrollbar {
     width: 6px;
+    height: 6px;
   }
 
+  ::-webkit-scrollbar-track,
   .custom-scrollbar::-webkit-scrollbar-track {
     background: transparent;
   }
 
+  ::-webkit-scrollbar-thumb,
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #d1d5db;
-    border-radius: 3px;
+    background: hsl(var(--foreground) / 0.14);
+    border-radius: 9999px;
   }
 
+  ::-webkit-scrollbar-thumb:hover,
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #9ca3af;
+    background: hsl(var(--foreground) / 0.26);
   }
 
-  /* Firefox scrollbar */
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: #d1d5db transparent;
+    scrollbar-color: hsl(var(--foreground) / 0.16) transparent;
   }
 
-  /* BlockNote Editor - Override fixed dimensions for responsive layout */
+  /* BlockNote Editor - Responsive & themed to Warm Paper / Graphite */
   .bn-container {
     width: 100% !important;
     max-width: none !important;
     overflow: visible !important;
+    background: transparent !important;
   }
 
   .bn-editor {
     width: 100% !important;
     max-width: none !important;
     overflow: visible !important;
+    background: transparent !important;
+    color: hsl(var(--foreground)) !important;
+    font-family: var(--font-instrument-sans), system-ui, sans-serif !important;
   }
 
-  /* Disable internal scrolling - let parent handle all scrolling */
   .ProseMirror {
     overflow: visible !important;
   }
 
-  /* Ensure BlockNote content area is responsive */
   .bn-block-outer {
     max-width: 100% !important;
   }
@@ -207,8 +209,17 @@
     max-width: none !important;
   }
 
-  /* Disable scrolling on any BlockNote wrapper elements */
   [data-node-type] {
     overflow: visible !important;
+  }
+
+  .dark .bn-container[data-color-scheme="light"],
+  .dark .bn-editor {
+    --bn-colors-editor-background: transparent;
+    --bn-colors-editor-text: hsl(var(--foreground));
+    --bn-colors-menu-background: hsl(var(--popover));
+    --bn-colors-menu-text: hsl(var(--popover-foreground));
+    --bn-colors-hovered-background: hsl(var(--surface-raised));
+    --bn-colors-border: hsl(var(--border));
   }
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronRight, File, Settings, ChevronLeftCircle, ChevronRightCircle, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, Settings, PanelLeftClose, PanelLeftOpen, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, Sun, Moon } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter, usePathname } from 'next/navigation';
 import { useSidebar } from './SidebarProvider';
 import type { CurrentMeeting } from '@/components/Sidebar/SidebarProvider';
@@ -66,6 +67,7 @@ const Sidebar: React.FC = () => {
   const { isRecording } = useRecordingState();
   const { openImportDialog } = useImportDialog();
   const { betaFeatures } = useConfig();
+  const { theme, toggleTheme } = useTheme();
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['meetings']));
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showModelSettings, setShowModelSettings] = useState(false);
@@ -572,13 +574,19 @@ const Sidebar: React.FC = () => {
     return (
       <div key={item.id}>
         <div
-          className={`flex items-center transition-all duration-150 group ${item.type === 'folder' && depth === 0
-            ? 'p-3 text-lg font-semibold h-10 mx-3 mt-3 rounded-lg'
-            : `px-3 py-2 my-0.5 rounded-md text-sm ${mergeSelection.includes(item.id) ? 'bg-gray-100 ring-1 ring-gray-300' /* Fork: merge */ : isActive ? 'bg-blue-100 text-blue-700 font-medium' :
-              hasTranscriptMatch ? 'bg-yellow-50' : 'hover:bg-gray-50'
-            } cursor-pointer`
+          className={`flex items-center transition-colors duration-150 group ${item.type === 'folder' && depth === 0
+            ? 'px-2.5 py-1.5 text-xs font-medium text-muted-foreground mt-4 mb-1'
+            : `px-2.5 py-1.5 my-0.5 rounded-lg text-[13.5px] leading-5 ${
+                mergeSelection.includes(item.id)
+                  ? 'bg-raised ring-1 ring-foreground/20 text-foreground' /* Fork: merge */
+                  : isActive
+                    ? 'bg-raised text-foreground font-medium'
+                    : hasTranscriptMatch
+                      ? 'bg-raised/70 text-foreground'
+                      : 'text-foreground/80 hover:bg-raised/60 hover:text-foreground'
+              } cursor-pointer`
             }`}
-          style={item.type === 'folder' && depth === 0 ? {} : { paddingLeft }}
+          style={item.type === 'folder' && depth === 0 ? {} : { paddingLeft: '10px' }}
           onClick={(event) => {
             // Fork: Ctrl/Cmd+click selects meetings to merge.
             if (isMeetingItem && (event.ctrlKey || event.metaKey)) {
@@ -597,57 +605,50 @@ const Sidebar: React.FC = () => {
         >
           {item.type === 'folder' ? (
             <>
-              {item.id === 'meetings' ? (
-                <Calendar className="w-4 h-4 mr-2" />
-              ) : item.id === 'notes' ? (
-                <Calendar className="w-4 h-4 mr-2" />
-              ) : null}
-              <span className={depth === 0 ? "" : "font-medium"}>{item.title}</span>
+              <span className="flex-1">{item.title}</span>
               <div className="ml-auto">
                 {isExpanded ? (
-                  <ChevronDown className="w-4 h-4 text-gray-500" />
+                  <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-gray-500" />
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
                 )}
               </div>
               {searchQuery && item.id === 'meetings' && isSearching && (
-                <span className="ml-2 text-xs text-blue-500 animate-pulse">Searching...</span>
+                <span className="ml-2 text-xs text-muted-foreground">Searching…</span>
               )}
             </>
           ) : (
-            <div className="flex flex-col w-full">
-              <div className="flex items-center w-full">
+            <div className="flex flex-col w-full min-w-0">
+              <div className="flex items-center gap-2 w-full min-w-0">
                 {isMeetingItem ? (
-                  <div className="flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full mr-2 bg-gray-100">
-                    <File className="w-3.5 h-3.5 text-gray-600" />
-                  </div>
+                  <FileText className={`w-4 h-4 shrink-0 ${isActive ? 'text-foreground' : 'text-muted-foreground'}`} strokeWidth={1.5} />
                 ) : (
-                  <div className="flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full mr-2 bg-blue-100">
-                    <Plus className="w-3.5 h-3.5 text-blue-600" />
-                  </div>
+                  <Plus className="w-4 h-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
                 )}
-                <span className="flex-1 break-words">{item.title}</span>
+                <span className="flex-1 truncate">{item.title}</span>
                 {isMeetingItem && (
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                  <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 shrink-0">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         handleEditStart(item.id, item.title);
                       }}
-                      className="hover:text-blue-600 p-1 rounded-md hover:bg-blue-50 flex-shrink-0"
-                      aria-label="Edit meeting title"
+                      className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors"
+                      aria-label="Rename meeting"
+                      title="Rename"
                     >
-                      <Pencil className="w-4 h-4" />
+                      <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         setDeleteModalState({ isOpen: true, itemId: item.id });
                       }}
-                      className="hover:text-red-600 p-1 rounded-md hover:bg-red-50 flex-shrink-0"
+                      className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-background/80 transition-colors"
                       aria-label="Delete meeting"
+                      title="Delete"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
                   </div>
                 )}
@@ -655,15 +656,15 @@ const Sidebar: React.FC = () => {
 
               {/* Show transcript match snippet if available */}
               {hasTranscriptMatch && (
-                <div className="mt-1 ml-8 text-xs text-gray-500 bg-yellow-50 p-1.5 rounded border border-yellow-100 line-clamp-2">
-                  <span className="font-medium text-yellow-600">Match:</span> {matchingResult.matchContext}
+                <div className="mt-1 ml-6 text-xs text-muted-foreground bg-card px-2 py-1 rounded-md border border-border line-clamp-2">
+                  {matchingResult.matchContext}
                 </div>
               )}
             </div>
           )}
         </div>
         {item.type === 'folder' && isExpanded && item.children && (
-          <div className="ml-1">
+          <div>
             {item.children.map(child => renderItem(child, depth + 1))}
           </div>
         )}
@@ -673,73 +674,93 @@ const Sidebar: React.FC = () => {
 
   return (
     <div className="fixed top-0 left-0 h-screen z-40">
-      {/* Floating collapse button */}
-      <button
-        onClick={toggleCollapse}
-        className="absolute -right-6 top-20 z-50 p-1 bg-white hover:bg-gray-100 rounded-full shadow-lg border"
-        style={{ transform: 'translateX(50%)' }}
-      >
-        {isCollapsed ? (
-          <ChevronRightCircle className="w-6 h-6" />
-        ) : (
-          <ChevronLeftCircle className="w-6 h-6" />
-        )}
-      </button>
-
       <div
-        className={`h-screen bg-white border-r shadow-sm flex flex-col transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'
+        className={`h-screen bg-sidebar border-r border-border flex flex-col transition-[width] duration-200 ${isCollapsed ? 'w-16' : 'w-64'
           }`}
       >
-        {/*  Header with traffic light spacing */}
-        <div className="flex-shrink-0 h-22 flex items-center">
-
-          {/* Title container */}
-
-
-
-          <div className="flex-1">
-            {!isCollapsed && (
-              <div className="p-3">
-                {/* <span className="text-lg text-center border rounded-full bg-blue-50 border-white font-semibold text-gray-700 mb-2 block items-center">
-                  <span>Meetily</span>
-                </span> */}
-                <Logo isCollapsed={isCollapsed} />
-
-                <div className="relative mb-1">
-                  <InputGroup >
-                    <InputGroupInput placeholder='Search meeting content...' value={searchQuery}
-                      onChange={(e) => handleSearchChange(e.target.value)}
-                    />
-                    <InputGroupAddon>
-                      <SearchIcon />
-                    </InputGroupAddon>
-                    {searchQuery &&
-                      <InputGroupAddon align={'inline-end'}>
-                        <InputGroupButton
-                          onClick={() => handleSearchChange('')}
-                        >
-                          <X />
-                        </InputGroupButton>
-                      </InputGroupAddon>
-                    }
-                  </InputGroup>
-                </div>
-              </div>
+        {/* Header: brand + collapse toggle */}
+        <div className={`flex-shrink-0 px-3 pt-3 pb-2 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
+          {!isCollapsed && <Logo isCollapsed={isCollapsed} />}
+          <button
+            onClick={toggleCollapse}
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-raised transition-colors"
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="w-4 h-4" strokeWidth={1.5} />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />
             )}
-          </div>
+          </button>
         </div>
+
+        {/* Top primary action + Search */}
+        {!isCollapsed && (
+          <div className="flex-shrink-0 px-3 pb-2 space-y-2">
+            <button
+              onClick={handleRecordingToggle}
+              disabled={isRecording}
+              className={`w-full h-9 flex items-center justify-center gap-2 px-3 text-[13.5px] font-medium rounded-lg transition-colors ${
+                isRecording
+                  ? 'bg-rec/15 text-rec cursor-not-allowed border border-rec/25'
+                  : 'bg-primary text-primary-foreground hover:opacity-90 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+              }`}
+            >
+              {isRecording ? (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-rec" />
+                  <span>Recording live</span>
+                </>
+              ) : (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-rec" />
+                  <span>New recording</span>
+                </>
+              )}
+            </button>
+
+            <div className="relative">
+              <InputGroup className="bg-background/70 border-border rounded-lg h-8">
+                <InputGroupInput
+                  placeholder="Search meetings"
+                  className="text-[13px] placeholder:text-muted-foreground"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                />
+                <InputGroupAddon>
+                  <SearchIcon className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+                </InputGroupAddon>
+                {searchQuery && (
+                  <InputGroupAddon align={'inline-end'}>
+                    <InputGroupButton onClick={() => handleSearchChange('')}>
+                      <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
+            </div>
+          </div>
+        )}
 
         {/* Main content - scrollable area */}
         <div className="flex-1 flex flex-col min-h-0">
           {/* Fixed navigation items */}
           <div className="flex-shrink-0">
             {!isCollapsed && (
-              <div
-                onClick={() => router.push('/')}
-                className="p-3  text-lg font-semibold items-center hover:bg-gray-100 h-10   flex mx-3 mt-3 rounded-lg cursor-pointer"
-              >
-                <Home className="w-4 h-4 mr-2" />
-                <span>Home</span>
+              <div className="px-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => router.push('/')}
+                  className={`w-full flex items-center gap-2 px-2.5 h-8 rounded-lg text-[13.5px] font-medium transition-colors ${
+                    pathname === '/'
+                      ? 'bg-raised text-foreground'
+                      : 'text-foreground/75 hover:bg-raised/60 hover:text-foreground'
+                  }`}
+                >
+                  <Home className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                  <span>Home</span>
+                </button>
               </div>
             )}
           </div>
@@ -747,20 +768,19 @@ const Sidebar: React.FC = () => {
           {/* Content area */}
           <div className="flex-1 flex flex-col min-h-0">
             {renderCollapsedIcons()}
-            {/* Meeting Notes folder header - fixed */}
+            {/* Meeting Notes section header */}
             {!isCollapsed && (
-              <div className="flex-shrink-0">
+              <div className="flex-shrink-0 px-3 pt-4 pb-1">
                 {filteredSidebarItems.filter(item => item.type === 'folder').map(item => (
-                  <div key={item.id}>
-                    <div
-                      className="flex items-center transition-all duration-150 p-3 text-lg font-semibold h-10 mx-3 mt-3 rounded-lg"
-                    >
-                      <NotebookPen className="w-4 h-4 mr-2 text-gray-600" />
-                      <span className="text-gray-700">{item.title}</span>
-                      {searchQuery && item.id === 'meetings' && isSearching && (
-                        <span className="ml-2 text-xs text-blue-500 animate-pulse">Searching...</span>
-                      )}
-                    </div>
+                  <div key={item.id} className="flex items-center justify-between px-2.5">
+                    <span className="text-xs font-medium text-muted-foreground">{item.title}</span>
+                    {searchQuery && item.id === 'meetings' && isSearching ? (
+                      <span className="text-[11px] font-mono text-muted-foreground">Searching…</span>
+                    ) : (
+                      <span className="text-[11px] font-mono tabular-nums text-muted-foreground/80">
+                        {item.children?.length ?? 0}
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -768,11 +788,11 @@ const Sidebar: React.FC = () => {
 
             {/* Scrollable meeting items */}
             {!isCollapsed && (
-              <div className="flex-1 overflow-y-auto custom-scrollbar min-h-0">
+              <div className="flex-1 overflow-y-auto custom-scrollbar min-h-0 px-3 pb-2">
                 {filteredSidebarItems
                   .filter(item => item.type === 'folder' && expandedFolders.has(item.id) && item.children)
                   .map(item => (
-                    <div key={`${item.id}-children`} className="mx-3">
+                    <div key={`${item.id}-children`}>
                       {/* Fork: merge meetings */}
                       {item.id === 'meetings' && mergeSelection.length > 0 && (
                         <MergeBar
@@ -793,49 +813,53 @@ const Sidebar: React.FC = () => {
           </div>
         </div>
 
-        {/* Footer */}
+        {/* Footer: quiet utility actions + theme toggle */}
         {!isCollapsed && (
-
-          <div className="flex-shrink-0 p-2 border-t border-gray-100">
+          <div className="flex-shrink-0 px-3 py-2.5 border-t border-border space-y-1">
             <ProgressCard />
-            <button
-              onClick={handleRecordingToggle}
-              disabled={isRecording}
-              className={`w-full flex items-center justify-center px-3 py-2 text-sm font-medium text-white ${isRecording ? 'bg-red-300 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600'} rounded-lg transition-colors shadow-sm`}
-            >
-              {isRecording ? (
-                <>
-                  <Square className="w-4 h-4 mr-2" />
-                  <span>Recording in progress...</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="w-4 h-4 mr-2" />
-                  <span>Start Recording</span>
-                </>
-              )}
-            </button>
-
             {betaFeatures.importAndRetranscribe && (
               <button
+                type="button"
                 onClick={() => openImportDialog()}
-                className="w-full flex items-center justify-center px-3 py-2 mt-1 text-sm font-medium text-gray-700 bg-blue-100 hover:bg-blue-200 rounded-lg transition-colors shadow-sm"
+                className="w-full h-8 flex items-center gap-2 px-2.5 text-[13px] font-medium text-foreground/80 hover:text-foreground hover:bg-raised/70 rounded-lg transition-colors"
               >
-                <Upload className="w-4 h-4 mr-2" />
-                <span>Import Audio</span>
+                <Upload className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                <span>Import audio</span>
               </button>
             )}
 
-            <button
-              onClick={() => pathname === '/feedback' ? router.replace('/settings') : router.push('/settings')}
-              className="w-full flex items-center justify-center px-3 py-1.5 mt-1 mb-1 text-sm font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg transition-colors shadow-sm"
-            >
-              <Settings className="w-4 h-4 mr-2" />
-              <span>Settings</span>
-            </button>
-            <FeedbackLink isCollapsed={isCollapsed} />
-            <div className="w-full flex items-center justify-center px-3 py-1 text-xs text-gray-400">
-              v0.5.0
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => pathname === '/feedback' ? router.replace('/settings') : router.push('/settings')}
+                className={`flex-1 h-8 flex items-center gap-2 px-2.5 text-[13px] font-medium rounded-lg transition-colors ${
+                  pathname === '/settings'
+                    ? 'bg-raised text-foreground'
+                    : 'text-foreground/80 hover:text-foreground hover:bg-raised/70'
+                }`}
+              >
+                <Settings className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                <span>Settings</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="h-8 w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-raised/70 transition-colors"
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-4 h-4" strokeWidth={1.5} />
+                ) : (
+                  <Moon className="w-4 h-4" strokeWidth={1.5} />
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between px-2.5 pt-1 text-[11px] text-muted-foreground/75">
+              <FeedbackLink isCollapsed={isCollapsed} />
+              <span className="font-mono tabular-nums">v0.5.0</span>
             </div>
           </div>
         )}
@@ -853,46 +877,44 @@ const Sidebar: React.FC = () => {
       <Dialog open={editModalState.isOpen} onOpenChange={(open) => {
         if (!open) handleEditCancel();
       }}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px] bg-card border-border">
           <VisuallyHidden>
-            <DialogTitle>Edit Meeting Title</DialogTitle>
+            <DialogTitle>Rename meeting</DialogTitle>
           </VisuallyHidden>
-          <div className="py-4">
-            <h3 className="text-lg font-semibold mb-4">Edit Meeting Title</h3>
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="meeting-title" className="block text-sm font-medium text-gray-700 mb-2">
-                  Meeting Title
-                </label>
-                <input
-                  id="meeting-title"
-                  type="text"
-                  value={editingTitle}
-                  onChange={(e) => setEditingTitle(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleEditConfirm();
-                    } else if (e.key === 'Escape') {
-                      handleEditCancel();
-                    }
-                  }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Enter meeting title"
-                  autoFocus
-                />
-              </div>
+          <div className="py-2">
+            <h3 className="text-base font-medium text-foreground mb-4">Rename meeting</h3>
+            <div>
+              <label htmlFor="meeting-title" className="block text-xs font-medium text-muted-foreground mb-1.5">
+                Meeting title
+              </label>
+              <input
+                id="meeting-title"
+                type="text"
+                value={editingTitle}
+                onChange={(e) => setEditingTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleEditConfirm();
+                  } else if (e.key === 'Escape') {
+                    handleEditCancel();
+                  }
+                }}
+                className="w-full h-9 px-3 text-sm bg-background text-foreground border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-ring"
+                placeholder="Meeting title"
+                autoFocus
+              />
             </div>
           </div>
           <DialogFooter>
             <button
               onClick={handleEditCancel}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
+              className="h-8 px-3 text-xs font-medium text-foreground/80 bg-raised hover:bg-raised/80 rounded-lg transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={handleEditConfirm}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors"
+              className="h-8 px-3 text-xs font-medium text-primary-foreground bg-primary hover:opacity-90 rounded-lg transition-colors"
             >
               Save
             </button>
