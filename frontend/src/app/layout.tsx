@@ -84,6 +84,12 @@ export default function RootLayout({
   const [importFilePath, setImportFilePath] = useState<string | null>(null)
 
   useEffect(() => {
+    // Skip onboarding in pure browser preview (outside Tauri runtime)
+    if (typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window)) {
+      setShowOnboarding(false)
+      setOnboardingCompleted(true)
+      return
+    }
     // Check onboarding status first
     invoke<{ completed: boolean } | null>('get_onboarding_status')
       .then((status) => {
@@ -238,7 +244,7 @@ export default function RootLayout({
   }
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <body className={`${instrumentSans.variable} ${jetbrainsMono.variable} font-sans antialiased bg-background text-foreground`}>
         <ThemeProvider>
         <AnalyticsProvider>

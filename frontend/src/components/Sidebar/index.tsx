@@ -461,93 +461,126 @@ const Sidebar: React.FC = () => {
 
     return (
       <TooltipProvider>
-        <div className="flex flex-col items-center space-y-4 mt-4">
-          <Logo isCollapsed={isCollapsed} doodlePath={doodlePath} doodleDate={doodleDate} />
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => router.push('/')}
-                className={`p-2 rounded-lg transition-colors duration-150 ${isHomePage ? 'bg-gray-100' : 'hover:bg-gray-100'
-                  }`}
-              >
-                <Home className="w-5 h-5 text-gray-600" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              <p>Home</p>
-            </TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={handleRecordingToggle}
-                disabled={isRecording}
-                className={`p-2 ${isRecording ? 'bg-red-500 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600'} rounded-full transition-colors duration-150 shadow-sm`}
-              >
-                {isRecording ? (
-                  <Square className="w-5 h-5 text-white" />
-                ) : (
-                  <Mic className="w-5 h-5 text-white" />
-                )}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              <p>{isRecording ? "Recording in progress..." : "Start Recording"}</p>
-            </TooltipContent>
-          </Tooltip>
-
-          {betaFeatures.importAndRetranscribe && (
+        <div className="flex flex-col items-center justify-between flex-1 py-2">
+          <div className="flex flex-col items-center gap-1.5">
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={() => openImportDialog()}
-                  className="p-2 rounded-lg transition-colors duration-150 hover:bg-blue-100 bg-blue-50"
+                  type="button"
+                  onClick={handleRecordingToggle}
+                  disabled={isRecording}
+                  className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
+                    isRecording
+                      ? 'bg-rec/15 text-rec border border-rec/25 cursor-not-allowed'
+                      : 'bg-primary text-primary-foreground hover:opacity-90'
+                  }`}
                 >
-                  <Upload className="w-5 h-5 text-blue-600" />
+                  {isRecording ? (
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                  ) : (
+                    <Mic className="w-4 h-4" strokeWidth={1.5} />
+                  )}
                 </button>
               </TooltipTrigger>
               <TooltipContent side="right">
-                <p>Import Audio</p>
+                <p>{isRecording ? 'Recording live' : 'New recording'}</p>
               </TooltipContent>
             </Tooltip>
-          )}
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => {
-                  if (isCollapsed) toggleCollapse();
-                  toggleFolder('meetings');
-                }}
-                className={`p-2 rounded-lg transition-colors duration-150 ${isMeetingPage ? 'bg-gray-100' : 'hover:bg-gray-100'
+            <div className="w-6 h-px bg-border my-1" />
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => router.push('/')}
+                  className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
+                    isHomePage ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-raised/60'
                   }`}
-              >
-                <NotebookPen className="w-5 h-5 text-gray-600" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              <p>Meeting Notes</p>
-            </TooltipContent>
-          </Tooltip>
+                >
+                  <Home className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>Overview</p>
+              </TooltipContent>
+            </Tooltip>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => pathname === '/feedback' ? router.replace('/settings') : router.push('/settings')}
-                className={`p-2 rounded-lg transition-colors duration-150 ${isSettingsPage ? 'bg-gray-100' : 'hover:bg-gray-100'
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isCollapsed) toggleCollapse();
+                    toggleFolder('meetings');
+                  }}
+                  className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
+                    isMeetingPage ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-raised/60'
                   }`}
-              >
-                <Settings className="w-5 h-5 text-gray-600" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              <p>Settings</p>
-            </TooltipContent>
-          </Tooltip>
+                >
+                  <FileText className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>Meetings</p>
+              </TooltipContent>
+            </Tooltip>
 
-          <FeedbackLink isCollapsed={isCollapsed} />
+            {betaFeatures.importAndRetranscribe && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => openImportDialog()}
+                    className="w-8 h-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-raised/60 transition-colors"
+                  >
+                    <Upload className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  <p>Import audio</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => pathname === '/feedback' ? router.replace('/settings') : router.push('/settings')}
+                  className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
+                    isSettingsPage ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-raised/60'
+                  }`}
+                >
+                  <Settings className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>Settings</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+
+          <div className="flex flex-col items-center gap-1.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="w-8 h-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-raised/60 transition-colors"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="w-4 h-4" strokeWidth={1.5} />
+                  ) : (
+                    <Moon className="w-4 h-4" strokeWidth={1.5} />
+                  )}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
         </div>
       </TooltipProvider>
     );
@@ -620,11 +653,7 @@ const Sidebar: React.FC = () => {
           ) : (
             <div className="flex flex-col w-full min-w-0">
               <div className="flex items-center gap-2 w-full min-w-0">
-                {isMeetingItem ? (
-                  <FileText className={`w-4 h-4 shrink-0 ${isActive ? 'text-foreground' : 'text-muted-foreground'}`} strokeWidth={1.5} />
-                ) : (
-                  <Plus className="w-4 h-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-                )}
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-opacity ${isActive ? 'bg-foreground opacity-100' : 'bg-muted-foreground opacity-0 group-hover:opacity-40'}`} />
                 <span className="flex-1 truncate">{item.title}</span>
                 {isMeetingItem && (
                   <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 shrink-0">
@@ -743,37 +772,59 @@ const Sidebar: React.FC = () => {
           </div>
         )}
 
-        {/* Main content - scrollable area */}
+        {/* Main content - separated Linear zones: Workspace Nav + Meetings */}
         <div className="flex-1 flex flex-col min-h-0">
-          {/* Fixed navigation items */}
-          <div className="flex-shrink-0">
-            {!isCollapsed && (
-              <div className="px-3 pt-1">
+          {renderCollapsedIcons()}
+
+          {/* Workspace navigation */}
+          {!isCollapsed && (
+            <div className="flex-shrink-0 px-3 pt-1 pb-2 space-y-0.5">
+              <button
+                type="button"
+                onClick={() => router.push('/')}
+                className={`w-full flex items-center gap-2 px-2.5 h-8 rounded-md text-[13px] font-medium transition-colors ${
+                  pathname === '/'
+                    ? 'bg-raised text-foreground'
+                    : 'text-foreground/75 hover:bg-raised/60 hover:text-foreground'
+                }`}
+              >
+                <Home className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                <span>Overview</span>
+              </button>
+
+              {betaFeatures.importAndRetranscribe && (
                 <button
                   type="button"
-                  onClick={() => router.push('/')}
-                  className={`w-full flex items-center gap-2 px-2.5 h-8 rounded-lg text-[13.5px] font-medium transition-colors ${
-                    pathname === '/'
-                      ? 'bg-raised text-foreground'
-                      : 'text-foreground/75 hover:bg-raised/60 hover:text-foreground'
-                  }`}
+                  onClick={() => openImportDialog()}
+                  className="w-full flex items-center gap-2 px-2.5 h-8 rounded-md text-[13px] font-medium text-foreground/75 hover:bg-raised/60 hover:text-foreground transition-colors"
                 >
-                  <Home className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
-                  <span>Home</span>
+                  <Upload className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                  <span>Import audio</span>
                 </button>
-              </div>
-            )}
-          </div>
+              )}
 
-          {/* Content area */}
-          <div className="flex-1 flex flex-col min-h-0">
-            {renderCollapsedIcons()}
-            {/* Meeting Notes section header */}
-            {!isCollapsed && (
-              <div className="flex-shrink-0 px-3 pt-4 pb-1">
+              <button
+                type="button"
+                onClick={() => pathname === '/feedback' ? router.replace('/settings') : router.push('/settings')}
+                className={`w-full flex items-center gap-2 px-2.5 h-8 rounded-md text-[13px] font-medium transition-colors ${
+                  pathname === '/settings'
+                    ? 'bg-raised text-foreground'
+                    : 'text-foreground/75 hover:bg-raised/60 hover:text-foreground'
+                }`}
+              >
+                <Settings className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                <span>Settings</span>
+              </button>
+            </div>
+          )}
+
+          {/* Hairline divider + Meetings section */}
+          {!isCollapsed && (
+            <div className="flex-1 flex flex-col min-h-0 border-t border-border pt-3">
+              <div className="flex-shrink-0 px-3 pb-1.5">
                 {filteredSidebarItems.filter(item => item.type === 'folder').map(item => (
                   <div key={item.id} className="flex items-center justify-between px-2.5">
-                    <span className="text-xs font-medium text-muted-foreground">{item.title}</span>
+                    <span className="text-[11.5px] font-medium text-muted-foreground">Meetings</span>
                     {searchQuery && item.id === 'meetings' && isSearching ? (
                       <span className="text-[11px] font-mono text-muted-foreground">Searching…</span>
                     ) : (
@@ -784,10 +835,7 @@ const Sidebar: React.FC = () => {
                   </div>
                 ))}
               </div>
-            )}
 
-            {/* Scrollable meeting items */}
-            {!isCollapsed && (
               <div className="flex-1 overflow-y-auto custom-scrollbar min-h-0 px-3 pb-2">
                 {filteredSidebarItems
                   .filter(item => item.type === 'folder' && expandedFolders.has(item.id) && item.children)
@@ -809,57 +857,34 @@ const Sidebar: React.FC = () => {
                     </div>
                   ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Footer: quiet utility actions + theme toggle */}
+        {/* Minimal Linear footer: post-meeting progress + theme switch + version */}
         {!isCollapsed && (
-          <div className="flex-shrink-0 px-3 py-2.5 border-t border-border space-y-1">
+          <div className="flex-shrink-0 px-3 py-2 border-t border-border space-y-1.5">
             <ProgressCard />
-            {betaFeatures.importAndRetranscribe && (
-              <button
-                type="button"
-                onClick={() => openImportDialog()}
-                className="w-full h-8 flex items-center gap-2 px-2.5 text-[13px] font-medium text-foreground/80 hover:text-foreground hover:bg-raised/70 rounded-lg transition-colors"
-              >
-                <Upload className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
-                <span>Import audio</span>
-              </button>
-            )}
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => pathname === '/feedback' ? router.replace('/settings') : router.push('/settings')}
-                className={`flex-1 h-8 flex items-center gap-2 px-2.5 text-[13px] font-medium rounded-lg transition-colors ${
-                  pathname === '/settings'
-                    ? 'bg-raised text-foreground'
-                    : 'text-foreground/80 hover:text-foreground hover:bg-raised/70'
-                }`}
-              >
-                <Settings className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
-                <span>Settings</span>
-              </button>
-
+            <div className="flex items-center justify-between gap-2 px-1">
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="h-8 w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-raised/70 transition-colors"
+                className="h-7 px-2 inline-flex items-center gap-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-raised/70 transition-colors"
                 aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
               >
                 {theme === 'dark' ? (
-                  <Sun className="w-4 h-4" strokeWidth={1.5} />
+                  <>
+                    <Sun className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>Light</span>
+                  </>
                 ) : (
-                  <Moon className="w-4 h-4" strokeWidth={1.5} />
+                  <>
+                    <Moon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>Dark</span>
+                  </>
                 )}
               </button>
-            </div>
-
-            <div className="flex items-center justify-between px-2.5 pt-1 text-[11px] text-muted-foreground/75">
-              <FeedbackLink isCollapsed={isCollapsed} />
-              <span className="font-mono tabular-nums">v0.5.0</span>
+              <span className="text-[11px] font-mono tabular-nums text-muted-foreground/75">v0.5.0</span>
             </div>
           </div>
         )}

@@ -240,7 +240,7 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
             {/* Recording Status Bar - Sticky at top, always visible when recording */}
             <AnimatePresence>
                 {isRecording && (
-                    <div className="sticky top-0 z-10 bg-white pb-2">
+                    <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pb-2">
                         <RecordingStatusBar isPaused={isPaused} />
                     </div>
                 )}
@@ -249,29 +249,32 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
             {/* Content - add padding when recording to prevent overlap */}
             <div className={isRecording ? 'pt-2' : ''}>
             {segments.length === 0 ? (
-                // Empty state
+                // Calm editorial empty state (no greetings, no exclamation marks, no decorative icons)
                 <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="text-center text-gray-500 mt-8"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex flex-col items-center justify-center text-center py-24 px-6"
                 >
                     {isRecording ? (
-                        <>
-                            <div className="flex items-center justify-center mb-3">
-                                <div className={`w-3 h-3 rounded-full ${isPaused ? 'bg-orange-500' : 'bg-blue-500 animate-pulse'}`}></div>
+                        <div className="space-y-2">
+                            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-card border border-border text-xs font-mono text-foreground">
+                                <span className={`w-2 h-2 rounded-full ${isPaused ? 'bg-amber-500' : 'bg-rec'}`} />
+                                <span>{isPaused ? 'Paused' : 'Listening'}</span>
                             </div>
-                            <p className="text-sm text-gray-600">
-                                {isPaused ? 'Recording paused' : 'Listening for speech...'}
+                            <p className="text-sm text-muted-foreground">
+                                {isPaused ? 'Resume recording to continue capturing audio' : 'Speech will appear here as it is transcribed'}
                             </p>
-                            <p className="text-xs mt-1 text-gray-400">
-                                {isPaused ? 'Click resume to continue recording' : 'Speak to see live transcription'}
-                            </p>
-                        </>
+                        </div>
                     ) : (
-                        <>
-                            <p className="text-lg font-semibold">Welcome to meetily!</p>
-                            <p className="text-xs mt-1">Start recording to see live transcription</p>
-                        </>
+                        <div className="max-w-sm space-y-2.5">
+                            <h2 className="text-lg font-medium tracking-[-0.015em] text-foreground">
+                                Ready for your next meeting
+                            </h2>
+                            <p className="text-[13.5px] leading-relaxed text-muted-foreground">
+                                Start a recording below to capture microphone and system audio with live local transcription.
+                            </p>
+                        </div>
                     )}
                 </motion.div>
             ) : useVirtualization ? (
@@ -337,10 +340,10 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="flex items-center gap-2 mt-4 text-gray-500"
+                            className="flex items-center gap-2 mt-4 text-muted-foreground"
                         >
-                            <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                            <span className="text-sm">Listening...</span>
+                            <div className="w-2 h-2 bg-rec rounded-full" />
+                            <span className="text-xs font-mono">Listening</span>
                         </motion.div>
                     )}
                 </>
@@ -394,10 +397,10 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="flex items-center gap-2 mt-4 text-gray-500"
+                            className="flex items-center gap-2 mt-4 text-muted-foreground"
                         >
-                            <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                            <span className="text-sm">Listening...</span>
+                            <div className="w-2 h-2 bg-rec rounded-full" />
+                            <span className="text-xs font-mono">Listening</span>
                         </motion.div>
                     )}
                 </>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { ArrowLeft, Settings2, Mic, Database as DatabaseIcon, SparkleIcon, FlaskConical, Sun, Moon } from 'lucide-react';
+import { ArrowLeft, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { invoke } from '@tauri-apps/api/core';
@@ -15,13 +15,13 @@ import { GlossarySettings, MeetingAutomationSettings, PostMeetingSettings, Recor
 import { useConfig } from '@/contexts/ConfigContext';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
-// Tabs configuration (constant)
+// Tabs configuration — pure typography, no decorative tab icons
 const TABS = [
-  { value: 'general', label: 'General', icon: Settings2 },
-  { value: 'recording', label: 'Recordings', icon: Mic },
-  { value: 'Transcriptionmodels', label: 'Transcription', icon: DatabaseIcon },
-  { value: 'summaryModels', label: 'Summary', icon: SparkleIcon },
-  { value: 'beta', label: 'Beta', icon: FlaskConical }
+  { value: 'general', label: 'General' },
+  { value: 'recording', label: 'Recordings' },
+  { value: 'Transcriptionmodels', label: 'Transcription' },
+  { value: 'summaryModels', label: 'Summary' },
+  { value: 'beta', label: 'Beta' }
 ] as const;
 
 export default function SettingsPage() {
@@ -119,21 +119,17 @@ export default function SettingsPage() {
         <div className="max-w-5xl mx-auto px-8 py-6">
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="bg-transparent relative rounded-none border-b border-border p-0 h-auto w-full justify-start">
-              {TABS.map((tab, index) => {
-                const Icon = tab.icon;
-                return (
-                  <TabsTrigger
-                    key={tab.value}
-                    value={tab.value}
-                    ref={el => { tabRefs.current[index] = el }}
-                    className="flex items-center gap-2 px-4 py-3 text-[13.5px] font-medium bg-transparent rounded-none border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground hover:text-foreground relative z-10 transition-colors"
-                  >
-                    <Icon className="w-4 h-4" strokeWidth={1.5} />
-                    {tab.label}
-                  </TabsTrigger>
-                );
-              })}
+            <TabsList className="bg-transparent relative rounded-none border-b border-border p-0 h-auto w-full justify-start gap-1">
+              {TABS.map((tab, index) => (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  ref={el => { tabRefs.current[index] = el }}
+                  className="px-3 py-2.5 text-[13.5px] font-medium bg-transparent rounded-none border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground hover:text-foreground relative z-10 transition-colors"
+                >
+                  {tab.label}
+                </TabsTrigger>
+              ))}
 
               <motion.div
                 className="absolute bottom-0 z-20 h-0.5 bg-foreground"

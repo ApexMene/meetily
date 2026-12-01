@@ -13,7 +13,7 @@ interface ThemeContextValue {
 const STORAGE_KEY = 'meetily_theme';
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'light',
+  theme: 'dark',
   setTheme: () => {},
   toggleTheme: () => {},
 });
@@ -23,7 +23,7 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light');
+  const [theme, setThemeState] = useState<Theme>('dark');
 
   const applyTheme = useCallback((next: Theme) => {
     setThemeState(next);
@@ -50,7 +50,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage errors.
     }
-    applyTheme('light');
+    applyTheme('dark');
   }, [applyTheme]);
 
   const toggleTheme = useCallback(() => {

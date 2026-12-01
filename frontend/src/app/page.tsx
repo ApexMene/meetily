@@ -214,10 +214,12 @@ export default function Home() {
           isProcessingStop={isProcessingStop}
           isStopping={isStopping}
           showModal={showModal}
+          onStartRecording={handleRecordingStart}
+          isRecordingDisabled={isRecordingDisabled}
         />
 
-        {/* Recording controls - only show when permissions are granted or already recording and not showing status messages */}
-        {(hasMicrophone || isRecording) &&
+        {/* Recording dock — shown during active recording (idle Home has Record now right in Overview) */}
+        {recordingState.isRecording &&
           status !== RecordingStatus.PROCESSING_TRANSCRIPTS &&
           status !== RecordingStatus.SAVING && (
             <div className="fixed bottom-12 left-0 right-0 z-10">

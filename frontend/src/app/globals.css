@@ -41,38 +41,38 @@
 .delay-150 { animation-delay: 120ms; }
 
 @layer base {
-  /* Light: Warm Editorial Paper (Granola / Studio Notebook) */
+  /* Light: Crisp Linear Neutral Graphite (zero beige/bone tint) */
   :root {
-    --surface-sidebar: 40 20% 93%;     /* #f2efe9 */
-    --background: 40 31% 95%;          /* #f7f4ee */
-    --card: 40 50% 98%;                /* #fdfbf7 */
-    --surface-raised: 38 22% 89%;      /* #ebe6dc */
-    --foreground: 33 17% 10%;          /* #1f1b16 */
-    --card-foreground: 33 17% 10%;
-    --popover: 40 50% 98%;
-    --popover-foreground: 33 17% 10%;
-    --primary: 33 17% 10%;             /* #1f1b16 */
-    --primary-foreground: 40 50% 98%;  /* #fdfbf7 */
-    --secondary: 38 22% 89%;           /* #ebe6dc */
-    --secondary-foreground: 33 17% 10%;
-    --muted: 38 22% 89%;
-    --muted-foreground: 34 9% 44%;     /* #7b7266 */
-    --accent: 38 22% 89%;
-    --accent-foreground: 33 17% 10%;
-    --destructive: 6 65% 48%;          /* #c93b2b */
-    --destructive-foreground: 40 50% 98%;
-    --rec: 6 65% 48%;                  /* #c93b2b Studio Tally */
-    --rec-soft: 6 65% 95%;
-    --rec-foreground: 40 50% 98%;
-    --border: 35 15% 84%;              /* quiet warm hairline */
-    --input: 35 15% 84%;
-    --ring: 33 17% 10%;
+    --surface-sidebar: 240 6% 96%;     /* #f4f4f6 */
+    --background: 240 5% 98%;          /* #f9f9fb */
+    --card: 0 0% 100%;                 /* #ffffff */
+    --surface-raised: 240 5% 93%;      /* #ececef */
+    --foreground: 240 8% 10%;          /* #17171b */
+    --card-foreground: 240 8% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 8% 10%;
+    --primary: 240 8% 10%;             /* #17171b */
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 5% 93%;
+    --secondary-foreground: 240 8% 10%;
+    --muted: 240 5% 93%;
+    --muted-foreground: 240 4% 46%;    /* #71717a */
+    --accent: 240 5% 93%;
+    --accent-foreground: 240 8% 10%;
+    --destructive: 358 70% 50%;        /* #d92d36 */
+    --destructive-foreground: 0 0% 98%;
+    --rec: 358 70% 50%;                /* Studio Tally */
+    --rec-soft: 358 70% 95%;
+    --rec-foreground: 0 0% 98%;
+    --border: 240 6% 90%;              /* #e4e4e7 */
+    --input: 240 6% 90%;
+    --ring: 240 5% 45%;
     --radius: 0.5rem;
-    --chart-1: 6 65% 48%;
+    --chart-1: 358 70% 50%;
     --chart-2: 152 44% 38%;
-    --chart-3: 33 17% 28%;
+    --chart-3: 240 6% 30%;
     --chart-4: 38 70% 50%;
-    --chart-5: 20 55% 48%;
+    --chart-5: 215 60% 48%;
   }
 
   /* Dark: Linear Graphite (aligned with ApexMene/notion-linear-skin) */
@@ -222,4 +222,28 @@
     --bn-colors-hovered-background: hsl(var(--surface-raised));
     --bn-colors-border: hsl(var(--border));
   }
+
+  /* Universal Linear Dark remap for legacy upstream modals, menus & settings panels */
+  .dark .bg-white { background-color: hsl(var(--card)) !important; }
+  .dark .bg-gray-50 { background-color: hsl(var(--background)) !important; }
+  .dark .bg-gray-100 { background-color: hsl(var(--surface-raised)) !important; }
+  .dark .bg-gray-200 { background-color: hsl(225 5% 19%) !important; }
+  .dark .hover\:bg-gray-50:hover,
+  .dark .hover\:bg-gray-100:hover,
+  .dark .hover\:bg-gray-200:hover { background-color: hsl(var(--surface-raised)) !important; }
+  .dark .bg-blue-50,
+  .dark .bg-blue-100 { background-color: hsl(var(--surface-raised)) !important; }
+  .dark .text-gray-900,
+  .dark .text-gray-800 { color: hsl(var(--foreground)) !important; }
+  .dark .text-gray-700,
+  .dark .text-gray-600 { color: hsl(233 5% 68%) !important; }
+  .dark .text-gray-500,
+  .dark .text-gray-400 { color: hsl(var(--muted-foreground)) !important; }
+  .dark .text-blue-800,
+  .dark .text-blue-700,
+  .dark .text-blue-600 { color: hsl(var(--foreground)) !important; }
+  .dark .border-gray-100,
+  .dark .border-gray-200,
+  .dark .border-gray-300,
+  .dark .border-blue-200 { border-color: hsl(var(--border)) !important; }
 }

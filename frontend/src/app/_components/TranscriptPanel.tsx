@@ -1,7 +1,7 @@
 import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptView';
 import { PermissionWarning } from '@/components/PermissionWarning';
+import { HomeDashboard } from './HomeDashboard';
 import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
 import { Copy, GlobeIcon } from 'lucide-react';
 import { useTranscripts } from '@/contexts/TranscriptContext';
 import { useConfig } from '@/contexts/ConfigContext';
@@ -11,33 +11,27 @@ import { ModalType } from '@/hooks/useModalState';
 import { useIsLinux } from '@/hooks/usePlatform';
 import { useMemo } from 'react';
 
-/**
- * TranscriptPanel Component
- *
- * Displays transcript content with controls for copying and language settings.
- * Uses TranscriptContext, ConfigContext, and RecordingStateContext internally.
- */
-
 interface TranscriptPanelProps {
-  // indicates stop-processing state for transcripts; derived from backend statuses.
   isProcessingStop: boolean;
   isStopping: boolean;
   showModal: (name: ModalType, message?: string) => void;
+  onStartRecording: () => void;
+  isRecordingDisabled: boolean;
 }
 
 export function TranscriptPanel({
   isProcessingStop,
   isStopping,
-  showModal
+  showModal,
+  onStartRecording,
+  isRecordingDisabled,
 }: TranscriptPanelProps) {
-  // Contexts
   const { transcripts, transcriptContainerRef, copyTranscript } = useTranscripts();
   const { transcriptModelConfig } = useConfig();
-  const { isRecording, isPaused } = useRecordingState();
+  const { isRecording, isPaused, isStartingRecording } = useRecordingState();
   const { checkPermissions, isChecking, hasSystemAudio, hasMicrophone } = usePermissionCheck();
   const isLinux = useIsLinux();
 
-  // Convert transcripts to segments for virtualized view
   const segments = useMemo(() =>
     transcripts.map(t => ({
       id: t.id,
@@ -49,16 +43,38 @@ export function TranscriptPanel({
     [transcripts]
   );
 
+  const showLiveSession = isRecording || isProcessingStop || isStopping || segments.length > 0;
+
+  if (!showLiveSession) {
+    return (
+      <div ref={transcriptContainerRef} className="w-full bg-background flex flex-col overflow-hidden">
+        {!isChecking && !isLinux && (
+          <div className="flex justify-center px-8 pt-4">
+            <PermissionWarning
+              hasMicrophone={hasMicrophone}
+              hasSystemAudio={hasSystemAudio}
+              onRecheck={checkPermissions}
+              isRechecking={isChecking}
+            />
+          </div>
+        )}
+        <HomeDashboard
+          onStartRecording={onStartRecording}
+          isStarting={isStartingRecording}
+          isDisabled={isRecordingDisabled}
+        />
+      </div>
+    );
+  }
+
   return (
     <div ref={transcriptContainerRef} className="w-full bg-background flex flex-col overflow-y-auto custom-scrollbar">
       {/* Sticky header bar */}
-      <div className="sticky top-0 z-10 h-14 px-6 border-b border-border bg-background/90 backdrop-blur-sm flex items-center justify-between gap-4">
+      <div className="sticky top-0 z-10 h-12 px-6 border-b border-border bg-background/95 backdrop-blur-sm flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
-          {isRecording && (
-            <span className={`w-2 h-2 rounded-full shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-rec'}`} />
-          )}
-          <span className="text-sm font-medium text-foreground truncate">
-            {isRecording ? (isPaused ? 'Recording paused' : 'Live transcript') : 'Ready to record'}
+          <span className={`w-2 h-2 rounded-full shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-rec'}`} />
+          <span className="text-[13.5px] font-medium text-foreground truncate">
+            {isPaused ? 'Recording paused' : 'Live transcript'}
           </span>
           {segments.length > 0 && (
             <span className="text-xs font-mono tabular-nums text-muted-foreground">
@@ -94,18 +110,6 @@ export function TranscriptPanel({
           )}
         </div>
       </div>
-
-      {/* Permission Warning - Not needed on Linux */}
-      {!isRecording && !isChecking && !isLinux && (
-        <div className="flex justify-center px-6 pt-4">
-          <PermissionWarning
-            hasMicrophone={hasMicrophone}
-            hasSystemAudio={hasSystemAudio}
-            onRecheck={checkPermissions}
-            isRechecking={isChecking}
-          />
-        </div>
-      )}
 
       {/* Transcript content */}
       <div className="flex-1 px-6 pt-6 pb-28">

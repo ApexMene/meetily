@@ -155,24 +155,17 @@ export default function AnalyticsConsentSwitch() {
 
   return (
     <>
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-base font-semibold text-gray-800 mb-2">Usage Analytics</h3>
-          <p className="text-sm text-gray-600 mb-4">
-            Usage analytics is off by default. You can turn it on to share anonymous product and performance data; no personal content is collected.
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-6">
           <div>
-            <h4 className="font-semibold text-gray-800">Enable Analytics</h4>
-            <p className="text-sm text-gray-600">
-              {isProcessing ? 'Updating...' : 'Off unless you choose to enable it'}
+            <h3 className="text-sm font-medium text-foreground">Usage analytics</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {isProcessing ? 'Updating…' : 'Off by default. Share anonymous product metrics; recordings and transcripts always stay local.'}
             </p>
           </div>
-          <div className="flex items-center gap-2 ml-4">
+          <div className="flex items-center gap-2 shrink-0">
             {isProcessing && (
-              <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
             )}
             <Switch
               checked={isAnalyticsOptedIn}
@@ -184,55 +177,40 @@ export default function AnalyticsConsentSwitch() {
 
         {/* User ID Display */}
         {isAnalyticsOptedIn && userId && (
-          <div className="p-4 border rounded-lg bg-gray-50">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="font-medium text-gray-800 mb-1">Your User ID</div>
-                <p className="text-xs text-gray-600 mb-2">
-                  Share this ID when reporting issues to help us investigate your issue logs
-                </p>
-                <div className="flex items-center gap-2">
-                  <code className="text-xs text-gray-700 bg-white px-2 py-1 rounded border border-gray-300 font-mono flex-1 truncate">
-                    {userId}
-                  </code>
-                  <Button
-                    onClick={handleCopyUserId}
-                    variant="outline"
-                    size="sm"
-                    className="flex-shrink-0"
-                    title="Copy User ID"
-                  >
-                    {isCopied ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-green-600" />
-                        <span className="text-green-600">Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </div>
+          <div className="flex items-center gap-2 pt-1">
+            <code className="text-xs text-muted-foreground bg-background px-2.5 py-1 rounded-md border border-border font-mono flex-1 truncate">
+              {userId}
+            </code>
+            <Button
+              onClick={handleCopyUserId}
+              variant="outline"
+              size="sm"
+              className="h-7 px-2.5 text-xs flex-shrink-0"
+              title="Copy user ID"
+            >
+              {isCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 mr-1 text-emerald-500" strokeWidth={1.5} />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 mr-1 text-muted-foreground" strokeWidth={1.5} />
+                  <span>Copy ID</span>
+                </>
+              )}
+            </Button>
           </div>
         )}
 
-        <div className="flex items-start gap-2 p-2 bg-blue-50 rounded border border-blue-200">
-          <Info className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
-          <div className="text-xs text-blue-700">
-            <p className="mb-1">
-              Your meetings, transcripts, and recordings remain completely private and local.
-            </p>
-            <button
-              onClick={handlePrivacyPolicyClick}
-              className="text-blue-600 hover:text-blue-800 underline hover:no-underline"
-            >
-              View Privacy Policy
-            </button>
-          </div>
+        <div className="pt-0.5">
+          <button
+            type="button"
+            onClick={handlePrivacyPolicyClick}
+            className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors"
+          >
+            Privacy policy
+          </button>
         </div>
       </div>
 

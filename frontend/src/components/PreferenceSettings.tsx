@@ -147,81 +147,36 @@ export function PreferenceSettings() {
   const notificationsEnabledValue = notificationsEnabled ?? false;
 
   return (
-    <div className="space-y-6">
-      {/* Notifications Section */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Notifications</h3>
-            <p className="text-sm text-gray-600">Enable or disable notifications of start and end of meeting</p>
-          </div>
-          <Switch checked={notificationsEnabledValue} onCheckedChange={setNotificationsEnabled} />
+    <div className="mt-6 rounded-xl border border-border bg-card divide-y divide-border">
+      {/* Notifications Row */}
+      <div className="flex items-center justify-between gap-6 px-5 py-4">
+        <div>
+          <h3 className="text-sm font-medium text-foreground">Notifications</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Show system alerts when a recording starts or stops</p>
         </div>
+        <Switch checked={notificationsEnabledValue} onCheckedChange={setNotificationsEnabled} />
       </div>
 
-      {/* Data Storage Locations Section */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Data Storage Locations</h3>
-        <p className="text-sm text-gray-600 mb-6">
-          View and access where Meetily stores your data
-        </p>
-
-        <div className="space-y-4">
-          {/* Database Location */}
-          {/* <div className="p-4 border rounded-lg bg-gray-50">
-            <div className="font-medium mb-2">Database</div>
-            <div className="text-sm text-gray-600 mb-3 break-all font-mono text-xs">
-              {storageLocations?.database || 'Loading...'}
-            </div>
-            <button
-              onClick={() => handleOpenFolder('database')}
-              className="flex items-center gap-2 px-3 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-100 transition-colors"
-            >
-              <FolderOpen className="w-4 h-4" />
-              Open Folder
-            </button>
-          </div> */}
-
-          {/* Models Location */}
-          {/* <div className="p-4 border rounded-lg bg-gray-50">
-            <div className="font-medium mb-2">Whisper Models</div>
-            <div className="text-sm text-gray-600 mb-3 break-all font-mono text-xs">
-              {storageLocations?.models || 'Loading...'}
-            </div>
-            <button
-              onClick={() => handleOpenFolder('models')}
-              className="flex items-center gap-2 px-3 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-100 transition-colors"
-            >
-              <FolderOpen className="w-4 h-4" />
-              Open Folder
-            </button>
-          </div> */}
-
-          {/* Recordings Location */}
-          <div className="p-4 border rounded-lg bg-gray-50">
-            <div className="font-medium mb-2">Meeting Recordings</div>
-            <div className="text-sm text-gray-600 mb-3 break-all font-mono text-xs">
-              {storageLocations?.recordings || 'Loading...'}
-            </div>
-            <button
-              onClick={() => handleOpenFolder('recordings')}
-              className="flex items-center gap-2 px-3 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-100 transition-colors"
-            >
-              <FolderOpen className="w-4 h-4" />
-              Open Folder
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 p-3 bg-blue-50 rounded-md">
-          <p className="text-xs text-blue-800">
-            <strong>Note:</strong> Database and models are stored together in your application data directory for unified management.
+      {/* Recordings Folder Row */}
+      <div className="flex items-center justify-between gap-6 px-5 py-4">
+        <div className="min-w-0">
+          <h3 className="text-sm font-medium text-foreground">Recordings folder</h3>
+          <p className="text-xs font-mono text-muted-foreground mt-0.5 truncate">
+            {storageLocations?.recordings || 'Local application data directory'}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => handleOpenFolder('recordings')}
+          className="h-8 px-3 shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-foreground bg-background border border-border rounded-lg hover:bg-raised transition-colors"
+        >
+          <FolderOpen className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+          <span>Open</span>
+        </button>
       </div>
 
-      {/* Analytics Section */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+      {/* Analytics Row */}
+      <div className="px-5 py-4">
         <AnalyticsConsentSwitch />
       </div>
     </div>
