@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { ArrowLeft } from 'lucide-react';
+import { ContinueButton } from '@/components/MeetingEdit/ContinueButton';
 import { MeetingSummary, SummaryProcessResponse } from '@/types';
 import { useSidebar } from '@/components/Sidebar/SidebarProvider';
 import Analytics from '@/lib/analytics';
@@ -187,11 +189,40 @@ export default function PageContent({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0.98, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: 'easeOut' }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       className="flex flex-col h-screen min-w-0 bg-background text-foreground"
     >
+      {/* Unified Linear top breadcrumb bar */}
+      <div className="h-11 px-4 border-b border-border bg-card/60 flex items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-2 min-w-0 text-xs">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="inline-flex items-center gap-1.5 px-2 h-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-raised transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Overview</span>
+          </button>
+          <span className="text-muted-foreground/50 select-none">/</span>
+          <span className="text-[13px] font-medium text-foreground truncate">
+            {meetingData.meetingTitle || meeting.title}
+          </span>
+          {meeting.created_at && (
+            <span className="hidden sm:inline font-mono text-[11px] tabular-nums text-muted-foreground shrink-0 ml-1">
+              {new Date(meeting.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {!isRecording && (
+            <ContinueButton meetingId={meeting.id} meetingTitle={meetingData.meetingTitle || meeting.title} />
+          )}
+        </div>
+      </div>
+
       <div className="flex flex-1 min-w-0 overflow-hidden">
         <MeetingDetailsSplitView
           activeTab={activeTab}

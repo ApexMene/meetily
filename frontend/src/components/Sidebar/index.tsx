@@ -470,10 +470,10 @@ const Sidebar: React.FC = () => {
                   type="button"
                   onClick={handleRecordingToggle}
                   disabled={isRecording}
-                  className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
+                  className={`w-8 h-8 flex items-center justify-center rounded-md active:scale-[0.96] transition-[background-color,color,transform] duration-150 ${
                     isRecording
                       ? 'bg-rec/15 text-rec border border-rec/25 cursor-not-allowed'
-                      : 'bg-primary text-primary-foreground hover:opacity-90'
+                      : 'bg-primary text-primary-foreground hover:bg-rec hover:text-rec-foreground'
                   }`}
                 >
                   {isRecording ? (
@@ -744,10 +744,10 @@ const Sidebar: React.FC = () => {
             <button
               onClick={handleRecordingToggle}
               disabled={isRecording}
-              className={`w-full h-9 flex items-center justify-center gap-2 px-3 text-[13.5px] font-medium rounded-lg transition-colors ${
+              className={`group w-full h-9 flex items-center justify-center gap-2 px-3 text-[13.5px] font-medium rounded-lg active:scale-[0.98] transition-[background-color,color,transform] duration-150 ${
                 isRecording
                   ? 'bg-rec/15 text-rec cursor-not-allowed border border-rec/25'
-                  : 'bg-primary text-primary-foreground hover:opacity-90 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                  : 'bg-primary text-primary-foreground hover:bg-rec hover:text-rec-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
               }`}
             >
               {isRecording ? (
@@ -757,7 +757,7 @@ const Sidebar: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <span className="w-2 h-2 rounded-full bg-rec" />
+                  <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-white transition-colors duration-150" />
                   <span>New recording</span>
                 </>
               )}

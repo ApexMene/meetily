@@ -3,10 +3,11 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Mic, Volume2, Cpu, FileText, Upload } from 'lucide-react';
+import { ArrowUpRight, Mic, Volume2, Cpu, FileText, Upload, Search } from 'lucide-react';
 import { useSidebar } from '@/components/Sidebar/SidebarProvider';
 import { useConfig } from '@/contexts/ConfigContext';
 import { useImportDialog } from '@/contexts/ImportDialogContext';
+import { openCommandPalette } from '@/components/CommandPalette';
 
 interface HomeDashboardProps {
   onStartRecording: () => void;
@@ -55,11 +56,37 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
       if (diff <= monthMs) thisMonth++;
     }
 
+    // 14-day daily activity buckets (real data from saved meetings)
+    const days: { key: string; label: string; count: number; isToday: boolean }[] = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const countsByDay = new Map<string, number>();
+    for (const m of meetings) {
+      if (!m.created_at) continue;
+      const d = new Date(m.created_at);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      countsByDay.set(key, (countsByDay.get(key) || 0) + 1);
+    }
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      days.push({
+        key,
+        label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        count: countsByDay.get(key) || 0,
+        isToday: i === 0,
+      });
+    }
+    const maxDay = Math.max(1, ...days.map((d) => d.count));
+
     return {
       thisWeek,
       thisMonth,
       total: meetings.length,
       lastRecorded,
+      days,
+      maxDay,
     };
   }, [meetings]);
 
@@ -92,6 +119,18 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openCommandPalette()}
+              className="h-8 px-2.5 inline-flex items-center gap-2 rounded-md text-xs text-muted-foreground bg-card border border-border hover:text-foreground hover:bg-raised active:scale-[0.98] transition-[background-color,color,transform] duration-150"
+              title="Open command palette (Ctrl+K)"
+            >
+              <Search className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span className="hidden sm:inline">Search</span>
+              <kbd className="px-1 py-0.5 text-[10px] font-mono bg-raised border border-border rounded text-muted-foreground">
+                Ctrl K
+              </kbd>
+            </button>
             {betaFeatures.importAndRetranscribe && (
               <button
                 type="button"
@@ -106,16 +145,16 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
               type="button"
               onClick={onStartRecording}
               disabled={isStarting || isDisabled}
-              className="h-8 px-3.5 inline-flex items-center gap-2 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 active:scale-[0.98] disabled:opacity-50 transition-[opacity,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+              className="group h-8 px-3.5 inline-flex items-center gap-2 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-rec hover:text-rec-foreground active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
             >
-              <span className="w-2 h-2 rounded-full bg-rec shrink-0" aria-hidden="true" />
+              <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-white shrink-0 transition-colors duration-150" aria-hidden="true" />
               <span>{isStarting ? 'Starting…' : 'Record now'}</span>
             </button>
           </div>
         </div>
 
-        {/* Metric strip: 3 clean Linear stat cells */}
-        <div className="grid grid-cols-3 rounded-lg border border-border bg-card divide-x divide-border">
+        {/* Metric strip: 3 clean Linear stat cells + 14-day activity cadence */}
+        <div className="grid grid-cols-1 md:grid-cols-4 rounded-lg border border-border bg-card divide-y md:divide-y-0 md:divide-x divide-border">
           <div className="px-5 py-4">
             <div className="text-xs text-muted-foreground">This week</div>
             <div className="mt-1.5 text-[28px] leading-none font-medium tracking-[-0.02em] font-mono tabular-nums text-foreground">
@@ -139,6 +178,36 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             </div>
             <div className="mt-2 text-[11px] text-muted-foreground font-mono tabular-nums">
               {stats.lastRecorded ? `Last ${formatShortDate(stats.lastRecorded)}` : 'No recordings yet'}
+            </div>
+          </div>
+
+          <div className="px-5 py-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>14-day cadence</span>
+              <span className="font-mono text-[10px] tabular-nums">Today</span>
+            </div>
+            <div className="mt-3 h-10 flex items-end gap-1">
+              {stats.days.map((day) => {
+                const pct = day.count === 0 ? 10 : Math.max(22, Math.round((day.count / stats.maxDay) * 100));
+                return (
+                  <div
+                    key={day.key}
+                    title={`${day.label}: ${day.count} ${day.count === 1 ? 'meeting' : 'meetings'}`}
+                    className="flex-1 h-full flex items-end"
+                  >
+                    <div
+                      className={`w-full rounded-[2px] transition-[height,background-color] duration-200 ${
+                        day.isToday && day.count > 0
+                          ? 'bg-rec'
+                          : day.count > 0
+                            ? 'bg-foreground/70 hover:bg-foreground'
+                            : 'bg-border'
+                      }`}
+                      style={{ height: `${pct}%` }}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -205,9 +274,9 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                 type="button"
                 onClick={onStartRecording}
                 disabled={isStarting || isDisabled}
-                className="w-full h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-[13.5px] font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 transition-opacity shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                className="group w-full h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-[13.5px] font-medium bg-primary text-primary-foreground hover:bg-rec hover:text-rec-foreground active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
               >
-                <span className="w-2 h-2 rounded-full bg-rec shrink-0" aria-hidden="true" />
+                <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-white shrink-0 transition-colors duration-150" aria-hidden="true" />
                 <span>{isStarting ? 'Starting recording…' : 'Record now'}</span>
               </button>
 

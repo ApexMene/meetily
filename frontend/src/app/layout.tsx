@@ -5,6 +5,7 @@ import { Instrument_Sans, JetBrains_Mono } from 'next/font/google'
 import Sidebar from '@/components/Sidebar'
 import { SidebarProvider } from '@/components/Sidebar/SidebarProvider'
 import { ThemeProvider } from '@/contexts/ThemeContext'
+import { CommandPalette } from '@/components/CommandPalette'
 import MainContent from '@/components/MainContent'
 import AnalyticsProvider from '@/components/AnalyticsProvider'
 import { Toaster, toast } from 'sonner'
@@ -268,6 +269,7 @@ export default function RootLayout({
                                 <div className="flex">
                                   <Sidebar />
                                   <MainContent>{children}</MainContent>
+                                  <CommandPalette />
                                 </div>
                               )}
                               {/* Import audio overlay and dialog */}
