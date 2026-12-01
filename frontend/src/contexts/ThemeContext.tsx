@@ -37,6 +37,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore storage errors in restricted webviews.
       }
+      if ('__TAURI_INTERNALS__' in window) {
+        import('@tauri-apps/api/window')
+          .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(next))
+          .catch(() => {});
+      }
     }
   }, []);
 
