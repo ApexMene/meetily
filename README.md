@@ -76,23 +76,23 @@
 
 ### 1. Capture & Live Transcription
 - **Local ASR Engines**: Runs Parakeet v3 Ultra (`parakeet-tdt-0.6b-v3-ultra-onnx`) and Parakeet v3 for real-time low-latency transcription, with full support for local Whisper and custom Hugging Face / ONNX models.
-- **Live Speaker Attribution**: Displays `You` (microphone) and `Others` (system audio) live as segments appear, and surfaces the specific colleague's name in real time when the optional Windows Teams active-speaker reader is enabled.
+- **Live Speaker Attribution & Voiceprint Diarization**: Displays `You` (microphone) and `Others` (system audio) live as segments appear, surfaces the specific colleague's name via the Windows Teams active-speaker reader, and identifies known voices in real time on Meet, Zoom, or room audio using local WeSpeaker ONNX voiceprints.
+- **Live Bookmarks (`Ctrl+M`)**: Press `Ctrl+M` (or click `Bookmark` during a call) to mark key decisions and critical numbers directly in the live transcript and prioritize them in the AI summary.
 - **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
 - **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
-- **Domain Glossary & Second Opinion**: Feed custom terminology to the transcription engine and optionally cross-check disputed numbers, versions, IPs, and dates after the call.
 
-### 2. Meeting Editing & Playback
-- **Continue Recording**: Resume recording directly into an existing saved meeting, concatenating audio via FFmpeg, appending transcript segments on a continuous timeline, and merging `speakers.json`.
-- **Merge & Trim**: Ctrl+click meetings in the sidebar to merge multi-part sessions, or remove off-topic segments from both transcript and audio.
-- **Synced Audio Playback**: Click any `[MM:SS]` transcript timestamp to jump and play local meeting audio immediately, with variable playback speed (`1x` - `2x`).
-- **Fast Review**: Inline full-text search inside transcripts with live match counter, plus click-to-rename titles directly in the top breadcrumb bar.
+### 2. Meeting Organization, Editing & Playback
+- **Date-Grouped Sidebar & Notion-Style Calendar**: Sidebar automatically groups meetings by `Today`, `Yesterday`, `Previous 7 days`, `Previous 30 days`, and month so renaming a call never loses its date; toggle `List | Calendar` in Overview for full **Week** and **Month** calendar views.
+- **Ask Your Meetings (Cross-Meeting Local Q&A)**: Ask questions across your entire local meeting history directly from the Overview using your configured AI provider (Claude Code, Claude, Ollama, OpenAI, Groq, OpenRouter) with clickable `[MM:SS]` citations that jump straight to that moment.
+- **Continue Recording, Merge & Trim**: Resume recording directly into an existing saved meeting (FFmpeg concat + `speakers.json` merge), Ctrl+click meetings in the sidebar to merge multi-part sessions, or remove off-topic segments from both transcript and audio.
+- **Synced Audio Playback & Fast Review**: Click any `[MM:SS]` transcript timestamp to jump and play local meeting audio (`1x` - `2x`), search inline inside transcripts with match highlighting, and click-to-rename titles directly in the top breadcrumb bar.
 
 ### 3. Knowledge Integrations (Notion | Obsidian | MCP)
 Choose the workflow that fits your stack, or combine them:
 
-- **Obsidian Vault (100% Local)**: Configure your local vault path in `Settings -> General`, then save any meeting in 1 click as `YYYY-MM-DD <Title>.md` with structured YAML frontmatter (`title`, `date`, `type`, `source`, `tags`), summary, and timestamped transcript.
+- **Action Items Hub (`/tasks`)**: Linear-inspired *My Issues* view aggregating action items across all meeting summaries, with completion checkboxes, 1-click **Sync to Notion** / **Open in Notion**, and 1-click **Export Obsidian Tasks**.
+- **Obsidian Vault (1-Click + Auto-Save)**: Configure your local vault path in `Settings -> General` to export any meeting as `YYYY-MM-DD <Title>.md` with YAML frontmatter, or enable **Auto-Save** to write notes automatically whenever a summary completes.
 - **Notion Sync**: Push structured summaries and action items directly to your Notion workspace.
-- **1-Click Markdown Export**: Download a clean `.md` bundle (summary + speaker-tagged transcript) from any meeting.
 - **Built-in Local MCP Server**: Give Claude Code, Antigravity, Cursor, or any MCP client read-only access to your local SQLite database with zero cloud hosting and zero external dependencies.
 
 ### 4. Architecture

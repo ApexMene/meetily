@@ -10,6 +10,7 @@ import { useConfig } from '@/contexts/ConfigContext';
 import { useImportDialog } from '@/contexts/ImportDialogContext';
 import { openCommandPalette } from '@/components/CommandPalette';
 import { AskMeetingsCard } from '@/components/AskMeetingsCard';
+import { MeetingsCalendarView } from '@/components/MeetingsCalendarView';
 import {
   AudioDevice,
   fetchAudioDevices,
@@ -46,6 +47,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
 
   const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([]);
   const [refreshingDevices, setRefreshingDevices] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
 
   const loadDevices = useCallback(async () => {
     if (typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window)) return;
@@ -277,18 +279,50 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
         {/* Ask Your Meetings — cross-meeting local Q&A */}
         <AskMeetingsCard />
 
-        {/* Asymmetric Linear workspace: Recent meetings (2/3) + Capture desk (1/3) */}
+        {/* Asymmetric Linear workspace: Recent meetings (List | Calendar) + Capture desk */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-          {/* Left: Recent meetings list */}
-          <div className="lg:col-span-2 rounded-lg border border-border bg-card overflow-hidden">
-            <div className="flex items-center justify-between px-4 h-10 border-b border-border">
-              <span className="text-xs font-medium text-foreground">Recent meetings</span>
-              <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
-                {recentMeetings.length} of {meetings.length}
-              </span>
+          {/* Left: Recent meetings list or Notion-style Week/Month Calendar */}
+          <div className={`${viewMode === 'calendar' ? 'lg:col-span-3' : 'lg:col-span-2'} rounded-lg border border-border bg-card overflow-hidden`}>
+            <div className="flex items-center justify-between gap-3 px-4 h-10 border-b border-border">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-medium text-foreground">
+                  {viewMode === 'calendar' ? 'Meetings calendar' : 'Recent meetings'}
+                </span>
+                <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                  {viewMode === 'calendar' ? meetings.length : `${recentMeetings.length} of ${meetings.length}`}
+                </span>
+              </div>
+              <div className="inline-flex items-center p-0.5 rounded-md bg-background border border-border">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  className={`h-6 px-2 rounded text-[11px] font-medium transition-colors ${
+                    viewMode === 'list' ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  List
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('calendar')}
+                  className={`h-6 px-2 rounded text-[11px] font-medium transition-colors ${
+                    viewMode === 'calendar' ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Calendar
+                </button>
+              </div>
             </div>
 
-            {recentMeetings.length === 0 ? (
+            {viewMode === 'calendar' ? (
+              <MeetingsCalendarView
+                meetings={meetings}
+                onSelectMeeting={(meeting) => {
+                  setCurrentMeeting({ id: meeting.id, title: meeting.title, created_at: meeting.created_at });
+                  router.push(`/meeting-details?id=${meeting.id}`);
+                }}
+              />
+            ) : recentMeetings.length === 0 ? (
               <div className="px-6 py-12 text-center">
                 <p className="text-sm font-medium text-foreground">No meetings recorded yet</p>
                 <p className="text-xs text-muted-foreground mt-1">

@@ -919,7 +919,49 @@ const Sidebar: React.FC = () => {
                           }}
                         />
                       )}
-                      {item.children!.map(child => renderItem(child, 1))}
+                      {(() => {
+                        const createdById = new Map(meetings.map((m) => [m.id, m.created_at]));
+                        const now = new Date();
+                        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+                        const dayMs = 86400_000;
+
+                        const getBucket = (id: string): string => {
+                          const iso = createdById.get(id);
+                          if (!iso) return 'Earlier';
+                          const ts = new Date(iso).getTime();
+                          if (Number.isNaN(ts)) return 'Earlier';
+                          if (ts >= todayStart) return 'Today';
+                          if (ts >= todayStart - dayMs) return 'Yesterday';
+                          if (ts >= todayStart - 7 * dayMs) return 'Previous 7 days';
+                          if (ts >= todayStart - 30 * dayMs) return 'Previous 30 days';
+                          return new Date(ts).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                        };
+
+                        const groups: Array<{ label: string; items: SidebarItem[] }> = [];
+                        for (const child of item.children!) {
+                          const label = getBucket(child.id);
+                          const existing = groups.find((g) => g.label === label);
+                          if (existing) {
+                            existing.items.push(child);
+                          } else {
+                            groups.push({ label, items: [child] });
+                          }
+                        }
+
+                        // If no meeting has a date (e.g. search fallback), render flat
+                        if (groups.length === 1 && groups[0].label === 'Earlier') {
+                          return item.children!.map((child) => renderItem(child, 1));
+                        }
+
+                        return groups.map((group) => (
+                          <div key={group.label} className="mb-2">
+                            <div className="px-2.5 pt-2 pb-1 text-[10.5px] font-medium text-muted-foreground/70 select-none">
+                              {group.label}
+                            </div>
+                            {group.items.map((child) => renderItem(child, 1))}
+                          </div>
+                        ));
+                      })()}
                     </div>
                   ))}
               </div>
