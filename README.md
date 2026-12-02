@@ -54,6 +54,16 @@
       <p align="center"><sub><strong>Settings &amp; Obsidian Vault (Light)</strong> | Typographic tabs &amp; instant theme toggle</sub></p>
     </td>
   </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/calendar-dark.png" alt="Meetily Calendar - Linear Dark" width="100%" />
+      <p align="center"><sub><strong>Calendar View (Linear Dark)</strong> | Notion-style Week &amp; Month meeting timeline</sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/tasks-dark.png" alt="Meetily Tasks - Linear Dark" width="100%" />
+      <p align="center"><sub><strong>Action Items Hub (Linear Dark)</strong> | Cross-meeting tasks with Notion &amp; Obsidian sync</sub></p>
+    </td>
+  </tr>
 </table>
 
 ---
@@ -65,7 +75,9 @@
 | **Audio & Speech-to-Text** | 100% local (Parakeet v3 Ultra / Whisper / Custom ONNX) | Uploaded to third-party servers |
 | **Bot in the Call** | None (captures OS audio + mic directly) | Visible bot joins every call |
 | **Speaker Attribution** | Live `You` / `Others` + Teams active speaker; local voiceprints name each remote voice, also when two overlap | Cloud diarization after call |
-| **Post-Meeting Editing** | Continue recording, Merge meetings, Trim segments | Limited or unavailable |
+| **Post-Meeting Editing** | Continue recording, Merge meetings, Trim segments, Edit lines & speakers in place | Limited or unavailable |
+| **Global Dictation** | Local `Ctrl+Alt+R` dictation in any app (glossary, snippets, history) | Not included |
+| **Privacy** | 100% offline + optional hide from screen sharing / screenshots | Cloud audio upload |
 | **Knowledge Sync** | Your choice: **Notion**, **Obsidian Vault**, or `.md` | Locked to proprietary workspace |
 | **AI Agent Access** | Built-in zero-dependency **Local MCP Server** | Paid API / cloud webhooks |
 | **Interface** | Linear-inspired Dark & Light UI, `Ctrl+K` palette | Web dashboard |
@@ -83,6 +95,7 @@
 - **Corrections that Learn**: Select a misheard word in a transcript line, right-click `Correct…` and type the right one (`scelto` → `shift`). The line is fixed and Meetily keeps the words around it: on new lines the correction is applied only when the topic matches, so an ordinary `scelto` stays `scelto` (or set it to `Always`). Manage them in `Settings -> Transcription -> Glossary`.
 - **Fix Saved Meetings in Place**: In Meeting details, right-click a line to tag it as important, correct a word, or `Change speaker…` (any name, also for your own microphone lines).
 - **Hidden from Screen Sharing**: `Settings -> General -> Privacy` keeps Meetily's windows out of Teams/Zoom screen sharing, screenshots and recordings.
+- **Automatic Meetings & Retention**: `Settings -> General -> Automatic Meetings` auto-starts recording when Teams, Zoom, or a browser call uses the microphone, shows a floating timer/stop bar, supports a global start/stop shortcut, and can auto-prune old audio while keeping transcripts and summaries.
 - **Local Dictation (`Ctrl+Alt+R`)**: Press `Ctrl+Alt+R` in any app (hold to talk or tap to toggle, tap again immediately to cancel) to transcribe locally with your meeting model, apply your glossary and learned corrections, expand snippets, and paste at the cursor. Configure shortcut, snippets, and history in `Settings -> General -> Dictation`.
 - **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
 - **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
@@ -163,7 +176,10 @@ See [`mcp-server/README.md`](mcp-server/README.md) for `MEETILY_DB_PATH` and WSL
 | `Ctrl + K` / `Cmd + K` | Open Command Palette (jump to meetings, start recording, switch theme) |
 | `Ctrl + Click` (Sidebar) | Select multiple meetings to merge |
 | `Ctrl + M` / `Cmd + M` | Bookmark the current moment while recording |
+| `Ctrl + Alt + R` | Dictate in any app using your local model (tap to toggle, hold to talk, quick second tap to cancel; customizable in `Settings -> General -> Dictation`) |
+| *Custom global shortcut* | Start or stop meeting recording from any app (configured in `Settings -> General -> Automatic Meetings`) |
 | Right click (live line) | Tag the line, or the selected words, as important |
+| Right click (saved line) | Tag as important, teach a glossary correction (`Correct…`), or change speaker |
 | `Enter` / `Esc` (Title) | Save or cancel inline title rename in Meeting Details |
 
 ---
