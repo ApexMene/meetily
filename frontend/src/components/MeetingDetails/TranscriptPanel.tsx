@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, Search, X } from 'lucide-react';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { readDir } from '@tauri-apps/plugin-fs';
+import { SpeakersPopover } from './SpeakersPopover'; // Fork: name the voices
 import { TrimSegments } from '@/components/MeetingEdit/TrimSegments'; // Fork: remove parts of a meeting
 
 const AUDIO_EXTENSIONS = ['.mp4', '.m4a', '.wav', '.mp3', '.ogg', '.webm'];
@@ -183,6 +184,9 @@ export function TranscriptPanel({
         {/* Fork: continue recording or remove parts of a meeting */}
         {!isRecording && meetingId && !trimming && (
           <div className="flex items-center justify-end gap-3 pt-0.5">
+            {convertedSegments.length > 0 && (
+              <SpeakersPopover meetingId={meetingId} onChanged={onRefetchTranscripts} />
+            )}
             {convertedSegments.length > 0 && (
               <button
                 type="button"

@@ -46,6 +46,23 @@ pub fn cluster_at(segments: &[(f64, f64, usize)], start: f64, end: f64) -> Optio
     seconds.into_iter().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| b.0.cmp(&a.0))).map(|(cluster, _)| cluster)
 }
 
+/// Second voice of `start..end` when it covers at least a quarter of it (and 1 s).
+pub fn second_at(segments: &[(f64, f64, usize)], start: f64, end: f64, main: usize) -> Option<usize> {
+    let mut seconds: HashMap<usize, f64> = HashMap::new();
+    for &(s, e, cluster) in segments {
+        let o = overlap((s, e), (start, end));
+        if o > 0.0 && cluster != main {
+            *seconds.entry(cluster).or_default() += o;
+        }
+    }
+    let need = ((end - start) * 0.25).max(1.0);
+    seconds
+        .into_iter()
+        .filter(|(_, s)| *s >= need)
+        .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| b.0.cmp(&a.0)))
+        .map(|(cluster, _)| cluster)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -77,5 +94,13 @@ mod tests {
         let segments = [(0.0, 4.0, 0), (4.0, 10.0, 1)];
         assert_eq!(cluster_at(&segments, 3.0, 9.0), Some(1));
         assert_eq!(cluster_at(&segments, 20.0, 25.0), None);
+    }
+
+    #[test]
+    fn finds_a_second_voice_only_when_it_counts() {
+        let segments = [(0.0, 6.0, 0), (6.0, 10.0, 1), (10.0, 10.5, 2)];
+        assert_eq!(second_at(&segments, 0.0, 10.0, 0), Some(1));
+        assert_eq!(second_at(&segments, 0.0, 10.5, 0), Some(1));
+        assert_eq!(second_at(&segments, 5.0, 10.5, 1), None, "0.5 s is not a real part");
     }
 }

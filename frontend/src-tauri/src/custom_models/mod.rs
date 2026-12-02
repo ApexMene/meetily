@@ -22,6 +22,7 @@ pub mod summary_hooks;
 pub mod latin_filter; // Fork: optional Latin-only Parakeet output
 pub mod second_opinion; // Fork: second-opinion CTC models for the post-meeting pass
 pub mod speaker_model; // Fork: WeSpeaker embedding model of the voiceprints
+pub mod segmentation_model; // Fork: pyannote segmentation of the voiceprints (overlaps)
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;

@@ -64,7 +64,7 @@
 | :--- | :--- | :--- |
 | **Audio & Speech-to-Text** | 100% local (Parakeet v3 Ultra / Whisper / Custom ONNX) | Uploaded to third-party servers |
 | **Bot in the Call** | None (captures OS audio + mic directly) | Visible bot joins every call |
-| **Speaker Attribution** | Live `You` / `Others` + Teams active speaker; saved meetings show the recognised voice or `Other n` | Cloud diarization after call |
+| **Speaker Attribution** | Live `You` / `Others` + Teams active speaker; local voiceprints name each remote voice, also when two overlap | Cloud diarization after call |
 | **Post-Meeting Editing** | Continue recording, Merge meetings, Trim segments | Limited or unavailable |
 | **Knowledge Sync** | Your choice: **Notion**, **Obsidian Vault**, or `.md` | Locked to proprietary workspace |
 | **AI Agent Access** | Built-in zero-dependency **Local MCP Server** | Paid API / cloud webhooks |
@@ -79,7 +79,7 @@
 - **Live Speaker Attribution & Voiceprint Diarization**: Displays `You` (microphone) and `Others` (system audio) live as segments appear, surfaces the specific colleague's name via the Windows Teams active-speaker reader, and identifies known voices in real time on Meet, Zoom, or room audio using local WeSpeaker ONNX voiceprints.
 - **Live Bookmarks (`Ctrl+M`)**: Press `Ctrl+M` (or click `Bookmark` during a call) to mark key decisions and critical numbers directly in the live transcript and prioritize them in the AI summary.
 - **Tag as Important (right click)**: Right-click a live line to tag it, or select a few words to tag only those. Tags are stored in the text as `[IMPORTANT]` / `[IMPORTANT: words]`, highlighted in the transcript, and given priority by the clean-up, the summary and the Notion agent.
-- **Voice Names in Saved Meetings**: After the meeting, the optional voiceprint step names each remote voice (`Anna`, or `Other 2` until you name it); the transcript, Obsidian export and copy use those names instead of `Others`.
+- **Voice Recognition with Names (local)**: Turn it on in `Settings -> Transcription -> Voice recognition`. After the meeting, pyannote segmentation-3.0 splits the computer audio into turns of one voice, also when people talk over each other, and WeSpeaker voiceprints group them. Name a voice once in `Meeting details -> Speakers…` (`Other 2` → `Anna Rossi`) and Meetily recognises that person in the next meetings, live and after the call. A line with two voices shows both (`Anna Rossi + Marco Bianchi`). The transcript, Obsidian export, copy and the AI prompts use those names. Models: about 32 MB in total, downloaded on first use, everything runs on this PC.
 - **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
 - **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
 

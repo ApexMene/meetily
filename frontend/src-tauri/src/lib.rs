@@ -867,6 +867,7 @@ pub fn run() {
             voiceprint::voiceprint_delete,
             voiceprint::voiceprint_meeting_speakers,
             voiceprint::voiceprint_name_cluster,
+            voiceprint::voiceprint_analyze,
             glossary::glossary_settings_get,
             glossary::glossary_settings_set,
             custom_models::latin_filter::latin_filter_get,

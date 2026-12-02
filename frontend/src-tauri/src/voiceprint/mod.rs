@@ -17,6 +17,7 @@ mod cluster;
 mod fbank;
 mod model;
 mod names;
+mod segment;
 
 use crate::fork_store::Store;
 use serde::{Deserialize, Serialize};
@@ -141,6 +142,9 @@ struct Piece {
 pub struct Ids {
     groups: Vec<Group>,
     pieces: Vec<Piece>,
+    /// Where two remote voices speak together (segmentation model).
+    #[serde(default)]
+    overlaps: Vec<(f64, f64)>,
 }
 
 pub fn load_ids(folder: &Path) -> Ids {
@@ -148,11 +152,23 @@ pub fn load_ids(folder: &Path) -> Ids {
 }
 
 impl Ids {
-    /// Name (or neutral label) of who speaks in `start..end`, when a group clearly covers it.
+    /// Name (or neutral label) of who speaks in `start..end`. Two names ("Anna + Marco") when a
+    /// second voice also takes a real part of the line, for example when they talk over each other.
     pub fn who(&self, start: f64, end: f64) -> Option<String> {
         let spans: Vec<(f64, f64, usize)> = self.pieces.iter().map(|p| (p.start, p.end, p.group)).collect();
-        let id = names::cluster_at(&spans, start, end)?;
-        self.groups.iter().find(|g| g.id == id).map(|g| g.name.clone().unwrap_or_else(|| g.label.clone()))
+        let main = names::cluster_at(&spans, start, end)?;
+        let name = |id: usize| self.groups.iter().find(|g| g.id == id).map(|g| g.name.clone().unwrap_or_else(|| g.label.clone()));
+        let first = name(main)?;
+        let second = names::second_at(&spans, start, end, main).and_then(name).filter(|n| *n != first);
+        Some(match second {
+            Some(second) => format!("{} + {}", first, second),
+            None => first,
+        })
+    }
+
+    /// True when two voices overlap inside `start..end`.
+    pub fn overlapped(&self, start: f64, end: f64) -> bool {
+        self.overlaps.iter().any(|&(s, e)| s < end && e > start)
     }
 }
 
@@ -160,7 +176,9 @@ impl Ids {
 pub fn hint_tag(source: crate::speakers::Source, ids: &Ids, start: Option<f64>, end: Option<f64>) -> String {
     use crate::speakers::Source;
     let who = match (source, start, end) {
-        (Source::System, Some(start), Some(end)) => ids.who(start, end),
+        (Source::System, Some(start), Some(end)) => {
+            ids.who(start, end).map(|name| if ids.overlapped(start, end) { format!("{} (talking over each other)", name) } else { name })
+        }
         _ => None,
     };
     match who {
@@ -221,18 +239,28 @@ fn read_active(folder: &Path) -> Vec<(f64, f64, String)> {
 /// Post-meeting step. Never fails the job: problems are logged. Skipped while recording, so it
 /// never competes with the transcription for the CPU.
 pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meeting_id: &str) {
-    let settings = SETTINGS.get(app);
-    if !settings.enabled || crate::audio::recording_commands::is_recording().await {
+    if !SETTINGS.get(app).enabled {
         return;
     }
-    let folder: Option<(Option<String>,)> = sqlx::query_as("SELECT folder_path FROM meetings WHERE id = ?").bind(meeting_id).fetch_optional(pool).await.ok().flatten();
-    let Some(folder) = folder.and_then(|(f,)| f).filter(|f| !f.trim().is_empty()).map(std::path::PathBuf::from) else { return };
-    let folder = folder.as_path();
-    let started = std::time::Instant::now();
-    match run_inner(app, pool, meeting_id, folder, &settings).await {
-        Ok(groups) => log::info!("voiceprint: {} voices in {} ({:.0}s)", groups, meeting_id, started.elapsed().as_secs_f64()),
-        Err(error) => log::warn!("voiceprint: {} skipped: {}", meeting_id, error),
+    if let Err(error) = analyze(app, pool, meeting_id).await {
+        log::warn!("voiceprint: {} skipped: {}", meeting_id, error);
     }
+}
+
+/// Groups the voices of one meeting now, also when the automatic step is off.
+async fn analyze<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meeting_id: &str) -> Result<usize, String> {
+    let settings = SETTINGS.get(app);
+    if crate::audio::recording_commands::is_recording().await {
+        return Err("Meetily is recording; try again after the meeting".into());
+    }
+    let folder: Option<(Option<String>,)> = sqlx::query_as("SELECT folder_path FROM meetings WHERE id = ?").bind(meeting_id).fetch_optional(pool).await.ok().flatten();
+    let Some(folder) = folder.and_then(|(f,)| f).filter(|f| !f.trim().is_empty()).map(std::path::PathBuf::from) else {
+        return Err("meeting folder not found".into());
+    };
+    let started = std::time::Instant::now();
+    let groups = run_inner(app, pool, meeting_id, folder.as_path(), &settings).await?;
+    log::info!("voiceprint: {} voices in {} ({:.0}s)", groups, meeting_id, started.elapsed().as_secs_f64());
+    Ok(groups)
 }
 
 async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meeting_id: &str, folder: &Path, settings: &Settings) -> Result<usize, String> {
@@ -251,24 +279,49 @@ async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meet
         return Ok(0);
     }
     let model_path = crate::custom_models::speaker_model::ensure_installed(app).await?;
+    // Optional: without the segmentation model each transcript line is one voice, as before.
+    let segmentation_path = match crate::custom_models::segmentation_model::ensure_installed(app).await {
+        Ok(path) => Some(path),
+        Err(error) => {
+            log::warn!("voiceprint: no overlap detection: {}", error);
+            None
+        }
+    };
     let audio_path = crate::audio::retranscription::find_audio_file(folder).map_err(|e| e.to_string())?;
-    let embeddings = tokio::task::spawn_blocking(move || -> Result<Vec<Option<Vec<f32>>>, String> {
+    let (embedded, overlaps) = tokio::task::spawn_blocking(move || -> Result<(Vec<((f64, f64), Option<Vec<f32>>)>, Vec<(f64, f64)>), String> {
         let decoded = crate::audio::decoder::decode_audio_file(&audio_path).map_err(|e| e.to_string())?;
         let samples = decoded.to_whisper_format();
         let mut model = model::SpeakerModel::load(&model_path)?;
+        let mut segmenter = segmentation_path.and_then(|path| segment::Segmenter::load(&path).map_err(|e| log::warn!("voiceprint: segmentation model: {}", e)).ok());
         let mut out = Vec::with_capacity(spans.len());
+        let mut overlaps = Vec::new();
         for &(start, end) in &spans {
-            let from = ((start * SAMPLE_RATE) as usize).min(samples.len());
-            let to = ((end * SAMPLE_RATE) as usize).min(samples.len());
-            // One bad segment must not lose the others.
-            out.push(if to > from { model.embed(&samples[from..to]).unwrap_or(None) } else { None });
+            // One voice per turn when the segmentation model splits the line; else the whole line.
+            let mut pieces = vec![(start, end)];
+            if let Some(seg) = segmenter.as_mut() {
+                match seg.split(&samples, start, end) {
+                    Ok(split) => {
+                        overlaps.extend(split.overlaps);
+                        let turns: Vec<(f64, f64)> = split.turns.into_iter().filter(|(s, e)| e - s >= model::MIN_SECONDS).collect();
+                        if !turns.is_empty() {
+                            pieces = turns;
+                        }
+                    }
+                    Err(error) => log::warn!("voiceprint: segmentation {:.0}s: {}", start, error),
+                }
+            }
+            for (from_s, to_s) in pieces {
+                let from = ((from_s * SAMPLE_RATE) as usize).min(samples.len());
+                let to = ((to_s * SAMPLE_RATE) as usize).min(samples.len());
+                // One bad piece must not lose the others.
+                out.push(((from_s, to_s), if to > from { model.embed(&samples[from..to]).unwrap_or(None) } else { None }));
+            }
         }
-        Ok(out)
+        Ok((out, overlaps))
     })
     .await
     .map_err(|e| format!("embedding task: {}", e))??;
-    let spans = system_spans(&rows, &runs);
-    let (kept_spans, kept): (Vec<(f64, f64)>, Vec<Vec<f32>>) = spans.into_iter().zip(embeddings).filter_map(|(s, e)| e.map(|e| (s, e))).unzip();
+    let (kept_spans, kept): (Vec<(f64, f64)>, Vec<Vec<f32>>) = embedded.into_iter().filter_map(|(s, e)| e.map(|e| (s, e))).unzip();
     if kept.is_empty() {
         return Ok(0);
     }
@@ -297,7 +350,7 @@ async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meet
         }
         groups.push(Group { id, label: format!("Other {}", id + 1), name, seconds, centroid });
     }
-    let ids = Ids { groups, pieces };
+    let ids = Ids { groups, pieces, overlaps };
     crate::fork_store::write_json(&folder.join(IDS_FILE), &ids).map_err(|e| e.to_string())?;
     Ok(count)
 }
@@ -370,6 +423,15 @@ async fn meeting_folder<R: Runtime>(app: &AppHandle<R>, meeting_id: &str) -> Res
 pub async fn voiceprint_meeting_speakers<R: Runtime>(app: AppHandle<R>, meeting_id: String) -> Result<Vec<GroupView>, String> {
     let folder = meeting_folder(&app, &meeting_id).await?;
     Ok(load_ids(&folder).groups.into_iter().map(|g| GroupView { id: g.id, label: g.label, name: g.name, seconds: g.seconds }).collect())
+}
+
+/// Finds the voices of a saved meeting on request (button in Meeting details).
+#[tauri::command]
+pub async fn voiceprint_analyze<R: Runtime>(app: AppHandle<R>, meeting_id: String) -> Result<Vec<GroupView>, String> {
+    let state = app.try_state::<crate::state::AppState>().ok_or("Meetily is still starting")?;
+    let pool = state.db_manager.pool().clone();
+    analyze(&app, &pool, &meeting_id).await?;
+    voiceprint_meeting_speakers(app, meeting_id).await
 }
 
 /// Names a voice of a meeting; the voiceprint is kept for the next meetings.

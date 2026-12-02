@@ -8,7 +8,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
-import { Activity, ArrowRight, Download, FolderOpen, Loader2 } from 'lucide-react';
+import { Activity, ArrowRight, Download, FolderOpen, Loader2, Trash2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -454,5 +454,77 @@ export function PostMeetingSettings() {
         )}
       </div>
     </>
+  );
+}
+
+interface VoiceSettingsData { enabled: boolean; clusterThreshold: number; matchThreshold: number }
+interface KnownVoice { name: string; samples: number; updated: string }
+
+/** Transcription tab: recognise remote voices by name (local WeSpeaker voiceprints). */
+export function VoiceRecognitionSettings() {
+  const [settings, setSettings] = useState<VoiceSettingsData | null>(null);
+  const [voices, setVoices] = useState<KnownVoice[]>([]);
+  const reload = useCallback(() => {
+    invoke<KnownVoice[]>('voiceprint_list').then(setVoices).catch(() => setVoices([]));
+  }, []);
+  useEffect(() => {
+    invoke<VoiceSettingsData>('voiceprint_settings_get').then(setSettings).catch(() => setSettings(null));
+    reload();
+  }, [reload]);
+  if (!settings) return null;
+
+  const toggle = async (enabled: boolean) => {
+    try {
+      await invoke('voiceprint_set_enabled', { enabled });
+      setSettings({ ...settings, enabled });
+    } catch (e) {
+      toast.error('Could not save the setting', { description: String(e) });
+    }
+  };
+  const remove = async (name: string) => {
+    try {
+      await invoke('voiceprint_delete', { name });
+      reload();
+    } catch (e) {
+      toast.error('Could not delete the voice', { description: String(e) });
+    }
+  };
+
+  return (
+    <div className={CARD + ' mt-6'}>
+      <h3 className="text-lg font-semibold text-foreground mb-4">Voice recognition</h3>
+      <Row
+        title="Recognise remote voices"
+        help="After each meeting, groups the other people's voices and names the ones you already know. Name a new voice from Meeting details, Speakers. Everything stays on this PC; the voice model (about 26 MB) downloads the first time."
+      >
+        <Switch checked={settings.enabled} onCheckedChange={toggle} />
+      </Row>
+      <div className="pt-4 border-t border-border">
+        <div className="font-medium text-foreground">Known voices</div>
+        {voices.length === 0 ? (
+          <div className="text-sm text-muted-foreground mt-0.5">None yet. They appear here once you name a voice in a meeting.</div>
+        ) : (
+          <div className="mt-2 divide-y divide-border rounded-md border border-border">
+            {voices.map((v) => (
+              <div key={v.name} className="flex items-center gap-3 px-3 h-10">
+                <span className="flex-1 min-w-0 truncate text-sm text-foreground">{v.name}</span>
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {v.samples} {v.samples === 1 ? 'meeting' : 'meetings'}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Forget ${v.name}`}
+                  title="Forget this voice"
+                  onClick={() => remove(v.name)}
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-raised"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

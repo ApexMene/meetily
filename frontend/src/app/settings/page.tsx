@@ -11,7 +11,7 @@ import { RecordingSettings } from '@/components/RecordingSettings';
 import { PreferenceSettings } from '@/components/PreferenceSettings';
 import { SummaryModelSettings } from '@/components/SummaryModelSettings';
 import { BetaSettings } from '@/components/BetaSettings';
-import { GlossarySettings, MeetingAutomationSettings, PostMeetingSettings, RecordingGuardSettings } from '@/components/ForkSettings';
+import { GlossarySettings, MeetingAutomationSettings, PostMeetingSettings, RecordingGuardSettings, VoiceRecognitionSettings } from '@/components/ForkSettings';
 import { useConfig } from '@/contexts/ConfigContext';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
@@ -130,6 +130,7 @@ export default function SettingsPage() {
               />
               <PostMeetingSettings />
               <GlossarySettings />
+              <VoiceRecognitionSettings />
             </TabsContent>
             <TabsContent value="summaryModels">
               <SummaryModelSettings />
