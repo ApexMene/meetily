@@ -4,4 +4,5 @@
 
 pub mod append;
 pub mod merge;
+pub mod text; // Fork: edit one line (text, speaker)
 pub mod trim;

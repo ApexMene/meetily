@@ -119,6 +119,7 @@ pub fn show<R: Runtime>(app: &AppHandle<R>, mode: Mode, app_name: &str) {
         .build();
     match built {
         Ok(window) => {
+            crate::privacy::apply_to(app, &window); // Fork: hidden from screen sharing when asked
             let handle = app.clone();
             let scale = window.scale_factor().unwrap_or(1.0);
             window.on_window_event(move |event| {

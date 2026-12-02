@@ -9,7 +9,7 @@ import { ConfidenceIndicator } from "./ConfidenceIndicator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { RecordingStatusBar } from "./RecordingStatusBar";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bookmark, Copy, Star, StarOff } from "lucide-react";
+import { Bookmark, Copy, PenLine, Star, StarOff, UserRound } from "lucide-react";
 import { hasImportant, splitForDisplay } from "@/lib/transcriptTags";
 import { TranscriptSegmentData } from "@/types";
 
@@ -44,6 +44,10 @@ export interface VirtualizedTranscriptViewProps {
     onTimestampClick?: (seconds: number) => void;
     /** Fork: right-click "Tag as important"; `phrase` is the selected text, if any. */
     onToggleImportant?: (id: string, phrase?: string) => void;
+    /** Fork: right-click "Correct…": the selected words are fixed in the line and learned. */
+    onCorrect?: (id: string, wrong: string, right: string, line: string) => void;
+    /** Fork: right-click "Change speaker…" (saved meetings); empty name = automatic. */
+    onSetSpeaker?: (id: string, name: string) => void;
 }
 
 // Threshold for enabling virtualization (below this, use simple rendering)
@@ -87,10 +91,13 @@ function renderTaggedText(text: string, query?: string) {
 }
 
 /** Small right-click menu, positioned at the pointer and kept inside the window. */
-function SegmentMenu({ x, y, important, hasSelection, onTag, onCopy, onClose }: {
-    x: number; y: number; important: boolean; hasSelection: boolean;
-    onTag: () => void; onCopy: () => void; onClose: () => void;
+function SegmentMenu({ x, y, important, selection, speakerLabel, onTag, onCopy, onCorrect, onSetSpeaker, onClose }: {
+    x: number; y: number; important: boolean; selection: string; speakerLabel: string;
+    onTag?: () => void; onCopy: () => void;
+    onCorrect?: (right: string) => void; onSetSpeaker?: (name: string) => void; onClose: () => void;
 }) {
+    const [mode, setMode] = useState<'menu' | 'correct' | 'speaker'>('menu');
+    const [value, setValue] = useState('');
     useEffect(() => {
         const close = () => onClose();
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -105,10 +112,22 @@ function SegmentMenu({ x, y, important, hasSelection, onTag, onCopy, onClose }: 
             window.removeEventListener('keydown', onKey);
         };
     }, [onClose]);
-    const W = 208, H = 76;
-    const left = Math.min(x, window.innerWidth - W - 8);
-    const top = Math.min(y, window.innerHeight - H - 8);
+    // Words short enough to be a correction, not a whole sentence.
+    const canCorrect = !!onCorrect && selection.length > 0 && selection.length <= 60 && selection.split(/\s+/).length <= 4;
+    const rows = 1 + (onTag ? 1 : 0) + (canCorrect ? 1 : 0) + (onSetSpeaker ? 1 : 0);
+    const W = mode === 'menu' ? 232 : 264;
+    const H = mode === 'menu' ? rows * 32 + 10 : 84;
+    const left = Math.max(8, Math.min(x, window.innerWidth - W - 8));
+    const top = Math.max(8, Math.min(y, window.innerHeight - H - 8));
     const item = "w-full h-8 px-2.5 flex items-center gap-2 rounded text-[13px] text-foreground hover:bg-raised transition-colors text-left";
+    const icon = "w-4 h-4 shrink-0 text-muted-foreground";
+    const short = (t: string) => (t.length > 18 ? t.slice(0, 17) + '…' : t);
+    const submit = () => {
+        const v = value.trim();
+        if (mode === 'correct' && v && v !== selection) onCorrect?.(v);
+        if (mode === 'speaker') onSetSpeaker?.(v);
+        onClose();
+    };
     return createPortal(
         <div
             role="menu"
@@ -116,14 +135,44 @@ function SegmentMenu({ x, y, important, hasSelection, onTag, onCopy, onClose }: 
             onPointerDown={(e) => e.stopPropagation()}
             className="fixed z-50 p-1 rounded-lg bg-popover border border-border shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-in fade-in-0 zoom-in-95 duration-100"
         >
-            <button type="button" role="menuitem" className={item} onClick={() => { onTag(); onClose(); }}>
-                {important
-                    ? <><StarOff className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />Remove important tag</>
-                    : <><Star className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />{hasSelection ? 'Tag selection as important' : 'Tag as important'}</>}
-            </button>
-            <button type="button" role="menuitem" className={item} onClick={() => { onCopy(); onClose(); }}>
-                <Copy className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />{hasSelection ? 'Copy selection' : 'Copy line'}
-            </button>
+            {mode === 'menu' ? (
+                <>
+                    {onTag && (
+                        <button type="button" role="menuitem" className={item} onClick={() => { onTag(); onClose(); }}>
+                            {important
+                                ? <><StarOff className={icon} strokeWidth={1.5} />Remove important tag</>
+                                : <><Star className={icon} strokeWidth={1.5} />{selection ? 'Tag selection as important' : 'Tag as important'}</>}
+                        </button>
+                    )}
+                    {canCorrect && (
+                        <button type="button" role="menuitem" className={item} onClick={() => { setValue(selection); setMode('correct'); }}>
+                            <PenLine className={icon} strokeWidth={1.5} /><span className="truncate">Correct “{short(selection)}”…</span>
+                        </button>
+                    )}
+                    {onSetSpeaker && (
+                        <button type="button" role="menuitem" className={item} onClick={() => { setValue(''); setMode('speaker'); }}>
+                            <UserRound className={icon} strokeWidth={1.5} />Change speaker…
+                        </button>
+                    )}
+                    <button type="button" role="menuitem" className={item} onClick={() => { onCopy(); onClose(); }}>
+                        <Copy className={icon} strokeWidth={1.5} />{selection ? 'Copy selection' : 'Copy line'}
+                    </button>
+                </>
+            ) : (
+                <form className="p-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+                    <label className="block text-[11px] text-muted-foreground mb-1.5">
+                        {mode === 'correct' ? <>Right word for “{short(selection)}”, learned for next time</> : <>Who said this line? Now: {speakerLabel}</>}
+                    </label>
+                    <input
+                        autoFocus
+                        value={value}
+                        onChange={(e) => setValue(e.target.value)}
+                        placeholder={mode === 'speaker' ? 'Name Surname (empty = automatic)' : ''}
+                        spellCheck={false}
+                        className="w-full h-8 rounded-md border border-border bg-background px-2 text-[13px] text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                </form>
+            )}
         </div>,
         document.body
     );
@@ -158,6 +207,8 @@ const TranscriptSegment = memo(function TranscriptSegment({
     searchQuery,
     onTimestampClick,
     onToggleImportant,
+    onCorrect,
+    onSetSpeaker,
 }: {
     id: string;
     timestamp: number;
@@ -170,6 +221,8 @@ const TranscriptSegment = memo(function TranscriptSegment({
     searchQuery?: string;
     onTimestampClick?: (seconds: number) => void;
     onToggleImportant?: (id: string, phrase?: string) => void;
+    onCorrect?: (id: string, wrong: string, right: string, line: string) => void;
+    onSetSpeaker?: (id: string, name: string) => void;
 }) {
     const [menu, setMenu] = useState<{ x: number; y: number; selection: string } | null>(null);
     const closeMenu = useCallback(() => setMenu(null), []);
@@ -180,9 +233,10 @@ const TranscriptSegment = memo(function TranscriptSegment({
         ? text.trim().replace(/^\[BOOKMARK\]\s*/i, '') || 'Key moment marked'
         : (cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text));
     const content = renderTaggedText(rawDisplayText, searchQuery);
+    const speakerLabel = speaker === 'mic' ? (speakerName || 'You') : (speakerName || 'Others');
 
     const onContextMenu = (e: React.MouseEvent) => {
-        if (!onToggleImportant || isStreaming) return;
+        if ((!onToggleImportant && !onCorrect && !onSetSpeaker) || isStreaming) return;
         e.preventDefault();
         const sel = window.getSelection();
         const selection = sel && e.currentTarget.contains(sel.anchorNode) ? sel.toString().trim() : '';
@@ -224,9 +278,12 @@ const TranscriptSegment = memo(function TranscriptSegment({
                     x={menu.x}
                     y={menu.y}
                     important={important && !menu.selection}
-                    hasSelection={!!menu.selection}
+                    selection={menu.selection}
+                    speakerLabel={speakerLabel}
                     onClose={closeMenu}
-                    onTag={() => onToggleImportant?.(id, menu.selection || undefined)}
+                    onTag={onToggleImportant ? () => onToggleImportant(id, menu.selection || undefined) : undefined}
+                    onCorrect={onCorrect ? (right) => onCorrect(id, menu.selection, right, text) : undefined}
+                    onSetSpeaker={onSetSpeaker ? (name) => onSetSpeaker(id, name) : undefined}
                     onCopy={() => void navigator.clipboard.writeText(menu.selection || rawDisplayText.replace(/\[IMPORTANT:\s*([^\]]+)\]/gi, '$1'))}
                 />
             )}
@@ -266,7 +323,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
                                 ? 'bg-rec/10 text-rec border-rec/20'
                                 : 'bg-raised text-foreground/80 border-border'
                         }`}>
-                            {speaker === 'mic' ? 'You' : (speakerName || 'Others')}
+                            {speakerLabel}
                         </span>
                     )}
                     {lineImportant && (
@@ -304,6 +361,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     searchQuery,
     onTimestampClick,
     onToggleImportant,
+    onCorrect,
+    onSetSpeaker,
 }) => {
     // Create scroll ref first - shared between virtualizer and auto-scroll hook
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -493,6 +552,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         searchQuery={searchQuery}
                                         onTimestampClick={onTimestampClick}
                                         onToggleImportant={onToggleImportant}
+                                        onCorrect={onCorrect}
+                                        onSetSpeaker={onSetSpeaker}
                                     />
                                 </div>
                             );
@@ -554,6 +615,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         searchQuery={searchQuery}
                                         onTimestampClick={onTimestampClick}
                                         onToggleImportant={onToggleImportant}
+                                        onCorrect={onCorrect}
+                                        onSetSpeaker={onSetSpeaker}
                                     />
                                 </motion.div>
                             );

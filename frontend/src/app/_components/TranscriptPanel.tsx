@@ -11,7 +11,8 @@ import { ModalType } from '@/hooks/useModalState';
 import { useIsLinux } from '@/hooks/usePlatform';
 import { useCallback, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
-import { clearImportant, hasImportant, tagImportant } from '@/lib/transcriptTags';
+import { clearImportant, hasImportant, replaceWords, tagImportant } from '@/lib/transcriptTags';
+import { invoke } from '@tauri-apps/api/core';
 
 interface TranscriptPanelProps {
   isProcessingStop: boolean;
@@ -66,6 +67,14 @@ export function TranscriptPanel({
     updateTranscriptText(id, tagImportant(t.text, phrase));
     toast.success('Tagged as important', { description: 'The summary will give it priority' });
   }, [transcripts, updateTranscriptText]);
+
+  // Fork: fix a word in the live line and teach it, so the next lines come out right.
+  const handleCorrect = useCallback((id: string, wrong: string, right: string, line: string) => {
+    updateTranscriptText(id, replaceWords(line, wrong, right));
+    invoke('glossary_learn', { wrong, right, line })
+      .then(() => toast.success(`Learned: ${wrong} → ${right}`, { description: 'Applied to the next lines when the topic matches' }))
+      .catch((e) => toast.error('Could not learn the correction', { description: String(e) }));
+  }, [updateTranscriptText]);
 
   // Global Ctrl+M / Cmd+M live bookmark shortcut while recording
   useEffect(() => {
@@ -188,6 +197,7 @@ export function TranscriptPanel({
             enableStreaming={isRecording}
             showConfidence={true}
             onToggleImportant={handleToggleImportant}
+            onCorrect={handleCorrect}
           />
         </div>
       </div>

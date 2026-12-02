@@ -5,7 +5,9 @@ import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptVie
 import { TranscriptButtonGroup } from './TranscriptButtonGroup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, Search, X } from 'lucide-react';
-import { convertFileSrc } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { toast } from 'sonner';
+import { clearImportant, hasImportant, replaceWords, tagImportant } from '@/lib/transcriptTags';
 import { readDir } from '@tauri-apps/plugin-fs';
 import { SpeakersPopover } from './SpeakersPopover'; // Fork: name the voices
 import { TrimSegments } from '@/components/MeetingEdit/TrimSegments'; // Fork: remove parts of a meeting
@@ -67,6 +69,41 @@ export function TranscriptPanel({
   onRefetchTranscripts,
 }: TranscriptPanelProps) {
   // Convert transcripts to segments if pagination is not used but we want virtualization
+  // Fork: edits of one line of the saved meeting (tag, word fix, speaker), then reload.
+  const editText = useCallback(async (id: string, text: string) => {
+    if (!meetingId) return false;
+    try {
+      await invoke('meeting_edit_transcript_text', { meetingId, id, text });
+      await onRefetchTranscripts?.();
+      return true;
+    } catch (e) {
+      toast.error('Could not save the line', { description: String(e) });
+      return false;
+    }
+  }, [meetingId, onRefetchTranscripts]);
+  const lineText = useCallback((id: string) => (segments?.find((s) => s.id === id)?.text ?? transcripts?.find((t) => t.id === id)?.text), [segments, transcripts]);
+  const handleToggleImportant = useCallback(async (id: string, phrase?: string) => {
+    const text = lineText(id);
+    if (text == null) return;
+    const next = !phrase && hasImportant(text) ? clearImportant(text) : tagImportant(text, phrase);
+    if (await editText(id, next) && next !== clearImportant(text)) toast.success('Tagged as important');
+  }, [lineText, editText]);
+  const handleCorrect = useCallback(async (id: string, wrong: string, right: string, line: string) => {
+    if (!(await editText(id, replaceWords(line, wrong, right)))) return;
+    invoke('glossary_learn', { wrong, right, line })
+      .then(() => toast.success(`Learned: ${wrong} → ${right}`, { description: 'Applied to the next meetings when the topic matches' }))
+      .catch(() => {});
+  }, [editText]);
+  const handleSetSpeaker = useCallback(async (id: string, name: string) => {
+    if (!meetingId) return;
+    try {
+      await invoke('meeting_edit_speaker', { meetingId, id, name });
+      await onRefetchTranscripts?.();
+    } catch (e) {
+      toast.error('Could not change the speaker', { description: String(e) });
+    }
+  }, [meetingId, onRefetchTranscripts]);
+
   const convertedSegments = useMemo(() => {
     if (usePagination && segments) {
       return segments;
@@ -327,6 +364,9 @@ export function TranscriptPanel({
             onLoadMore={onLoadMore}
             searchQuery={searchQuery}
             onTimestampClick={audioSrc ? handleTimestampClick : undefined}
+            onToggleImportant={meetingId ? handleToggleImportant : undefined}
+            onCorrect={meetingId ? handleCorrect : undefined}
+            onSetSpeaker={meetingId ? handleSetSpeaker : undefined}
           />
         </div>
       )}

@@ -903,22 +903,22 @@ pub async fn api_get_meeting_transcripts<R: Runtime>(
             );
 
             // Fork: names of the remote voices, when the optional voiceprint step ran.
-            let voices = match MeetingsRepository::get_meeting_metadata(pool, &meeting_id).await {
-                Ok(Some(meeting)) => meeting
-                    .folder_path
-                    .map(|folder| crate::voiceprint::load_ids(std::path::Path::new(&folder)))
-                    .unwrap_or_default(),
-                _ => Default::default(),
+            let folder = match MeetingsRepository::get_meeting_metadata(pool, &meeting_id).await {
+                Ok(Some(meeting)) => meeting.folder_path,
+                _ => None,
             };
+            let voices = folder.as_ref().map(|f| crate::voiceprint::load_ids(std::path::Path::new(f))).unwrap_or_default();
+            // Fork: names the user set by hand on single lines win.
+            let overrides = folder.as_ref().map(|f| crate::meeting_edit::text::load_overrides(std::path::Path::new(f))).unwrap_or_default();
 
             // Convert Transcript to MeetingTranscript
             let meeting_transcripts = transcripts
                 .into_iter()
                 .map(|t| {
-                    let speaker_name = match (t.speaker.as_deref(), t.audio_start_time, t.audio_end_time) {
+                    let speaker_name = overrides.get(&t.id).cloned().or_else(|| match (t.speaker.as_deref(), t.audio_start_time, t.audio_end_time) {
                         (Some("system"), Some(start), Some(end)) => voices.who(start, end),
                         _ => None,
-                    };
+                    });
                     MeetingTranscript {
                         id: t.id,
                         text: t.transcript,

@@ -51,6 +51,7 @@ pub mod health; // Fork: health check of the meeting -> Notion flow
 pub mod glossary; // Fork: user glossary and uncertain-value marking
 pub mod recording_guard; // Fork: silent-channel alert, audio gap marker, crash recovery of recordings
 pub mod meeting_automation; // Fork: automatic meetings, meeting bar, shortcut, audio retention
+pub mod privacy; // Fork: hide the windows from screen sharing
 pub mod meeting_edit; // Fork: merge meetings, remove parts of a meeting
 pub mod notion_agent; // Fork: recap and tasks in Notion (via Claude Code)
 pub mod post_meeting; // Fork: re-transcription, clean-up and Notion after the meeting
@@ -796,6 +797,7 @@ pub fn run() {
             custom_models::latin_filter::apply(_app.handle());
             teams_speaker::init(_app.handle());
             glossary::init(_app.handle());
+            privacy::init(_app.handle());
             post_meeting::start(_app.handle().clone());
             health::start(_app.handle().clone());
             meeting_automation::start(_app.handle().clone());
@@ -870,11 +872,16 @@ pub fn run() {
             voiceprint::voiceprint_analyze,
             glossary::glossary_settings_get,
             glossary::glossary_settings_set,
+            glossary::glossary_learn,
+            privacy::privacy_settings_get,
+            privacy::privacy_settings_set,
             custom_models::latin_filter::latin_filter_get,
             custom_models::latin_filter::latin_filter_set,
             // Fork: merge meetings, remove parts of a meeting, continue a meeting
             meeting_edit::merge::meeting_edit_merge,
             meeting_edit::trim::meeting_edit_trim,
+            meeting_edit::text::meeting_edit_transcript_text,
+            meeting_edit::text::meeting_edit_speaker,
             meeting_edit::append::meeting_edit_append,
             meeting_edit::append::meeting_edit_can_continue,
             start_recording,

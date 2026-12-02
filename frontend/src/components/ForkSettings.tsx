@@ -196,7 +196,9 @@ export function MeetingAutomationSettings() {
   );
 }
 
+interface Correction { wrong: string; right: string; context: string[]; always: boolean; taught: number }
 interface Glossary {
+  corrections: Correction[];
   terms: string[];
   correct: boolean;
   minSimilarity: number;
@@ -240,6 +242,47 @@ export function GlossarySettings() {
           className="w-full rounded-md border border-border p-2 text-sm font-mono"
           placeholder={'Kubernetes\nGrafana\nVisual Studio Code'}
         />
+      </div>
+      <div className="pb-4">
+        <div className="font-medium text-foreground">Learned corrections</div>
+        <div className="text-sm text-muted-foreground mt-0.5 mb-2">
+          Taught with right click, Correct, on a transcript line. Applied only when the line shares a word with where you taught it, unless set to Always.
+        </div>
+        {(settings.corrections ?? []).length === 0 ? (
+          <div className="text-sm text-muted-foreground">None yet.</div>
+        ) : (
+          <div className="divide-y divide-border rounded-md border border-border">
+            {settings.corrections.map((c, i) => (
+              <div key={c.wrong + '→' + c.right} className="flex items-center gap-3 px-3 min-h-10 py-1.5">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm text-foreground truncate">
+                    <span className="text-muted-foreground line-through decoration-muted-foreground/50">{c.wrong}</span>
+                    <span className="text-muted-foreground mx-1.5">→</span>{c.right}
+                  </div>
+                  {c.context.length > 0 && !c.always && (
+                    <div className="text-[11px] text-muted-foreground truncate" title={c.context.join(', ')}>near: {c.context.slice(0, 6).join(', ')}</div>
+                  )}
+                </div>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground shrink-0">
+                  Always
+                  <Switch
+                    checked={c.always}
+                    onCheckedChange={(v) => save({ corrections: settings.corrections.map((x, j) => (j === i ? { ...x, always: v } : x)) })}
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Forget ${c.wrong} → ${c.right}`}
+                  title="Forget this correction"
+                  onClick={() => save({ corrections: settings.corrections.filter((_, j) => j !== i) })}
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-raised shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <Row title="Correct near-misses" help="Fixes a word that is almost a glossary term (for example Grafanna to Grafana). Only words of five letters or more; numbers are never touched.">
         <Switch checked={settings.correct} onCheckedChange={(v) => save({ correct: v })} />
@@ -525,6 +568,23 @@ export function VoiceRecognitionSettings() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** General tab: keep Meetily out of screen sharing. */
+export function PrivacySettings() {
+  const { settings, save } = useSettings<{ hideFromCapture: boolean }>('privacy_settings_get', 'privacy_settings_set');
+  if (!settings) return null;
+  return (
+    <div className={CARD + ' mt-6'}>
+      <h3 className="text-lg font-semibold text-foreground mb-4">Privacy</h3>
+      <Row
+        title="Hide Meetily when you share the screen"
+        help="Teams, Zoom, screenshots and screen recordings see a black area instead of Meetily's windows. You keep seeing them normally."
+      >
+        <Switch checked={settings.hideFromCapture} onCheckedChange={(v) => save({ hideFromCapture: v })} />
+      </Row>
     </div>
   );
 }

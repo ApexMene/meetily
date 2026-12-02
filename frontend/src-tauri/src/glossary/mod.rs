@@ -10,6 +10,7 @@
 
 pub mod critical;
 pub mod fuzzy;
+pub mod learned; // Fork: corrections taught from the transcript
 pub mod second_pass;
 pub mod terms;
 
@@ -29,11 +30,13 @@ pub struct Settings {
     /// Time budget of the precise re-transcription after a meeting; when it runs out the live
     /// transcript is kept.
     pub second_pass_minutes: u64,
+    /// Corrections taught with right click > Correct (context-aware).
+    pub corrections: Vec<learned::Correction>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { terms: Vec::new(), correct: true, min_similarity: 0.85, second_pass_minutes: 45 }
+        Self { terms: Vec::new(), correct: true, min_similarity: 0.85, second_pass_minutes: 45, corrections: Vec::new() }
     }
 }
 
@@ -42,6 +45,8 @@ impl Settings {
         self.terms = terms::clean_terms(self.terms);
         self.min_similarity = if self.min_similarity.is_finite() { self.min_similarity.clamp(0.7, 1.0) } else { 0.85 };
         self.second_pass_minutes = self.second_pass_minutes.clamp(5, 480);
+        self.corrections.retain(|c| !c.wrong.trim().is_empty() && !c.right.trim().is_empty());
+        self.corrections.truncate(300);
         self
     }
 }
@@ -72,10 +77,28 @@ pub fn initial_prompt() -> Option<String> {
 
 /// Fuzzy-corrects a transcribed text with the glossary; the text itself when there is nothing to do.
 pub fn apply(text: &str) -> String {
-    match current() {
-        Some(settings) if settings.correct && !settings.terms.is_empty() => fuzzy::correct(text, &settings.terms, settings.min_similarity),
-        _ => text.to_string(),
+    let Some(settings) = current() else { return text.to_string() };
+    let text = learned::apply(text, &settings.corrections);
+    if settings.correct && !settings.terms.is_empty() {
+        fuzzy::correct(&text, &settings.terms, settings.min_similarity)
+    } else {
+        text
     }
+}
+
+/// Teaches a correction from a line of the transcript; the right word joins the glossary terms.
+#[tauri::command]
+pub async fn glossary_learn<R: Runtime>(app: AppHandle<R>, wrong: String, right: String, line: String) -> Result<(), String> {
+    let mut settings = STORE.get(&app).sanitized();
+    learned::learn(&mut settings.corrections, &wrong, &right, &line).ok_or("Nothing to learn")?;
+    if !settings.terms.iter().any(|t| t.eq_ignore_ascii_case(right.trim())) {
+        settings.terms.push(right.trim().to_string());
+    }
+    let settings = settings.sanitized();
+    STORE.set(&app, settings.clone())?;
+    publish(&settings);
+    log::info!("glossary: learned a correction ({} in total)", settings.corrections.len());
+    Ok(())
 }
 
 pub fn second_pass_budget() -> std::time::Duration {

@@ -54,3 +54,11 @@ export function splitForDisplay(text: string): { line: boolean; parts: TextPart[
   if (last < body.length) parts.push({ text: body.slice(last), important: false });
   return { line, parts };
 }
+
+/** Replaces the first whole-word occurrence of `wrong` with `right` (case-insensitive). */
+export function replaceWords(text: string, wrong: string, right: string): string {
+  const escaped = wrong.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  if (!escaped) return text;
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'iu');
+  return re.test(text) ? text.replace(re, (_m, before: string) => before + right) : text;
+}
