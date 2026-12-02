@@ -85,23 +85,21 @@ export function SummaryGeneratorButtonGroup({
       {/* Generate Summary or Stop button */}
       {isGenerating ? (
         <Button
-          variant="outline"
           size="sm"
-          className="bg-gradient-to-r from-red-50 to-orange-50 hover:from-red-100 hover:to-orange-100 border-red-200 px-3 gap-2"
+          className="h-8 px-3 text-xs font-medium bg-rec text-white hover:opacity-90 border-transparent gap-1.5"
           onClick={() => {
             Analytics.trackButtonClick('stop_summary_generation', 'meeting_details');
             onStopGeneration();
           }}
           title="Stop summary generation"
         >
-          <Square size={18} fill="currentColor" />
+          <Square className="w-3 h-3" fill="currentColor" />
           <span className="hidden @[24rem]:inline">Stop</span>
         </Button>
       ) : (
         <Button
-          variant="outline"
           size="sm"
-          className="bg-gradient-to-r from-blue-50 to-purple-50 hover:from-blue-100 hover:to-purple-100 border-blue-200 px-3 gap-2"
+          className="h-8 px-3 text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 border-transparent gap-1.5"
           onClick={() => {
             Analytics.trackButtonClick('generate_summary', 'meeting_details');
             void onGenerateSummary(customPrompt);
@@ -115,12 +113,12 @@ export function SummaryGeneratorButtonGroup({
         >
           {isModelConfigLoading ? (
             <>
-              <Loader2 className="animate-spin" size={18} />
+              <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
               <span className="hidden @[24rem]:inline">Processing...</span>
             </>
           ) : (
             <>
-              <Sparkles size={18} />
+              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span className="hidden @[24rem]:inline">{hasSummary ? 'Regenerate Summary' : 'Generate Summary'}</span>
             </>
           )}
@@ -135,9 +133,10 @@ export function SummaryGeneratorButtonGroup({
           <Button
             variant="outline"
             size="sm"
+            className="h-8 px-2.5 text-xs font-medium bg-background border-border text-foreground/85 hover:bg-raised hover:text-foreground gap-1.5"
             title="Summary Settings"
           >
-            <Settings />
+            <Settings className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
             <span className="hidden @[40rem]:inline">AI Model</span>
           </Button>
         </DialogTrigger>
@@ -167,9 +166,10 @@ export function SummaryGeneratorButtonGroup({
             <Button
               variant="outline"
               size="sm"
+              className="h-8 px-2.5 text-xs font-medium bg-background border-border text-foreground/85 hover:bg-raised hover:text-foreground gap-1.5"
               title="Select summary template"
             >
-              <FileText />
+              <FileText className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
               <span className="hidden @[40rem]:inline">Template</span>
             </Button>
           </DropdownMenuTrigger>
@@ -183,7 +183,7 @@ export function SummaryGeneratorButtonGroup({
               >
                 <span>{template.name}</span>
                 {selectedTemplate === template.id && (
-                  <Check className="h-4 w-4 text-green-600" />
+                  <Check className="h-3.5 w-3.5 text-foreground" strokeWidth={1.75} />
                 )}
               </DropdownMenuItem>
             ))}
