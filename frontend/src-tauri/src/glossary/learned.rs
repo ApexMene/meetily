@@ -67,7 +67,7 @@ pub fn learn(list: &mut Vec<Correction>, wrong: &str, right: &str, line: &str) -
 }
 
 /// Byte ranges of whole-word, case-insensitive matches of `needle` in `text`.
-fn find_whole(text: &str, needle: &str) -> Vec<(usize, usize)> {
+pub fn find_whole(text: &str, needle: &str) -> Vec<(usize, usize)> {
     let lower = text.to_lowercase();
     let needle = needle.to_lowercase();
     if needle.is_empty() || lower.len() != text.len() {

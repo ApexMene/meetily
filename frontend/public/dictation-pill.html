@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- Fork: dictation pill (src-tauri/src/dictation/mod.rs). Rust calls setState(state, level). -->
+<html lang="en"><head><meta charset="utf-8"><title>Meetily · Dictation</title>
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;user-select:none}
+.pill{box-sizing:border-box;height:40px;margin:6px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:20px;background:#151618;color:#e6e7eb;border:1px solid #28292d;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#e5484d}
+.bars{display:flex;gap:3px;align-items:center;height:16px}.bars i{width:3px;border-radius:2px;background:#e6e7eb;height:3px;transition:height 70ms}
+.k{font-size:11px;color:#8a8b94;margin-left:auto}
+</style></head><body>
+<div class="pill"><span class="dot" id="dot"></span><span id="t">Listening</span><span class="bars" id="b"><i></i><i></i><i></i><i></i><i></i></span><span class="k" id="k">tap to paste</span></div>
+<script>
+var L={listening:'Listening',working:'Transcribing',done:'Pasted',empty:'Nothing heard',cancelled:'Cancelled',error:'Failed'};
+window.setState=function(s,l){document.getElementById('t').textContent=L[s]||s;
+document.getElementById('dot').style.background=s==='listening'?'#e5484d':'#8a8b94';
+document.getElementById('k').textContent=s==='listening'?'tap to paste':'';
+var b=document.getElementById('b').children;for(var i=0;i<b.length;i++){var f=[.5,.8,1,.8,.5][i];b[i].style.height=(s==='listening'?3+13*l*f:3)+'px'}};
+</script></body></html>
