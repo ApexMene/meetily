@@ -256,7 +256,7 @@ export function useCopyOperations({
       if (allTranscripts.length > 0) {
         const lines = allTranscripts.map((t) => {
           const ts = formatTime(t.audio_start_time, t.timestamp);
-          const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ' **Others:**' : '';
+          const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ` **${(t as { speaker_name?: string | null }).speaker_name || 'Others'}:**` : '';
           return `- \`${ts}\`${spk} ${t.text.trim()}`;
         });
         parts.push(`## Transcript\n\n${lines.join('\n')}`);
@@ -328,7 +328,7 @@ export function useCopyOperations({
 
       const transcriptLines = allTranscripts.map((t) => {
         const ts = formatTime(t.audio_start_time, t.timestamp);
-        const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ' **Others:**' : '';
+        const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ` **${(t as { speaker_name?: string | null }).speaker_name || 'Others'}:**` : '';
         return `- \`${ts}\`${spk} ${t.text.trim()}`;
       });
 

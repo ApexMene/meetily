@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader, Segmented, headerButton } from '@/components/shared/PageShell';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { invoke } from '@tauri-apps/api/core';
@@ -170,52 +171,43 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
         initial={{ opacity: 0.99, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="mx-auto max-w-[1160px] px-8 py-7 space-y-6"
+        className="mx-auto w-full max-w-[1160px] px-4 sm:px-6 lg:px-8 py-6 space-y-6"
       >
-        {/* Page title row */}
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h1 className="text-[22px] font-medium tracking-[-0.02em] text-foreground">
-              Overview
-            </h1>
-            <p className="text-[13px] text-muted-foreground mt-0.5 font-mono tabular-nums">
-              {todayLabel}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openCommandPalette()}
-              className="h-8 px-2.5 inline-flex items-center gap-2 rounded-md text-xs text-muted-foreground bg-card border border-border hover:text-foreground hover:bg-raised active:scale-[0.98] transition-[background-color,color,transform] duration-150"
-              title="Open command palette (Ctrl+K)"
-            >
-              <Search className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span className="hidden sm:inline">Search</span>
-              <kbd className="px-1 py-0.5 text-[10px] font-mono bg-raised border border-border rounded text-muted-foreground">
-                Ctrl K
-              </kbd>
-            </button>
-            {betaFeatures.importAndRetranscribe && (
+        <PageHeader
+          title="Overview"
+          subtitle={todayLabel}
+          actions={
+            <>
               <button
                 type="button"
-                onClick={() => openImportDialog()}
-                className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-foreground/85 bg-card border border-border hover:bg-raised active:scale-[0.98] transition-[background-color,transform] duration-150"
+                onClick={() => openCommandPalette()}
+                className={headerButton + ' text-muted-foreground'}
+                title="Open command palette (Ctrl+K)"
               >
-                <Upload className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
-                <span>Import audio</span>
+                <Search className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span className="hidden sm:inline">Search</span>
+                <kbd className="px-1 py-0.5 text-[10px] font-mono bg-raised border border-border rounded text-muted-foreground">
+                  Ctrl K
+                </kbd>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onStartRecording}
-              disabled={isStarting || isDisabled}
-              className="group h-8 px-3.5 inline-flex items-center gap-2 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:!bg-rec hover:!text-white active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
-            >
-              <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-white shrink-0 transition-colors duration-150" aria-hidden="true" />
-              <span>{isStarting ? 'Starting…' : 'Record now'}</span>
-            </button>
-          </div>
-        </div>
+              {betaFeatures.importAndRetranscribe && (
+                <button type="button" onClick={() => openImportDialog()} className={headerButton}>
+                  <Upload className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+                  <span>Import audio</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onStartRecording}
+                disabled={isStarting || isDisabled}
+                className="group h-8 px-3 inline-flex items-center gap-2 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:!bg-rec hover:!text-rec-foreground active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150"
+              >
+                <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-rec-foreground shrink-0 transition-colors duration-150" aria-hidden="true" />
+                <span>{isStarting ? 'Starting…' : 'Record now'}</span>
+              </button>
+            </>
+          }
+        />
 
         {/* Metric strip: 3 clean Linear stat cells + 14-day activity cadence */}
         <div className="grid grid-cols-1 md:grid-cols-4 rounded-lg border border-border bg-card divide-y md:divide-y-0 md:divide-x divide-border">
@@ -240,15 +232,15 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
             <div className="mt-1.5 text-[28px] leading-none font-medium tracking-[-0.02em] font-mono tabular-nums text-foreground">
               {stats.total}
             </div>
-            <div className="mt-2 text-[11px] text-muted-foreground font-mono tabular-nums">
-              {stats.lastRecorded ? `Last ${formatShortDate(stats.lastRecorded)}` : 'No recordings yet'}
+            <div className="mt-2 text-[11px] text-muted-foreground">
+              {stats.lastRecorded ? `Latest on ${formatShortDate(stats.lastRecorded)}` : 'No recordings yet'}
             </div>
           </div>
 
           <div className="px-5 py-4 flex flex-col justify-between transition-colors hover:bg-raised/30">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>14-day cadence</span>
-              <span className="font-mono text-[10px] tabular-nums">Today</span>
+              <span className="text-[11px]">Today</span>
             </div>
             <div className="mt-3 h-10 flex items-end gap-1">
               {stats.days.map((day) => {
@@ -280,38 +272,24 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
         <AskMeetingsCard />
 
         {/* Asymmetric Linear workspace: Recent meetings (List | Calendar) + Capture desk */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
           {/* Left: Recent meetings list or Notion-style Week/Month Calendar */}
-          <div className={`${viewMode === 'calendar' ? 'lg:col-span-3' : 'lg:col-span-2'} rounded-lg border border-border bg-card overflow-hidden`}>
+          <div className="min-w-0 rounded-lg border border-border bg-card overflow-hidden">
             <div className="flex items-center justify-between gap-3 px-4 h-10 border-b border-border">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xs font-medium text-foreground">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-xs font-medium text-foreground truncate">
                   {viewMode === 'calendar' ? 'Meetings calendar' : 'Recent meetings'}
                 </span>
                 <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
                   {viewMode === 'calendar' ? meetings.length : `${recentMeetings.length} of ${meetings.length}`}
                 </span>
               </div>
-              <div className="inline-flex items-center p-0.5 rounded-md bg-background border border-border">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  className={`h-6 px-2 rounded text-[11px] font-medium transition-colors ${
-                    viewMode === 'list' ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  List
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('calendar')}
-                  className={`h-6 px-2 rounded text-[11px] font-medium transition-colors ${
-                    viewMode === 'calendar' ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Calendar
-                </button>
-              </div>
+              <Segmented
+                size="sm"
+                value={viewMode}
+                onChange={setViewMode}
+                options={[{ value: 'list', label: 'List' }, { value: 'calendar', label: 'Calendar' }]}
+              />
             </div>
 
             {viewMode === 'calendar' ? (
@@ -373,7 +351,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                 >
                   <RefreshCw className={`w-3 h-3 ${refreshingDevices ? 'animate-spin' : ''}`} strokeWidth={1.5} />
                 </button>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   Ready
                 </span>
@@ -385,9 +363,9 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                 type="button"
                 onClick={onStartRecording}
                 disabled={isStarting || isDisabled}
-                className="group w-full h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg text-[13.5px] font-medium bg-primary text-primary-foreground hover:!bg-rec hover:!text-white active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                className="group w-full h-9 px-4 inline-flex items-center justify-center gap-2 rounded-md text-[13px] font-medium bg-primary text-primary-foreground hover:!bg-rec hover:!text-rec-foreground active:scale-[0.98] disabled:opacity-50 transition-[background-color,color,transform] duration-150"
               >
-                <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-white shrink-0 transition-colors duration-150" aria-hidden="true" />
+                <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-rec-foreground shrink-0 transition-colors duration-150" aria-hidden="true" />
                 <span>{isStarting ? 'Starting recording…' : 'Record now'}</span>
               </button>
 
@@ -402,7 +380,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                     id="capture-mic-select"
                     value={encodeDeviceOption(selectedDevices?.micDevice ?? null)}
                     onChange={(e) => void updateDevice('mic', e.target.value)}
-                    className="max-w-[190px] bg-transparent hover:bg-raised/70 focus:bg-raised text-right text-xs font-mono text-foreground rounded px-1.5 py-1 border border-transparent hover:border-border focus:border-border focus:outline-none truncate cursor-pointer transition-colors"
+                    className="min-w-0 flex-1 max-w-[200px] bg-transparent hover:bg-raised/70 focus:bg-raised text-right text-xs text-foreground rounded-md px-1.5 py-1 border border-transparent hover:border-border focus:border-border focus:outline-none truncate cursor-pointer transition-colors"
                   >
                     <option value={encodeDeviceOption(null)} className="bg-card text-foreground">
                       System default
@@ -425,7 +403,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                     id="capture-sys-select"
                     value={encodeDeviceOption(selectedDevices?.systemDevice ?? null)}
                     onChange={(e) => void updateDevice('system', e.target.value)}
-                    className="max-w-[190px] bg-transparent hover:bg-raised/70 focus:bg-raised text-right text-xs font-mono text-foreground rounded px-1.5 py-1 border border-transparent hover:border-border focus:border-border focus:outline-none truncate cursor-pointer transition-colors"
+                    className="min-w-0 flex-1 max-w-[200px] bg-transparent hover:bg-raised/70 focus:bg-raised text-right text-xs text-foreground rounded-md px-1.5 py-1 border border-transparent hover:border-border focus:border-border focus:outline-none truncate cursor-pointer transition-colors"
                   >
                     <option value={encodeDeviceOption(null)} className="bg-card text-foreground">
                       System default
@@ -442,7 +420,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                 <button
                   type="button"
                   onClick={() => router.push('/settings')}
-                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left group hover:bg-raised/40 -mx-1 px-1 rounded transition-colors"
+                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left group transition-colors"
                   title="Change transcription model in Settings"
                 >
                   <span className="inline-flex items-center gap-2 text-xs text-muted-foreground shrink-0">
@@ -450,7 +428,7 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
                     Model
                   </span>
                   <span className="inline-flex items-center gap-1 min-w-0">
-                    <span className="text-xs text-foreground truncate font-mono">
+                    <span className="text-xs text-foreground truncate group-hover:underline underline-offset-2">
                       {transcriptModelConfig?.model || transcriptModelConfig?.provider || 'Local'}
                     </span>
                     <ChevronRight className="w-3 h-3 text-muted-foreground opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[opacity,transform] shrink-0" strokeWidth={1.5} />

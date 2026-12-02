@@ -66,7 +66,15 @@ const Sidebar: React.FC = () => {
   } = useSidebar();
 
   // Get recording state from RecordingStateContext (single source of truth)
-  const { isRecording } = useRecordingState();
+  const { isRecording, isPaused, activeDuration } = useRecordingState();
+
+  const formattedLiveTimer = (() => {
+    if (activeDuration == null || activeDuration < 0) return '';
+    const total = Math.floor(activeDuration);
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  })();
   const { openImportDialog } = useImportDialog();
   const { betaFeatures } = useConfig();
   const { theme, toggleTheme } = useTheme();
@@ -469,23 +477,34 @@ const Sidebar: React.FC = () => {
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  onClick={handleRecordingToggle}
-                  disabled={isRecording}
+                  onClick={() => {
+                    if (isRecording) {
+                      router.push('/');
+                    } else {
+                      handleRecordingToggle();
+                    }
+                  }}
                   className={`w-8 h-8 flex items-center justify-center rounded-md active:scale-[0.96] transition-[background-color,color,transform] duration-150 ${
                     isRecording
-                      ? 'bg-rec/15 text-rec border border-rec/25 cursor-not-allowed'
+                      ? 'bg-rec/15 text-rec border border-rec/25 hover:bg-rec/25 cursor-pointer'
                       : 'bg-primary text-primary-foreground hover:bg-rec hover:text-rec-foreground'
                   }`}
                 >
                   {isRecording ? (
-                    <Square className="w-3.5 h-3.5 fill-current" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-rec" />
                   ) : (
                     <Mic className="w-4 h-4" strokeWidth={1.5} />
                   )}
                 </button>
               </TooltipTrigger>
               <TooltipContent side="right">
-                <p>{isRecording ? 'Recording live' : 'New recording'}</p>
+                <p>
+                  {isRecording
+                    ? pathname !== '/'
+                      ? `Return to live transcript${formattedLiveTimer ? ` (${formattedLiveTimer})` : ''}`
+                      : `Recording live${formattedLiveTimer ? ` (${formattedLiveTimer})` : ''}`
+                    : 'New recording'}
+                </p>
               </TooltipContent>
             </Tooltip>
 
@@ -760,22 +779,32 @@ const Sidebar: React.FC = () => {
         {!isCollapsed && (
           <div className="flex-shrink-0 px-3 pb-2 space-y-2">
             <button
-              onClick={handleRecordingToggle}
-              disabled={isRecording}
+              onClick={() => {
+                if (isRecording) {
+                  router.push('/');
+                } else {
+                  handleRecordingToggle();
+                }
+              }}
               className={`group w-full h-9 flex items-center justify-center gap-2 px-3 text-[13.5px] font-medium rounded-lg active:scale-[0.98] transition-[background-color,color,transform] duration-150 ${
                 isRecording
-                  ? 'bg-rec/15 text-rec cursor-not-allowed border border-rec/25'
+                  ? 'bg-rec/15 text-rec hover:bg-rec/25 border border-rec/25 cursor-pointer'
                   : 'bg-primary text-primary-foreground hover:bg-rec hover:text-rec-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
               }`}
             >
               {isRecording ? (
                 <>
-                  <span className="w-2 h-2 rounded-full bg-rec" />
-                  <span>Recording live</span>
+                  <span className={`w-2 h-2 rounded-full bg-rec ${!isPaused ? 'animate-pulse' : ''}`} />
+                  <span>{pathname !== '/' ? 'Return to live' : isPaused ? 'Recording paused' : 'Recording live'}</span>
+                  {formattedLiveTimer && (
+                    <span className="ml-auto text-[11.5px] font-mono tabular-nums opacity-90">
+                      {formattedLiveTimer}
+                    </span>
+                  )}
                 </>
               ) : (
                 <>
-                  <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-white transition-colors duration-150" />
+                  <span className="w-2 h-2 rounded-full bg-rec group-hover:bg-rec-foreground transition-colors duration-150" />
                   <span>New recording</span>
                 </>
               )}

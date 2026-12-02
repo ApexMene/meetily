@@ -179,6 +179,10 @@ pub async fn tag_meeting(pool: &sqlx::SqlitePool, meeting_id: &str, folder: &Pat
 pub const TAGS_HELP: &str = "[mic] = captured by the microphone (the user, or people in the same room); \
 [system] = computer audio (remote participants). Tags are automatic hints: they can be wrong when people talk over each other.";
 
+/// Fork: marks the user adds by hand during or after the meeting; they are part of the text.
+pub const MARKS_HELP: &str = "[IMPORTANT] = the user marked this line as important, [IMPORTANT: words] = only those words, \
+[BOOKMARK] = the user marked this moment. Give marked points priority.";
+
 fn rms(samples: &[f32]) -> f32 {
     if samples.is_empty() {
         return 0.0;

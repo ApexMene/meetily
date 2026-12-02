@@ -210,7 +210,7 @@ export function RecordingSettings({ onSave }: RecordingSettingsProps) {
             <button
               type="button"
               onClick={handleOpenFolder}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md border border-border bg-background text-foreground/85 hover:bg-raised hover:text-foreground active:scale-[0.98] transition-all shrink-0"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md border border-border bg-background text-foreground/85 hover:bg-raised hover:text-foreground active:scale-[0.98] transition-[color,background-color,border-color,opacity,transform] shrink-0"
             >
               <FolderOpen className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
               Open folder

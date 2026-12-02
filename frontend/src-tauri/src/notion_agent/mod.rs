@@ -412,7 +412,7 @@ async fn load_meeting(pool: &sqlx::SqlitePool, meeting_id: &str, test_mode: bool
         "test_mode": test_mode,
     });
     if !runs.is_empty() {
-        meta["speaker_tags"] = format!("{} {}", crate::speakers::TAGS_HELP, crate::voiceprint::NAMES_HELP).into();
+        meta["speaker_tags"] = format!("{} {} {}", crate::speakers::TAGS_HELP, crate::voiceprint::NAMES_HELP, crate::speakers::MARKS_HELP).into();
     }
     Ok(MeetingInput { meta, transcript, saved, seconds })
 }

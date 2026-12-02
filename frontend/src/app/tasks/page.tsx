@@ -1,5 +1,6 @@
 'use client';
 
+import { PageContainer, PageHeader, Segmented, headerButton, headerIconButton } from '@/components/shared/PageShell';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -224,63 +225,42 @@ export default function TasksPage() {
       initial={{ opacity: 0.98, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className="h-screen overflow-y-auto custom-scrollbar bg-background text-foreground"
+      className="h-full overflow-y-auto custom-scrollbar bg-background text-foreground"
     >
-      <div className="mx-auto max-w-[960px] px-8 py-8 space-y-6">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-[22px] font-medium tracking-[-0.02em] text-foreground">
-                Action Items
-              </h1>
-              <span className="font-mono text-xs tabular-nums px-2 py-0.5 rounded-md bg-card border border-border text-muted-foreground">
-                {openCount} open
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Tasks extracted across your meeting summaries, ready for Notion or Obsidian Tasks.
-            </p>
-          </div>
+      <PageContainer className="space-y-6">
+        <PageHeader
+          title="Action items"
+          meta={`${openCount} open`}
+          subtitle="Tasks from your meeting summaries, ready for Notion or Obsidian"
+          actions={
+            <>
+              <button type="button" onClick={handleExportObsidianTasks} className={headerButton}>
+                <BookOpen className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+                <span>Export to Obsidian</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void fetchItems()}
+                disabled={loading}
+                className={headerIconButton}
+                title="Refresh action items"
+                aria-label="Refresh action items"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+              </button>
+            </>
+          }
+        />
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportObsidianTasks}
-              className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-border bg-card text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised active:scale-[0.98] transition-all"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
-              <span>Export Obsidian</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void fetchItems()}
-              disabled={loading}
-              className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-raised active:scale-[0.98] transition-all"
-              title="Refresh action items"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
-            </button>
-          </div>
-        </div>
-
-        {/* Filter bar */}
-        <div className="inline-flex items-center p-0.5 rounded-lg bg-card border border-border">
-          {(['open', 'completed', 'all'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setFilter(tab)}
-              className={`h-7 px-3 rounded-md text-xs font-medium capitalize transition-colors ${
-                filter === tab
-                  ? 'bg-raised text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'open', label: 'Open' },
+            { value: 'completed', label: 'Completed' },
+            { value: 'all', label: 'All' },
+          ]}
+        />
 
         {/* Grouped Task Lists */}
         {loading ? (
@@ -384,7 +364,7 @@ export default function TasksPage() {
                             {task.text}
                           </span>
                           {task.owner && (
-                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-background border border-border text-muted-foreground shrink-0">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-raised text-muted-foreground shrink-0">
                               {task.owner}
                             </span>
                           )}
@@ -397,7 +377,7 @@ export default function TasksPage() {
             })}
           </div>
         )}
-      </div>
+      </PageContainer>
     </motion.div>
   );
 }

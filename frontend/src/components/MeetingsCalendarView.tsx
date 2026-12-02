@@ -197,7 +197,7 @@ export function MeetingsCalendarView({
                       type="button"
                       onClick={() => onSelectMeeting(m)}
                       title={m.title}
-                      className="w-full text-left px-1.5 py-1.5 rounded-md bg-background border border-border hover:bg-raised hover:border-foreground/20 active:scale-[0.98] transition-all"
+                      className="w-full text-left px-1.5 py-1.5 rounded-md bg-background border border-border hover:bg-raised hover:border-foreground/20 active:scale-[0.98] transition-[color,background-color,border-color,opacity,transform]"
                     >
                       <div className="font-mono text-[9.5px] tabular-nums text-muted-foreground">
                         {formatTimeShort(m.created_at)}

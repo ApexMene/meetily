@@ -34,12 +34,12 @@ export function ContinueButton({ meetingId, meetingTitle }: ContinueButtonProps)
   return (
     <button
       type="button"
-      className="group inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-card text-xs font-medium text-foreground hover:!bg-rec hover:!text-white hover:!border-rec active:scale-[0.98] disabled:opacity-50 transition-all"
+      className="group inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-card text-xs font-medium text-foreground hover:!bg-rec hover:!text-white hover:!border-rec active:scale-[0.98] disabled:opacity-50 transition-[color,background-color,border-color,opacity,transform]"
       disabled={starting}
       onClick={handleContinue}
       title="Start recording again and append new transcript and audio to this meeting"
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-rec group-hover:bg-white shrink-0 transition-colors" aria-hidden="true" />
+      <span className="w-1.5 h-1.5 rounded-full bg-rec group-hover:bg-rec-foreground shrink-0 transition-colors" aria-hidden="true" />
       <span>{starting ? 'Starting…' : 'Continue recording'}</span>
     </button>
   );

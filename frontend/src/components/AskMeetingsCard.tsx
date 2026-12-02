@@ -82,7 +82,7 @@ export function AskMeetingsCard() {
         <button
           type="submit"
           disabled={loading || !question.trim()}
-          className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-border bg-background text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised disabled:opacity-40 active:scale-[0.98] transition-all shrink-0"
+          className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-border bg-background text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised disabled:opacity-40 active:scale-[0.98] transition-[color,background-color,border-color,opacity,transform] shrink-0"
         >
           {loading ? (
             <>
@@ -125,7 +125,7 @@ export function AskMeetingsCard() {
                     type="button"
                     onClick={() => openCitation(c)}
                     title={c.snippet}
-                    className="group inline-flex items-center gap-1.5 max-w-[280px] h-7 px-2.5 rounded-md border border-border bg-card hover:bg-raised text-xs text-foreground/85 hover:text-foreground active:scale-[0.98] transition-all"
+                    className="group inline-flex items-center gap-1.5 max-w-[280px] h-7 px-2.5 rounded-md border border-border bg-card hover:bg-raised text-xs text-foreground/85 hover:text-foreground active:scale-[0.98] transition-[color,background-color,border-color,opacity,transform]"
                   >
                     <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground shrink-0">
                       [{c.timestamp_label}]

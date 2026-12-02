@@ -12,8 +12,8 @@ export function StatusIndicator({ status, size = 'md' }: StatusIndicatorProps) {
   const statusColors = {
     idle: 'bg-neutral-300',
     checking: 'bg-yellow-400 animate-pulse',
-    success: 'bg-green-500',
-    error: 'bg-red-500',
+    success: 'bg-emerald-500',
+    error: 'bg-destructive',
   };
 
   return <span className={cn('rounded-full inline-block', sizeClasses[size], statusColors[status])} />;

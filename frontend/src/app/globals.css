@@ -259,3 +259,79 @@
   .dark .border-yellow-100,
   .dark .border-red-300 { border-color: hsl(var(--border)) !important; }
 }
+
+/* Live status text: a soft neutral sheen sweeps across the word, like an assistant that is thinking.
+   Same hue (foreground over muted), no color, no glow. Respects reduced motion. */
+.text-sheen {
+  background-image: linear-gradient(
+    90deg,
+    hsl(var(--muted-foreground)) 0%,
+    hsl(var(--muted-foreground)) 35%,
+    hsl(var(--foreground)) 50%,
+    hsl(var(--muted-foreground)) 65%,
+    hsl(var(--muted-foreground)) 100%
+  );
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: text-sheen 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes text-sheen {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .text-sheen { animation: none; color: hsl(var(--muted-foreground)); background-image: none; }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Fork: BlockNote's shadcn theme redefines --background, --foreground… inside .bn-shadcn with its
+   own slate palette (white editor in Dark). Pass the app tokens through under other names, then map
+   them back, so the editor uses the app colors in both themes. */
+:root, .dark {
+  --app-background: var(--background);
+  --app-foreground: var(--foreground);
+  --app-card: var(--card);
+  --app-card-foreground: var(--card-foreground);
+  --app-popover: var(--popover);
+  --app-popover-foreground: var(--popover-foreground);
+  --app-primary: var(--primary);
+  --app-primary-foreground: var(--primary-foreground);
+  --app-secondary: var(--secondary);
+  --app-secondary-foreground: var(--secondary-foreground);
+  --app-muted: var(--muted);
+  --app-muted-foreground: var(--muted-foreground);
+  --app-accent: var(--accent);
+  --app-accent-foreground: var(--accent-foreground);
+  --app-border: var(--border);
+  --app-input: var(--input);
+  --app-ring: var(--ring);
+}
+.bn-shadcn.bn-shadcn.bn-shadcn {
+  --background: var(--app-background);
+  --foreground: var(--app-foreground);
+  --card: var(--app-card);
+  --card-foreground: var(--app-card-foreground);
+  --popover: var(--app-popover);
+  --popover-foreground: var(--app-popover-foreground);
+  --primary: var(--app-primary);
+  --primary-foreground: var(--app-primary-foreground);
+  --secondary: var(--app-secondary);
+  --secondary-foreground: var(--app-secondary-foreground);
+  --muted: var(--app-muted);
+  --muted-foreground: var(--app-muted-foreground);
+  --accent: var(--app-accent);
+  --accent-foreground: var(--app-accent-foreground);
+  --border: var(--app-border);
+  --input: var(--app-input);
+  --ring: var(--app-ring);
+}
+.bn-shadcn .bn-editor { background-color: transparent; }
+/* Fork: summary headings on the app type scale (BlockNote default h1 is 3em, bold). */
+.bn-editor [data-content-type=heading] { --level: 1.5em; }
+.bn-editor [data-content-type=heading][data-level="2"] { --level: 1.2em; }
+.bn-editor [data-content-type=heading][data-level="3"] { --level: 1.05em; }
+.bn-editor [data-content-type=heading] .bn-inline-content { font-weight: 600; letter-spacing: -0.01em; }

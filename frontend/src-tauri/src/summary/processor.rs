@@ -241,6 +241,7 @@ fn build_final_report_system_prompt(
 6. Output **only** the completed Markdown report.
 7. Do not include reasoning, thinking, self-correction, decision strategy, or any meta-commentary sections — output only the completed Markdown report.
 8. If unsure about something, omit it.
+9. Lines marked `[IMPORTANT]`, phrases marked `[IMPORTANT: ...]` and `[BOOKMARK]` moments were flagged by the user: always cover them in the report, and do not copy the marks themselves.
 
 **SECTION-SPECIFIC INSTRUCTIONS:**
 {section_instructions}

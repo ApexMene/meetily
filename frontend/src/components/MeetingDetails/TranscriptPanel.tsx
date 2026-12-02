@@ -8,7 +8,6 @@ import { Pause, Play, Search, X } from 'lucide-react';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { readDir } from '@tauri-apps/plugin-fs';
 import { TrimSegments } from '@/components/MeetingEdit/TrimSegments'; // Fork: remove parts of a meeting
-import { ContinueButton } from '@/components/MeetingEdit/ContinueButton'; // Fork: continue recording a meeting
 
 const AUDIO_EXTENSIONS = ['.mp4', '.m4a', '.wav', '.mp3', '.ogg', '.webm'];
 const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
@@ -78,6 +77,7 @@ export function TranscriptPanel({
       text: t.text,
       confidence: t.confidence,
       speaker: t.speaker,
+      speakerName: t.speaker_name,
     }));
   }, [transcripts, usePagination, segments]);
 
@@ -182,8 +182,7 @@ export function TranscriptPanel({
 
         {/* Fork: continue recording or remove parts of a meeting */}
         {!isRecording && meetingId && !trimming && (
-          <div className="flex items-center justify-between gap-3 pt-0.5">
-            <ContinueButton meetingId={meetingId} meetingTitle={meetingTitle} />
+          <div className="flex items-center justify-end gap-3 pt-0.5">
             {convertedSegments.length > 0 && (
               <button
                 type="button"
@@ -253,7 +252,7 @@ export function TranscriptPanel({
             <button
               type="button"
               onClick={handleTogglePlay}
-              className="w-5 h-5 rounded flex items-center justify-center text-foreground hover:bg-raised active:scale-95 transition-all shrink-0"
+              className="w-5 h-5 rounded flex items-center justify-center text-foreground hover:bg-raised active:scale-95 transition-[color,background-color,border-color,opacity,transform] shrink-0"
               title={isPlaying ? 'Pause audio' : 'Play audio'}
             >
               {isPlaying ? (

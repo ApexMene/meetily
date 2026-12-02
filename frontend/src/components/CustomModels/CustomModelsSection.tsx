@@ -63,7 +63,7 @@ export function CustomModelsSection({ engine, selectedModel, defaultModelId, onS
   return (
     <div className="space-y-3 pt-2">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-gray-700">Custom models</h4>
+        <h4 className="text-sm font-semibold text-foreground/80">Custom models</h4>
         <div className="flex gap-2">
           {models.length > 0 && (
             <Button variant="ghost" size="sm" onClick={() => CustomModelsAPI.openFolder().catch(() => {})}>
@@ -77,7 +77,7 @@ export function CustomModelsSection({ engine, selectedModel, defaultModelId, onS
       </div>
 
       {models.length === 0 && (
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-muted-foreground">
           Add a model from Hugging Face or from local files (e.g. a fine-tuned{' '}
           {engine === 'parakeet'
             ? 'Parakeet ONNX export'
@@ -97,25 +97,25 @@ export function CustomModelsSection({ engine, selectedModel, defaultModelId, onS
             onClick={() => usable && !isSelected && onSelect(model.id)}
             className={`rounded-lg border-2 p-4 transition-all ${
               isSelected && usable
-                ? 'border-blue-500 bg-blue-50'
+                ? 'border-foreground/40 bg-raised'
                 : usable
-                  ? 'border-gray-200 bg-white hover:border-gray-300 cursor-pointer'
-                  : 'border-red-200 bg-red-50'
+                  ? 'border-border bg-card hover:border-border cursor-pointer'
+                  : 'border-destructive/30 bg-destructive/10'
             }`}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-xl">🧩</span>
-                  <h3 className="font-semibold text-gray-900 break-all">{model.displayName}</h3>
+                  <h3 className="font-semibold text-foreground break-all">{model.displayName}</h3>
                   {isSelected && usable && (
-                    <span className="bg-blue-600 text-white px-2 py-0.5 rounded-full text-xs font-medium">✓</span>
+                    <span className="bg-primary text-primary-foreground px-2 py-0.5 rounded-full text-xs font-medium">✓</span>
                   )}
-                  <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-foreground">
                     Custom
                   </span>
                 </div>
-                <p className="text-xs text-gray-600 ml-8 break-all">
+                <p className="text-xs text-muted-foreground ml-8 break-all">
                   {model.origin}
                   {model.hfSubdir ? ` · ${model.hfSubdir}` : ''}
                   {model.quantization ? ` · ${model.quantization}` : ''} · {formatBytes(model.sizeBytes)}
@@ -123,7 +123,7 @@ export function CustomModelsSection({ engine, selectedModel, defaultModelId, onS
                   {model.summary ? ` · ${model.summary.architecture} · ${model.summary.contextSize} ctx` : ''}
                 </p>
                 {model.problem && (
-                  <p className="text-xs text-red-700 ml-8 mt-1">
+                  <p className="text-xs text-destructive ml-8 mt-1">
                     Files changed or missing ({model.problem}). Remove and add the model again.
                   </p>
                 )}
@@ -131,7 +131,7 @@ export function CustomModelsSection({ engine, selectedModel, defaultModelId, onS
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-gray-500 hover:text-red-600"
+                className="text-muted-foreground hover:text-destructive"
                 disabled={removing === model.id}
                 onClick={event => {
                   event.stopPropagation();

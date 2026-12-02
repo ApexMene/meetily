@@ -184,7 +184,7 @@ function StatusLine({ check }: { check: Check }) {
       );
     case 'failed':
       return (
-        <p className="flex items-start gap-2 text-sm text-red-600">
+        <p className="flex items-start gap-2 text-sm text-destructive">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0" /> {check.message}
         </p>
       );
@@ -192,11 +192,11 @@ function StatusLine({ check }: { check: Check }) {
       const { status } = check;
       const where = `${status.version} in ${placeOf(status)}`;
       return status.loggedIn ? (
-        <p className="flex items-start gap-2 text-sm text-green-700">
+        <p className="flex items-start gap-2 text-sm text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> Ready · Claude Code {where}
         </p>
       ) : (
-        <p className="flex items-start gap-2 text-sm text-amber-700">
+        <p className="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-400">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             Claude Code {where} is not logged in. Open a terminal in {placeOf(status)}, run <code>claude</code> and use{' '}

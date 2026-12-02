@@ -223,10 +223,10 @@ export default function PageContent({
       initial={{ opacity: 0.98, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className="flex flex-col h-screen min-w-0 bg-background text-foreground"
+      className="flex flex-col h-full min-w-0 bg-background text-foreground"
     >
       {/* Unified Linear top breadcrumb bar */}
-      <div className="h-11 px-4 border-b border-border bg-card/60 flex items-center justify-between gap-4 shrink-0">
+      <div className="min-h-11 py-1.5 px-3 sm:px-4 border-b border-border bg-card/60 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0 text-xs">
           <button
             type="button"
@@ -260,7 +260,7 @@ export default function PageContent({
               type="button"
               onClick={startEditingTitle}
               title="Click to rename meeting"
-              className="group/title inline-flex items-center gap-1.5 min-w-0 max-w-[380px] px-1.5 py-0.5 -mx-1 rounded-md hover:bg-raised transition-colors text-left"
+              className="group/title inline-flex items-center gap-1.5 min-w-0 max-w-[min(380px,40vw)] px-1.5 py-0.5 -mx-1 rounded-md hover:bg-raised transition-colors text-left"
             >
               <span className="text-[13px] font-medium text-foreground truncate">
                 {meetingData.meetingTitle || meeting.title}
@@ -283,7 +283,7 @@ export default function PageContent({
             type="button"
             onClick={copyOperations.handleExportObsidian}
             title="Save note with YAML frontmatter directly into your Obsidian vault"
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised active:scale-[0.98] transition-all"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised active:scale-[0.98] transition-[color,background-color,border-color,opacity,transform]"
           >
             <BookOpen className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
             <span className="hidden md:inline">Obsidian</span>
@@ -292,7 +292,7 @@ export default function PageContent({
             type="button"
             onClick={copyOperations.handleExportMarkdown}
             title="Export summary & transcript as Markdown (.md)"
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised active:scale-[0.98] transition-all"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-background text-xs font-medium text-foreground/85 hover:text-foreground hover:bg-raised active:scale-[0.98] transition-[color,background-color,border-color,opacity,transform]"
           >
             <Download className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
             <span className="hidden sm:inline">Export .md</span>

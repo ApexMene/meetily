@@ -283,7 +283,7 @@ export function useSummaryGeneration({
         };
         const lines = (transcripts || []).map((t) => {
           const ts = formatTime(t.audio_start_time, t.timestamp);
-          const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ' **Others:**' : '';
+          const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ` **${(t as { speaker_name?: string | null }).speaker_name || 'Others'}:**` : '';
           return `- \`${ts}\`${spk} ${t.text.trim()}`;
         });
         void exportNoteToObsidianVault(vaultPath, {

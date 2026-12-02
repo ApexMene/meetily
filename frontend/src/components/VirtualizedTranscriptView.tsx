@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useReducer, startTransition, useEffect, useState, memo } from "react";
+import { createPortal } from "react-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useAutoScroll } from "@/hooks/useAutoScroll";
 import { useTranscriptStreaming } from "@/hooks/useTranscriptStreaming";
@@ -8,7 +9,8 @@ import { ConfidenceIndicator } from "./ConfidenceIndicator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { RecordingStatusBar } from "./RecordingStatusBar";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Copy, Star, StarOff } from "lucide-react";
+import { hasImportant, splitForDisplay } from "@/lib/transcriptTags";
 import { TranscriptSegmentData } from "@/types";
 
 export interface VirtualizedTranscriptViewProps {
@@ -40,6 +42,8 @@ export interface VirtualizedTranscriptViewProps {
     searchQuery?: string;
     // Optional click-to-seek audio playback on segment timestamps
     onTimestampClick?: (seconds: number) => void;
+    /** Fork: right-click "Tag as important"; `phrase` is the selected text, if any. */
+    onToggleImportant?: (id: string, phrase?: string) => void;
 }
 
 // Threshold for enabling virtualization (below this, use simple rendering)
@@ -67,6 +71,62 @@ function cleanStopWords(text: string): string {
     });
 
     return cleanedText.replace(/\s+/g, ' ').trim();
+}
+
+function renderTaggedText(text: string, query?: string) {
+    const { parts } = splitForDisplay(text);
+    return parts.map((part, i) =>
+        part.important ? (
+            <mark key={i} className="bg-rec/15 text-foreground rounded-sm px-0.5 decoration-rec/60 underline underline-offset-4 decoration-1">
+                {renderHighlightedText(part.text, query)}
+            </mark>
+        ) : (
+            <span key={i}>{renderHighlightedText(part.text, query)}</span>
+        )
+    );
+}
+
+/** Small right-click menu, positioned at the pointer and kept inside the window. */
+function SegmentMenu({ x, y, important, hasSelection, onTag, onCopy, onClose }: {
+    x: number; y: number; important: boolean; hasSelection: boolean;
+    onTag: () => void; onCopy: () => void; onClose: () => void;
+}) {
+    useEffect(() => {
+        const close = () => onClose();
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('pointerdown', close);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        window.addEventListener('keydown', onKey);
+        return () => {
+            window.removeEventListener('pointerdown', close);
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [onClose]);
+    const W = 208, H = 76;
+    const left = Math.min(x, window.innerWidth - W - 8);
+    const top = Math.min(y, window.innerHeight - H - 8);
+    const item = "w-full h-8 px-2.5 flex items-center gap-2 rounded text-[13px] text-foreground hover:bg-raised transition-colors text-left";
+    return createPortal(
+        <div
+            role="menu"
+            style={{ left, top, width: W }}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="fixed z-50 p-1 rounded-lg bg-popover border border-border shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-in fade-in-0 zoom-in-95 duration-100"
+        >
+            <button type="button" role="menuitem" className={item} onClick={() => { onTag(); onClose(); }}>
+                {important
+                    ? <><StarOff className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />Remove important tag</>
+                    : <><Star className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />{hasSelection ? 'Tag selection as important' : 'Tag as important'}</>}
+            </button>
+            <button type="button" role="menuitem" className={item} onClick={() => { onCopy(); onClose(); }}>
+                <Copy className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />{hasSelection ? 'Copy selection' : 'Copy line'}
+            </button>
+        </div>,
+        document.body
+    );
 }
 
 function renderHighlightedText(text: string, query?: string) {
@@ -97,6 +157,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
     showConfidence,
     searchQuery,
     onTimestampClick,
+    onToggleImportant,
 }: {
     id: string;
     timestamp: number;
@@ -108,12 +169,25 @@ const TranscriptSegment = memo(function TranscriptSegment({
     showConfidence: boolean;
     searchQuery?: string;
     onTimestampClick?: (seconds: number) => void;
+    onToggleImportant?: (id: string, phrase?: string) => void;
 }) {
+    const [menu, setMenu] = useState<{ x: number; y: number; selection: string } | null>(null);
+    const closeMenu = useCallback(() => setMenu(null), []);
+    const important = hasImportant(text);
+    const lineImportant = splitForDisplay(text).line;
     const isBookmark = text.trim().startsWith('[BOOKMARK]');
     const rawDisplayText = isBookmark
         ? text.trim().replace(/^\[BOOKMARK\]\s*/i, '') || 'Key moment marked'
         : (cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text));
-    const content = renderHighlightedText(rawDisplayText, searchQuery);
+    const content = renderTaggedText(rawDisplayText, searchQuery);
+
+    const onContextMenu = (e: React.MouseEvent) => {
+        if (!onToggleImportant || isStreaming) return;
+        e.preventDefault();
+        const sel = window.getSelection();
+        const selection = sel && e.currentTarget.contains(sel.anchorNode) ? sel.toString().trim() : '';
+        setMenu({ x: e.clientX, y: e.clientY, selection });
+    };
 
     if (isBookmark) {
         return (
@@ -138,7 +212,24 @@ const TranscriptSegment = memo(function TranscriptSegment({
     }
 
     return (
-        <div id={`segment-${id}`} className="group py-2 px-2 -mx-2 rounded-lg hover:bg-raised/40 transition-colors">
+        <div
+            id={`segment-${id}`}
+            onContextMenu={onContextMenu}
+            className={`group py-2 px-2 -mx-2 rounded-lg transition-colors border-l-2 ${
+                lineImportant ? 'border-l-rec bg-rec/[0.04] hover:bg-rec/[0.07]' : 'border-l-transparent hover:bg-raised/40'
+            }`}
+        >
+            {menu && (
+                <SegmentMenu
+                    x={menu.x}
+                    y={menu.y}
+                    important={important && !menu.selection}
+                    hasSelection={!!menu.selection}
+                    onClose={closeMenu}
+                    onTag={() => onToggleImportant?.(id, menu.selection || undefined)}
+                    onCopy={() => void navigator.clipboard.writeText(menu.selection || rawDisplayText.replace(/\[IMPORTANT:\s*([^\]]+)\]/gi, '$1'))}
+                />
+            )}
             <div className="flex items-start gap-3">
                 <Tooltip>
                     <TooltipTrigger asChild>
@@ -178,6 +269,11 @@ const TranscriptSegment = memo(function TranscriptSegment({
                             {speaker === 'mic' ? 'You' : (speakerName || 'Others')}
                         </span>
                     )}
+                    {lineImportant && (
+                        <span className="inline-flex items-center gap-1 mr-2 text-[11px] font-medium text-rec align-middle">
+                            <Star className="w-3 h-3 fill-current" strokeWidth={1.5} />Important
+                        </span>
+                    )}
                     {isStreaming ? (
                         <div className="bg-card border border-border rounded-lg px-3 py-2">
                             <p className="text-[14.5px] text-foreground leading-[1.65]">{content}</p>
@@ -207,6 +303,7 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     onLoadMore,
     searchQuery,
     onTimestampClick,
+    onToggleImportant,
 }) => {
     // Create scroll ref first - shared between virtualizer and auto-scroll hook
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -331,7 +428,7 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                         <div className="space-y-2">
                             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-card border border-border text-xs font-mono text-foreground">
                                 <span className={`w-2 h-2 rounded-full ${isPaused ? 'bg-amber-500' : 'bg-rec'}`} />
-                                <span>{isPaused ? 'Paused' : 'Listening'}</span>
+                                <span className={isPaused ? '' : 'text-sheen'}>{isPaused ? 'Paused' : 'Listening'}</span>
                             </div>
                             <p className="text-sm text-muted-foreground">
                                 {isPaused ? 'Resume recording to continue capturing audio' : 'Speech will appear here as it is transcribed'}
@@ -395,6 +492,7 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         showConfidence={showConfidence}
                                         searchQuery={searchQuery}
                                         onTimestampClick={onTimestampClick}
+                                        onToggleImportant={onToggleImportant}
                                     />
                                 </div>
                             );
@@ -405,12 +503,12 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                     {(hasMore || isLoadingMore) && !isRecording && segments.length > 0 && (
                         <div ref={loadMoreTriggerRef} className="flex justify-center items-center py-4 mt-2">
                             {isLoadingMore ? (
-                                <div className="flex items-center gap-2 text-gray-500">
-                                    <div className="w-4 h-4 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <div className="w-4 h-4 border-2 border-border border-t-gray-600 rounded-full animate-spin" />
                                     <span className="text-sm">Loading more...</span>
                                 </div>
                             ) : hasMore && totalCount > 0 ? (
-                                <span className="text-sm text-gray-400">
+                                <span className="text-sm text-muted-foreground/70">
                                     Showing {loadedCount} of {totalCount} segments
                                 </span>
                             ) : null}
@@ -425,8 +523,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                             exit={{ opacity: 0 }}
                             className="flex items-center gap-2 mt-4 text-muted-foreground"
                         >
-                            <div className="w-2 h-2 bg-rec rounded-full" />
-                            <span className="text-xs font-mono">Listening</span>
+                            <div className="w-1.5 h-1.5 bg-rec rounded-full" />
+                            <span className="text-xs font-mono text-sheen">Listening</span>
                         </motion.div>
                     )}
                 </>
@@ -455,6 +553,7 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         showConfidence={showConfidence}
                                         searchQuery={searchQuery}
                                         onTimestampClick={onTimestampClick}
+                                        onToggleImportant={onToggleImportant}
                                     />
                                 </motion.div>
                             );
@@ -465,12 +564,12 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                     {(hasMore || isLoadingMore) && !isRecording && segments.length > 0 && (
                         <div ref={loadMoreTriggerRef} className="flex justify-center items-center py-4 mt-2">
                             {isLoadingMore ? (
-                                <div className="flex items-center gap-2 text-gray-500">
-                                    <div className="w-4 h-4 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <div className="w-4 h-4 border-2 border-border border-t-gray-600 rounded-full animate-spin" />
                                     <span className="text-sm">Loading more...</span>
                                 </div>
                             ) : hasMore && totalCount > 0 ? (
-                                <span className="text-sm text-gray-400">
+                                <span className="text-sm text-muted-foreground/70">
                                     Showing {loadedCount} of {totalCount} segments
                                 </span>
                             ) : null}
@@ -485,8 +584,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                             exit={{ opacity: 0 }}
                             className="flex items-center gap-2 mt-4 text-muted-foreground"
                         >
-                            <div className="w-2 h-2 bg-rec rounded-full" />
-                            <span className="text-xs font-mono">Listening</span>
+                            <div className="w-1.5 h-1.5 bg-rec rounded-full" />
+                            <span className="text-xs font-mono text-sheen">Listening</span>
                         </motion.div>
                     )}
                 </>

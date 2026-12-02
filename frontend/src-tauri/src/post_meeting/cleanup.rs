@@ -157,6 +157,9 @@ fn numbered(chunk: &[Segment]) -> String {
     if chunk.iter().any(|segment| segment.source.is_some()) {
         out.push_str(&format!("Speaker hints: {} Use them to tell turns apart; do not write them in your answer.\n\n", speakers::TAGS_HELP));
     }
+    if chunk.iter().any(|segment| segment.text.contains("[IMPORTANT") || segment.text.contains("[BOOKMARK]")) {
+        out.push_str(&format!("User marks: {} Keep these marks exactly where they are in your answer.\n\n", speakers::MARKS_HELP));
+    }
     out.push_str("SEGMENTS\n");
     for (n, segment) in chunk.iter().enumerate() {
         let tag = segment.source.map(|source| format!("{} ", source.tag())).unwrap_or_default();

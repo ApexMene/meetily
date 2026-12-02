@@ -190,7 +190,7 @@ export default function Home() {
   const isProcessingStop = status === RecordingStatus.PROCESSING_TRANSCRIPTS || isProcessing;
 
   return (
-    <div className="flex flex-col h-screen bg-background text-foreground">
+    <div className="flex flex-col h-full bg-background text-foreground">
       {/* All Modals supported*/}
       <SettingsModals
         modals={modals}
@@ -222,14 +222,14 @@ export default function Home() {
         {recordingState.isRecording &&
           status !== RecordingStatus.PROCESSING_TRANSCRIPTS &&
           status !== RecordingStatus.SAVING && (
-            <div className="fixed bottom-12 left-0 right-0 z-10">
+            <div className="fixed bottom-10 left-0 right-0 z-10 pointer-events-none">
               <div
-                className="flex justify-center pl-8 transition-[margin] duration-300"
+                className="flex justify-center px-4 transition-[margin] duration-300"
                 style={{
                   marginLeft: sidebarCollapsed ? '4rem' : '16rem'
                 }}
               >
-                <div className="flex justify-center">
+                <div className="flex justify-center pointer-events-auto">
                   <div className="bg-card border border-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.45)] px-3 py-2 flex items-center">
                     <RecordingControls
                       isRecording={recordingState.isRecording}

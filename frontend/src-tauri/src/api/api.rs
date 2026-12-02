@@ -142,6 +142,9 @@ pub struct MeetingTranscript {
     // Fork: "mic" (the user) or "system" (remote participants)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub speaker: Option<String>,
+    // Fork: voice recognised after the meeting ("Anna" or "Other 2"), from speaker_ids.json
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speaker_name: Option<String>,
 }
 
 /// Meeting metadata without transcripts (for pagination)
@@ -899,17 +902,33 @@ pub async fn api_get_meeting_transcripts<R: Runtime>(
                 total_count
             );
 
+            // Fork: names of the remote voices, when the optional voiceprint step ran.
+            let voices = match MeetingsRepository::get_meeting_metadata(pool, &meeting_id).await {
+                Ok(Some(meeting)) => meeting
+                    .folder_path
+                    .map(|folder| crate::voiceprint::load_ids(std::path::Path::new(&folder)))
+                    .unwrap_or_default(),
+                _ => Default::default(),
+            };
+
             // Convert Transcript to MeetingTranscript
             let meeting_transcripts = transcripts
                 .into_iter()
-                .map(|t| MeetingTranscript {
-                    id: t.id,
-                    text: t.transcript,
-                    timestamp: t.timestamp,
-                    audio_start_time: t.audio_start_time,
-                    audio_end_time: t.audio_end_time,
-                    duration: t.duration,
-                    speaker: t.speaker,
+                .map(|t| {
+                    let speaker_name = match (t.speaker.as_deref(), t.audio_start_time, t.audio_end_time) {
+                        (Some("system"), Some(start), Some(end)) => voices.who(start, end),
+                        _ => None,
+                    };
+                    MeetingTranscript {
+                        id: t.id,
+                        text: t.transcript,
+                        timestamp: t.timestamp,
+                        audio_start_time: t.audio_start_time,
+                        audio_end_time: t.audio_end_time,
+                        duration: t.duration,
+                        speaker: t.speaker,
+                        speaker_name,
+                    }
                 })
                 .collect::<Vec<_>>();
 

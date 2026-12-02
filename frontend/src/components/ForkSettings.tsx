@@ -41,7 +41,7 @@ const AUTO = '__auto__';
 const NONE = '__none__';
 const OTHER = '__other__';
 const PARAKEET = 'parakeet:';
-const CARD = 'bg-white rounded-lg border border-gray-200 p-6 shadow-sm';
+const CARD = 'bg-card rounded-lg border border-border p-6 shadow-sm';
 const CLAUDE_MODELS: [string, string][] = [
   ['haiku', 'Claude Haiku (fastest)'],
   ['sonnet', 'Claude Sonnet'],
@@ -71,10 +71,10 @@ function useSettings<T>(get: string, set: string) {
 
 function Row({ title, help, children }: { title: string; help?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-4 border-t border-gray-100 first:border-t-0 first:pt-0">
+    <div className="flex items-center justify-between gap-6 py-4 border-t border-border first:border-t-0 first:pt-0">
       <div className="flex-1 min-w-0">
-        <div className="font-medium text-gray-900">{title}</div>
-        {help && <div className="text-sm text-gray-600 mt-0.5">{help}</div>}
+        <div className="font-medium text-foreground">{title}</div>
+        {help && <div className="text-sm text-muted-foreground mt-0.5">{help}</div>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -174,7 +174,7 @@ export function MeetingAutomationSettings() {
 
   return (
     <div className={CARD + ' mt-6'}>
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Automatic Meetings</h3>
+      <h3 className="text-lg font-semibold text-foreground mb-4">Automatic Meetings</h3>
       <Row title="Record meetings automatically"
         help="Starts recording when Teams, Zoom, a browser call or another meeting app uses the microphone, and stops when it lets go. A small bar shows the timer and a stop button.">
         <Switch checked={settings.enabled} onCheckedChange={(v) => save({ enabled: v })} />
@@ -186,7 +186,7 @@ export function MeetingAutomationSettings() {
         <div className="flex items-center gap-2">
           <Input type="number" min={0} max={3650} value={days} onChange={(e) => setDays(e.target.value)} onBlur={saveDays}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="w-20 text-right" />
-          <span className="text-sm text-gray-600">days</span>
+          <span className="text-sm text-muted-foreground">days</span>
         </div>
       </Row>
       <Row title="Start with Windows" help="Starts hidden, with the icon next to the clock.">
@@ -225,10 +225,10 @@ export function GlossarySettings() {
 
   return (
     <div className={CARD + ' mt-6'}>
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Glossary</h3>
+      <h3 className="text-lg font-semibold text-foreground mb-4">Glossary</h3>
       <div className="pb-4">
-        <div className="font-medium text-gray-900">Terms to spell correctly</div>
-        <div className="text-sm text-gray-600 mt-0.5 mb-2">
+        <div className="font-medium text-foreground">Terms to spell correctly</div>
+        <div className="text-sm text-muted-foreground mt-0.5 mb-2">
           One per line: names, products, acronyms. Whisper gets them as a hint; every model gets a careful correction of near-misses.
         </div>
         <textarea
@@ -237,7 +237,7 @@ export function GlossarySettings() {
           onBlur={saveTerms}
           rows={6}
           spellCheck={false}
-          className="w-full rounded-md border border-gray-200 p-2 text-sm font-mono"
+          className="w-full rounded-md border border-border p-2 text-sm font-mono"
           placeholder={'Kubernetes\nGrafana\nVisual Studio Code'}
         />
       </div>
@@ -248,7 +248,7 @@ export function GlossarySettings() {
         <div className="flex items-center gap-2">
           <Input type="number" min={5} max={480} value={minutes} onChange={(e) => setMinutes(e.target.value)} onBlur={saveMinutes}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="w-20 text-right" />
-          <span className="text-sm text-gray-600">min</span>
+          <span className="text-sm text-muted-foreground">min</span>
         </div>
       </Row>
     </div>
@@ -278,7 +278,7 @@ export function RecordingGuardSettings() {
 
   return (
     <div className={CARD + ' mt-6'}>
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Recording guard</h3>
+      <h3 className="text-lg font-semibold text-foreground mb-4">Recording guard</h3>
       <Row title="Warn when the audio goes silent"
         help="Shows a notification if the meeting audio (Others) does not arrive while you are speaking or a meeting app is using the microphone, or if the microphone is silent while others speak. One notification per episode.">
         <Switch checked={settings.silenceAlertEnabled} onCheckedChange={(v) => save({ silenceAlertEnabled: v })} />
@@ -287,14 +287,14 @@ export function RecordingGuardSettings() {
         <div className="flex items-center gap-2">
           <Input type="number" min={10} max={3600} value={seconds} onChange={(e) => setSeconds(e.target.value)} onBlur={saveSeconds}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="w-20 text-right" />
-          <span className="text-sm text-gray-600">s</span>
+          <span className="text-sm text-muted-foreground">s</span>
         </div>
       </Row>
       <Row title="Silence level" help="Under this level a channel counts as silent (dBFS, -100 to -20). Lower is more sensitive to real silence only.">
         <div className="flex items-center gap-2">
           <Input type="number" min={-100} max={-20} value={db} onChange={(e) => setDb(e.target.value)} onBlur={saveDb}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="w-20 text-right" />
-          <span className="text-sm text-gray-600">dB</span>
+          <span className="text-sm text-muted-foreground">dB</span>
         </div>
       </Row>
     </div>
@@ -362,8 +362,8 @@ export function PostMeetingSettings() {
       </div>
 
       <div className={CARD + ' mt-6'}>
-        <h3 className="text-lg font-semibold text-gray-900 mb-1">After the Meeting</h3>
-        <p className="text-sm text-gray-600">
+        <h3 className="text-lg font-semibold text-foreground mb-1">After the Meeting</h3>
+        <p className="text-sm text-muted-foreground">
           Optional work done in the background once a meeting is saved, one meeting at a time and never while recording.
           Re-transcribing takes about 10-20 minutes per hour of meeting. The summary shown in Meetily is generated from the
           live transcript; regenerate it afterwards to use the improved text.
@@ -372,8 +372,8 @@ export function PostMeetingSettings() {
         <ol className="flex flex-wrap items-center gap-2 my-5">
           {steps.map(([text, active], i) => (
             <li key={i} className="flex items-center gap-2">
-              {i > 0 && <ArrowRight className="w-3.5 h-3.5 text-gray-400" />}
-              <span className={'text-xs px-2.5 py-1 rounded-full border ' + (active ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-gray-50 border-gray-200 text-gray-400 line-through')}>{text}</span>
+              {i > 0 && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/70" />}
+              <span className={'text-xs px-2.5 py-1 rounded-full border ' + (active ? 'bg-raised border-border text-foreground' : 'bg-raised/60 border-border text-muted-foreground/70 line-through')}>{text}</span>
             </li>
           ))}
         </ol>
@@ -407,7 +407,7 @@ export function PostMeetingSettings() {
             </Row>
             {missing.length > 0 && installed.length > 0 && !showMore && (
               <div className="flex justify-end pb-4 -mt-2">
-                <button className="text-xs text-blue-600 hover:underline" onClick={() => setShowMore(true)}>Other models…</button>
+                <button className="text-xs text-foreground hover:underline" onClick={() => setShowMore(true)}>Other models…</button>
               </div>
             )}
             {missing.length > 0 && (installed.length === 0 || showMore) && (

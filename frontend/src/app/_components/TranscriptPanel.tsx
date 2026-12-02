@@ -11,6 +11,7 @@ import { ModalType } from '@/hooks/useModalState';
 import { useIsLinux } from '@/hooks/usePlatform';
 import { useCallback, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
+import { clearImportant, hasImportant, tagImportant } from '@/lib/transcriptTags';
 
 interface TranscriptPanelProps {
   isProcessingStop: boolean;
@@ -27,7 +28,7 @@ export function TranscriptPanel({
   onStartRecording,
   isRecordingDisabled,
 }: TranscriptPanelProps) {
-  const { transcripts, transcriptContainerRef, copyTranscript, addTranscript } = useTranscripts();
+  const { transcripts, transcriptContainerRef, copyTranscript, addTranscript, updateTranscriptText } = useTranscripts();
   const { transcriptModelConfig } = useConfig();
   const { isRecording, isPaused, isStartingRecording } = useRecordingState();
   const { checkPermissions, isChecking, hasSystemAudio, hasMicrophone } = usePermissionCheck();
@@ -54,6 +55,17 @@ export function TranscriptPanel({
     const secs = Math.floor(nowSecs % 60).toString().padStart(2, '0');
     toast.success('Moment bookmarked', { description: `Marked at [${mins}:${secs}]` });
   }, [transcripts, addTranscript]);
+
+  const handleToggleImportant = useCallback((id: string, phrase?: string) => {
+    const t = transcripts.find(x => x.id === id);
+    if (!t) return;
+    if (!phrase && hasImportant(t.text)) {
+      updateTranscriptText(id, clearImportant(t.text));
+      return;
+    }
+    updateTranscriptText(id, tagImportant(t.text, phrase));
+    toast.success('Tagged as important', { description: 'The summary will give it priority' });
+  }, [transcripts, updateTranscriptText]);
 
   // Global Ctrl+M / Cmd+M live bookmark shortcut while recording
   useEffect(() => {
@@ -108,20 +120,20 @@ export function TranscriptPanel({
   return (
     <div ref={transcriptContainerRef} className="w-full bg-background flex flex-col overflow-y-auto custom-scrollbar">
       {/* Sticky header bar */}
-      <div className="sticky top-0 z-10 h-12 px-6 border-b border-border bg-background/95 backdrop-blur-sm flex items-center justify-between gap-4">
+      <div className="sticky top-0 z-10 min-h-12 py-2 px-4 sm:px-6 border-b border-border bg-background/95 backdrop-blur-sm flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className={`w-2 h-2 rounded-full shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-rec'}`} />
           <span className="text-[13.5px] font-medium text-foreground truncate">
             {isPaused ? 'Recording paused' : 'Live transcript'}
           </span>
           {segments.length > 0 && (
-            <span className="text-xs font-mono tabular-nums text-muted-foreground">
+            <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
               {segments.length} {segments.length === 1 ? 'segment' : 'segments'}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {isRecording && (
             <Button
               variant="outline"
@@ -175,6 +187,7 @@ export function TranscriptPanel({
             isStopping={isStopping}
             enableStreaming={isRecording}
             showConfidence={true}
+            onToggleImportant={handleToggleImportant}
           />
         </div>
       </div>

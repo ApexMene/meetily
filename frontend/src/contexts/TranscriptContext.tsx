@@ -12,6 +12,8 @@ interface TranscriptContextType {
   transcripts: Transcript[];
   transcriptsRef: MutableRefObject<Transcript[]>
   addTranscript: (update: TranscriptUpdate) => void;
+  /** Fork: replace the text of one live segment (used by "Tag as important"). */
+  updateTranscriptText: (id: string, text: string) => void;
   copyTranscript: () => void;
   flushBuffer: () => void;
   transcriptContainerRef: React.RefObject<HTMLDivElement>;
@@ -455,6 +457,10 @@ export function TranscriptProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const updateTranscriptText = useCallback((id: string, text: string) => {
+    setTranscripts(prev => prev.map(t => (t.id === id ? { ...t, text } : t)));
+  }, []);
+
   // Copy transcript to clipboard with recording-relative timestamps
   const copyTranscript = useCallback(() => {
     // Format timestamps as recording-relative [MM:SS] instead of wall-clock time
@@ -515,6 +521,7 @@ export function TranscriptProvider({ children }: { children: ReactNode }) {
     transcripts,
     transcriptsRef,
     addTranscript,
+    updateTranscriptText,
     copyTranscript,
     flushBuffer,
     transcriptContainerRef,

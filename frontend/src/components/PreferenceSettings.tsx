@@ -225,7 +225,7 @@ export function PreferenceSettings() {
           <button
             type="button"
             onClick={handleSaveObsidianVault}
-            className="h-8 px-3 shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-foreground bg-background border border-border rounded-md hover:bg-raised active:scale-[0.98] transition-all"
+            className="h-8 px-3 shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-foreground bg-background border border-border rounded-md hover:bg-raised active:scale-[0.98] transition-[color,background-color,border-color,opacity,transform]"
           >
             {obsidianSaved && <Check className="w-3.5 h-3.5 text-foreground" strokeWidth={1.75} />}
             <span>{obsidianSaved ? 'Saved' : 'Save'}</span>

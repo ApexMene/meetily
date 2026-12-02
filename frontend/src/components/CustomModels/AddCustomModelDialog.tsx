@@ -285,7 +285,7 @@ export function AddCustomModelDialog({ engine, open, onOpenChange, onInstalled }
 
             {inspection && (
               <div className="space-y-3">
-                <div className="text-xs text-gray-600 space-y-0.5">
+                <div className="text-xs text-muted-foreground space-y-0.5">
                   <div>
                     <span className="font-medium">{inspection.repo}</span> @{' '}
                     <code>{inspection.commit.slice(0, 7)}</code> (pinned commit)
@@ -295,7 +295,7 @@ export function AddCustomModelDialog({ engine, open, onOpenChange, onInstalled }
                 </div>
 
                 {engineVariants.length === 0 ? (
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-600 dark:text-amber-400">
                     No {ENGINE_LABEL[engine]}-compatible files found in this repository.
                     {otherEngineCount > 0 && ` It has ${otherEngineCount} variant(s) for other engines.`}
                     {' '}Other formats (safetensors, .nemo, GGUF for other runtimes, sherpa-onnx, CoreML) are not supported.
@@ -306,8 +306,8 @@ export function AddCustomModelDialog({ engine, open, onOpenChange, onInstalled }
                       <label
                         key={variant.key}
                         className={`flex items-start gap-3 rounded-md border p-3 text-sm ${
-                          variant.blockedReason ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-gray-400'
-                        } ${variant.key === variantKey ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}
+                          variant.blockedReason ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-foreground/30'
+                        } ${variant.key === variantKey ? 'border-foreground/40 bg-raised' : 'border-border'}`}
                       >
                         <input
                           type="radio"
@@ -319,11 +319,11 @@ export function AddCustomModelDialog({ engine, open, onOpenChange, onInstalled }
                         />
                         <div className="flex-1 min-w-0">
                           <div className="font-medium break-all">{variant.label}</div>
-                          <div className="text-xs text-gray-500">
+                          <div className="text-xs text-muted-foreground">
                             {variant.files.length} files · {formatBytes(variant.totalBytes)}
                           </div>
                           {variant.blockedReason && (
-                            <div className="text-xs text-red-600 mt-1">{variant.blockedReason}</div>
+                            <div className="text-xs text-destructive mt-1">{variant.blockedReason}</div>
                           )}
                         </div>
                       </label>
@@ -333,7 +333,7 @@ export function AddCustomModelDialog({ engine, open, onOpenChange, onInstalled }
               </div>
             )}
 
-            <div className="border-t pt-3 text-xs text-gray-600">
+            <div className="border-t pt-3 text-xs text-muted-foreground">
               {hasToken ? (
                 <div className="flex items-center justify-between">
                   <span>Hugging Face token stored in the system credential store.</span>
@@ -359,7 +359,7 @@ export function AddCustomModelDialog({ engine, open, onOpenChange, onInstalled }
           </TabsContent>
 
           <TabsContent value="local" className="space-y-3 pt-2">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               {engine === 'parakeet'
                 ? 'Choose the folder with encoder-model[.int8].onnx, decoder_joint-model[.int8].onnx and vocab.txt. If nemo128.onnx is missing, the standard Parakeet v3 preprocessor is downloaded.'
                 : engine === 'whisper'
@@ -396,15 +396,15 @@ export function AddCustomModelDialog({ engine, open, onOpenChange, onInstalled }
 
         {progress && (
           <div className="space-y-1">
-            <div className="flex justify-between text-xs text-gray-600">
+            <div className="flex justify-between text-xs text-muted-foreground">
               <span>{PHASE_LABEL[progress.phase]}{progress.currentFile ? ` · ${progress.currentFile}` : ''}</span>
               <span>
                 {progress.totalBytes > 0 && `${formatBytes(progress.downloadedBytes)} / ${formatBytes(progress.totalBytes)}`}
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-border">
               <div
-                className="h-full rounded-full bg-blue-600 transition-all"
+                className="h-full rounded-full bg-primary transition-all"
                 style={{ width: `${progress.phase === 'testing' ? 100 : progress.percent}%` }}
               />
             </div>
@@ -412,7 +412,7 @@ export function AddCustomModelDialog({ engine, open, onOpenChange, onInstalled }
         )}
 
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 break-words">{error}</div>
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive break-words">{error}</div>
         )}
 
         <DialogFooter>

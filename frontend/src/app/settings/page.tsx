@@ -1,9 +1,9 @@
 'use client';
 
+import { PageContainer, PageHeader, Segmented } from '@/components/shared/PageShell';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { ArrowLeft, Sun, Moon } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useRouter } from 'next/navigation';
 import { invoke } from '@tauri-apps/api/core';
 import { motion } from 'framer-motion';
 import { TranscriptSettings } from '@/components/TranscriptSettings';
@@ -25,7 +25,6 @@ const TABS = [
 ] as const;
 
 export default function SettingsPage() {
-  const router = useRouter();
   const { transcriptModelConfig, setTranscriptModelConfig } = useConfig();
   const { theme, setTheme } = useTheme();
 
@@ -77,66 +76,32 @@ export default function SettingsPage() {
   }, [activeTab]);
 
   return (
-    <div className="h-screen bg-background text-foreground flex flex-col">
-      {/* Fixed Header */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="max-w-5xl mx-auto px-8 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="h-8 px-2.5 flex items-center gap-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-raised transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-                <span>Back</span>
-              </button>
-              <h1 className="text-xl font-medium tracking-[-0.01em] text-foreground">Settings</h1>
-            </div>
-
-            {/* Theme segmented control */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-raised border border-border">
-              <button
-                type="button"
-                onClick={() => setTheme('light')}
-                className={`h-7 px-2.5 flex items-center gap-1.5 rounded-md text-xs font-medium transition-colors ${
-                  theme === 'light'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Sun className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>Light</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTheme('dark')}
-                className={`h-7 px-2.5 flex items-center gap-1.5 rounded-md text-xs font-medium transition-colors ${
-                  theme === 'dark'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Moon className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>Dark</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Scrollable Content */}
+    <div className="h-full bg-background text-foreground flex flex-col">
       <div className="flex-1 overflow-y-auto custom-scrollbar">
-        <div className="max-w-5xl mx-auto px-8 py-6">
+        <PageContainer className="space-y-6">
+          <PageHeader
+            title="Settings"
+            actions={
+              <Segmented
+                value={theme === 'dark' ? 'dark' : 'light'}
+                onChange={(v) => setTheme(v)}
+                options={[
+                  { value: 'light', label: <><Sun className="w-3.5 h-3.5" strokeWidth={1.5} />Light</> },
+                  { value: 'dark', label: <><Moon className="w-3.5 h-3.5" strokeWidth={1.5} />Dark</> },
+                ]}
+              />
+            }
+          />
+
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="bg-transparent relative rounded-none border-b border-border p-0 h-auto w-full justify-start gap-1">
+            <TabsList className="bg-transparent relative rounded-none border-b border-border p-0 h-auto w-full justify-start gap-1 overflow-x-auto overflow-y-hidden no-scrollbar">
               {TABS.map((tab, index) => (
                 <TabsTrigger
                   key={tab.value}
                   value={tab.value}
                   ref={el => { tabRefs.current[index] = el }}
-                  className="px-3 py-2.5 text-[13.5px] font-medium bg-transparent rounded-none border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground hover:text-foreground relative z-10 transition-colors"
+                  className="shrink-0 px-3 py-2.5 text-[13px] font-medium bg-transparent rounded-none border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground hover:text-foreground relative z-10 transition-colors"
                 >
                   {tab.label}
                 </TabsTrigger>
@@ -173,7 +138,7 @@ export default function SettingsPage() {
               <BetaSettings />
             </TabsContent>
           </Tabs>
-        </div>
+        </PageContainer>
       </div>
     </div>
   );
