@@ -564,6 +564,71 @@ pub fn get_language_preference_internal() -> Option<String> {
     LANGUAGE_PREFERENCE.lock().ok().map(|lang| lang.clone())
 }
 
+// Fork: match Windows 11 native title bar caption & border pixel-for-pixel with Meetily's Linear theme
+#[cfg(target_os = "windows")]
+fn apply_windows_chrome_theme<R: Runtime>(window: &tauri::WebviewWindow<R>, dark: bool) {
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: isize,
+            dw_attribute: u32,
+            pv_attribute: *const std::ffi::c_void,
+            cb_attribute: u32,
+        ) -> i32;
+    }
+
+    const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+    const DWMWA_BORDER_COLOR: u32 = 34;
+    const DWMWA_CAPTION_COLOR: u32 = 35;
+    const DWMWA_TEXT_COLOR: u32 = 36;
+
+    // COLORREF is 0x00BBGGRR:
+    // Dark:  bg #151618 -> 0x00181615, border #28292d -> 0x002D2928, text #e6e7eb -> 0x00EBE7E6
+    // Light: bg #f4f4f6 -> 0x00F6F4F4, border #e4e4e7 -> 0x00E7E4E4, text #17171b -> 0x001B1717
+    let use_dark: i32 = if dark { 1 } else { 0 };
+    let caption: u32 = if dark { 0x0018_1615 } else { 0x00F6_F4F4 };
+    let border: u32 = if dark { 0x002D_2928 } else { 0x00E7_E4E4 };
+    let text: u32 = if dark { 0x00EB_E7E6 } else { 0x001B_1717 };
+
+    if let Ok(hwnd) = window.hwnd() {
+        let raw = hwnd.0 as isize;
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                raw,
+                DWMWA_USE_IMMERSIVE_DARK_MODE,
+                &use_dark as *const i32 as *const std::ffi::c_void,
+                std::mem::size_of::<i32>() as u32,
+            );
+            let _ = DwmSetWindowAttribute(
+                raw,
+                DWMWA_CAPTION_COLOR,
+                &caption as *const u32 as *const std::ffi::c_void,
+                std::mem::size_of::<u32>() as u32,
+            );
+            let _ = DwmSetWindowAttribute(
+                raw,
+                DWMWA_BORDER_COLOR,
+                &border as *const u32 as *const std::ffi::c_void,
+                std::mem::size_of::<u32>() as u32,
+            );
+            let _ = DwmSetWindowAttribute(
+                raw,
+                DWMWA_TEXT_COLOR,
+                &text as *const u32 as *const std::ffi::c_void,
+                std::mem::size_of::<u32>() as u32,
+            );
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn apply_windows_chrome_theme<R: Runtime>(_window: &tauri::WebviewWindow<R>, _dark: bool) {}
+
+#[tauri::command]
+fn set_window_chrome_theme<R: Runtime>(window: tauri::WebviewWindow<R>, dark: bool) {
+    apply_windows_chrome_theme(&window, dark);
+}
+
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
@@ -735,6 +800,10 @@ pub fn run() {
             health::start(_app.handle().clone());
             meeting_automation::start(_app.handle().clone());
             recording_guard::recovery::start(_app.handle().clone());
+            // Fork: paint Windows 11 title bar caption with exact Meetily Dark Linear #151618 on startup
+            if let Some(window) = _app.get_webview_window("main") {
+                apply_windows_chrome_theme(&window, true);
+            }
             // Fork: started by Windows at logon -> stay in the tray, no window.
             if std::env::args().any(|a| a == meeting_automation::AUTOSTART_FLAG) {
                 if let Some(window) = _app.get_webview_window("main") {
@@ -931,6 +1000,7 @@ pub fn run() {
             ask_meetings::api_ask_meetings,
             ask_meetings::api_list_action_items,
             ask_meetings::api_sync_meeting_to_notion,
+            set_window_chrome_theme,
             api::api_get_profile,
             api::api_save_profile,
             api::api_update_profile,

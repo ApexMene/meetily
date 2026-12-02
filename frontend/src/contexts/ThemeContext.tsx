@@ -41,6 +41,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         import('@tauri-apps/api/window')
           .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(next))
           .catch(() => {});
+        import('@tauri-apps/api/core')
+          .then(({ invoke }) => invoke('set_window_chrome_theme', { dark: next === 'dark' }))
+          .catch(() => {});
       }
     }
   }, []);
