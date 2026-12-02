@@ -83,6 +83,7 @@
 - **Corrections that Learn**: Select a misheard word in a transcript line, right-click `Correct…` and type the right one (`scelto` → `shift`). The line is fixed and Meetily keeps the words around it: on new lines the correction is applied only when the topic matches, so an ordinary `scelto` stays `scelto` (or set it to `Always`). Manage them in `Settings -> Transcription -> Glossary`.
 - **Fix Saved Meetings in Place**: In Meeting details, right-click a line to tag it as important, correct a word, or `Change speaker…` (any name, also for your own microphone lines).
 - **Hidden from Screen Sharing**: `Settings -> General -> Privacy` keeps Meetily's windows out of Teams/Zoom screen sharing, screenshots and recordings.
+- **Local Dictation (`Ctrl+Alt+R`)**: Press `Ctrl+Alt+R` in any app (hold to talk or tap to toggle, tap again immediately to cancel) to transcribe locally with your meeting model, apply your glossary and learned corrections, expand snippets, and paste at the cursor. Configure shortcut, snippets, and history in `Settings -> General -> Dictation`.
 - **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
 - **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
 

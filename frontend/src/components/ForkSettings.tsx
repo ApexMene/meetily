@@ -8,7 +8,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
-import { Activity, ArrowRight, Download, FolderOpen, Loader2, Trash2 } from 'lucide-react';
+import { Activity, ArrowRight, Copy, Download, FolderOpen, Loader2, Trash2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -585,6 +585,203 @@ export function PrivacySettings() {
       >
         <Switch checked={settings.hideFromCapture} onCheckedChange={(v) => save({ hideFromCapture: v })} />
       </Row>
+    </div>
+  );
+}
+
+interface DictationSnippet {
+  trigger: string;
+  text: string;
+}
+
+interface DictationSettingsData {
+  enabled: boolean;
+  shortcut: string;
+  restoreClipboard: boolean;
+  removeFillers: boolean;
+  snippets: DictationSnippet[];
+}
+
+interface DictationEntry {
+  at: string;
+  text: string;
+  seconds: number;
+}
+
+/** General tab: local dictation in any app (shortcut, snippets, cleanup, history). */
+export function DictationSettings() {
+  const { settings, save } = useSettings<DictationSettingsData>('dictation_settings_get', 'dictation_settings_set');
+  const [shortcut, setShortcut] = useState('');
+  const [trigger, setTrigger] = useState('');
+  const [expansion, setExpansion] = useState('');
+  const [history, setHistory] = useState<DictationEntry[]>([]);
+
+  useEffect(() => {
+    if (settings) setShortcut(settings.shortcut);
+  }, [settings]);
+
+  const loadHistory = useCallback(() => {
+    invoke<DictationEntry[]>('dictation_history').then(setHistory).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  if (!settings) return null;
+
+  const onShortcutKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Tab') return;
+    e.preventDefault();
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      setShortcut('');
+      save({ shortcut: '' });
+      return;
+    }
+    if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
+    const value = shortcutFromKey(e);
+    if (!value) {
+      toast.error('Use at least Ctrl or Alt');
+      return;
+    }
+    setShortcut(value);
+    save({ shortcut: value });
+  };
+
+  const addSnippet = async () => {
+    const t = trigger.trim();
+    const x = expansion.trim();
+    if (!t || !x) return;
+    const next = [...settings.snippets.filter((s) => s.trigger.toLowerCase() !== t.toLowerCase()), { trigger: t, text: x }];
+    await save({ snippets: next });
+    setTrigger('');
+    setExpansion('');
+  };
+
+  const removeSnippet = (index: number) => {
+    save({ snippets: settings.snippets.filter((_, i) => i !== index) });
+  };
+
+  const clearHistory = async () => {
+    try {
+      await invoke('dictation_history_clear');
+      setHistory([]);
+      toast.success('Dictation history cleared');
+    } catch (e) {
+      toast.error('Could not clear history', { description: String(e) });
+    }
+  };
+
+  return (
+    <div className={CARD + ' mt-6'}>
+      <h3 className="text-lg font-semibold text-foreground mb-4">Dictation</h3>
+      <Row
+        title="Dictate in any app"
+        help="Tap the shortcut to start and tap again to paste at the cursor, or hold to talk and release to paste. Tap right after starting to cancel. Runs locally with your transcription model, glossary and learned corrections."
+      >
+        <Switch checked={settings.enabled} onCheckedChange={(v) => save({ enabled: v })} />
+      </Row>
+      <Row title="Dictation shortcut" help="Works from any app. Click the field and press the keys; Delete removes it.">
+        <Input value={shortcut} readOnly onKeyDown={onShortcutKey} placeholder="none" className="w-40 text-center font-mono" />
+      </Row>
+      <Row
+        title="Clean up fillers and line breaks"
+        help="Removes filler words (e.g. ehm, uhm) and turns spoken 'a capo' or 'new line' into a line break."
+      >
+        <Switch checked={settings.removeFillers} onCheckedChange={(v) => save({ removeFillers: v })} />
+      </Row>
+      <Row title="Restore clipboard after pasting" help="Puts your previous clipboard text back once the dictated text is pasted.">
+        <Switch checked={settings.restoreClipboard} onCheckedChange={(v) => save({ restoreClipboard: v })} />
+      </Row>
+
+      <div className="py-4 border-t border-border">
+        <div className="font-medium text-foreground">Snippets</div>
+        <div className="text-sm text-muted-foreground mt-0.5">
+          Spoken shortcuts that expand automatically (e.g. &ldquo;my email&rdquo; → &ldquo;name@company.com&rdquo;).
+        </div>
+        <div className="mt-3 flex items-center gap-2">
+          <Input
+            value={trigger}
+            onChange={(e) => setTrigger(e.target.value)}
+            placeholder="Trigger phrase"
+            className="w-44"
+          />
+          <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          <Input
+            value={expansion}
+            onChange={(e) => setExpansion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') addSnippet();
+            }}
+            placeholder="Expanded text"
+            className="flex-1"
+          />
+          <Button type="button" variant="outline" size="sm" onClick={addSnippet} disabled={!trigger.trim() || !expansion.trim()}>
+            Add
+          </Button>
+        </div>
+        {settings.snippets.length > 0 && (
+          <div className="mt-3 divide-y divide-border rounded-md border border-border">
+            {settings.snippets.map((s, idx) => (
+              <div key={`${s.trigger}-${idx}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <span className="font-mono text-xs text-foreground shrink-0">{s.trigger}</span>
+                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                <span className="flex-1 min-w-0 truncate text-muted-foreground">{s.text}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${s.trigger}`}
+                  onClick={() => removeSnippet(idx)}
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-raised"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="pt-4 border-t border-border">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="font-medium text-foreground">Recent dictations</div>
+            <div className="text-sm text-muted-foreground mt-0.5">Keeps the last 50 dictations locally.</div>
+          </div>
+          {history.length > 0 && (
+            <Button type="button" variant="outline" size="sm" onClick={clearHistory}>
+              Clear
+            </Button>
+          )}
+        </div>
+        {history.length === 0 ? (
+          <p className="text-xs text-muted-foreground mt-2">No dictations yet.</p>
+        ) : (
+          <div className="mt-3 max-h-56 overflow-y-auto divide-y divide-border rounded-md border border-border">
+            {history.map((entry, idx) => (
+              <div key={`${entry.at}-${idx}`} className="flex items-start gap-3 px-3 py-2 text-sm">
+                <div className="flex-1 min-w-0">
+                  <p className="text-foreground whitespace-pre-wrap break-words">{entry.text}</p>
+                  <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                    {new Date(entry.at).toLocaleString()} · {entry.seconds.toFixed(1)}s
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Copy dictation"
+                  title="Copy"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(entry.text);
+                    toast.success('Copied to clipboard');
+                  }}
+                  className="h-7 w-7 shrink-0 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-raised"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
