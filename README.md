@@ -64,7 +64,7 @@
 | :--- | :--- | :--- |
 | **Audio & Speech-to-Text** | 100% local (Parakeet v3 Ultra / Whisper / Custom ONNX) | Uploaded to third-party servers |
 | **Bot in the Call** | None (captures OS audio + mic directly) | Visible bot joins every call |
-| **Live Speaker Attribution** | Real-time `You` / `Others` + Teams active speaker name | Cloud diarization after call |
+| **Speaker Attribution** | Live `You` / `Others` + Teams active speaker; saved meetings show the recognised voice or `Other n` | Cloud diarization after call |
 | **Post-Meeting Editing** | Continue recording, Merge meetings, Trim segments | Limited or unavailable |
 | **Knowledge Sync** | Your choice: **Notion**, **Obsidian Vault**, or `.md` | Locked to proprietary workspace |
 | **AI Agent Access** | Built-in zero-dependency **Local MCP Server** | Paid API / cloud webhooks |
@@ -78,6 +78,8 @@
 - **Local ASR Engines**: Runs Parakeet v3 Ultra (`parakeet-tdt-0.6b-v3-ultra-onnx`) and Parakeet v3 for real-time low-latency transcription, with full support for local Whisper and custom Hugging Face / ONNX models.
 - **Live Speaker Attribution & Voiceprint Diarization**: Displays `You` (microphone) and `Others` (system audio) live as segments appear, surfaces the specific colleague's name via the Windows Teams active-speaker reader, and identifies known voices in real time on Meet, Zoom, or room audio using local WeSpeaker ONNX voiceprints.
 - **Live Bookmarks (`Ctrl+M`)**: Press `Ctrl+M` (or click `Bookmark` during a call) to mark key decisions and critical numbers directly in the live transcript and prioritize them in the AI summary.
+- **Tag as Important (right click)**: Right-click a live line to tag it, or select a few words to tag only those. Tags are stored in the text as `[IMPORTANT]` / `[IMPORTANT: words]`, highlighted in the transcript, and given priority by the clean-up, the summary and the Notion agent.
+- **Voice Names in Saved Meetings**: After the meeting, the optional voiceprint step names each remote voice (`Anna`, or `Other 2` until you name it); the transcript, Obsidian export and copy use those names instead of `Others`.
 - **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
 - **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
 
@@ -156,6 +158,8 @@ See [`mcp-server/README.md`](mcp-server/README.md) for `MEETILY_DB_PATH` and WSL
 | :--- | :--- |
 | `Ctrl + K` / `Cmd + K` | Open Command Palette (jump to meetings, start recording, switch theme) |
 | `Ctrl + Click` (Sidebar) | Select multiple meetings to merge |
+| `Ctrl + M` / `Cmd + M` | Bookmark the current moment while recording |
+| Right click (live line) | Tag the line, or the selected words, as important |
 | `Enter` / `Esc` (Title) | Save or cancel inline title rename in Meeting Details |
 
 ---
