@@ -256,7 +256,7 @@ fn on_key<R: Runtime>(app: &AppHandle<R>, state: ShortcutState) {
             (State::Idle, ShortcutState::Pressed) => Next::Start,
             (State::Recording { started, .. }, ShortcutState::Pressed) if started.elapsed() < CANCEL => Next::Cancel,
             (State::Recording { .. }, ShortcutState::Pressed) => Next::Stop,
-            (State::Recording { started, held }, ShortcutState::Released) if *held => {
+            (State::Recording { started, held, .. }, ShortcutState::Released) if *held => {
                 *held = false;
                 if started.elapsed() >= HOLD { Next::Stop } else { Next::Nothing } // short tap: hands-free
             }
