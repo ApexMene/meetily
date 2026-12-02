@@ -33,38 +33,14 @@
 
 ### Visual Tour
 
-<table>
-  <tr>
-    <td width="50%">
-      <img src="docs/screenshots/overview-dark.png" alt="Meetily Overview - Linear Dark" width="100%" />
-      <p align="center"><sub><strong>Overview (Linear Dark)</strong> | Weekly stats, 14-day cadence &amp; inline Capture Desk</sub></p>
-    </td>
-    <td width="50%">
-      <img src="docs/screenshots/overview-light.png" alt="Meetily Overview - Neutral Light" width="100%" />
-      <p align="center"><sub><strong>Overview (Neutral Light)</strong> | High-contrast monochrome light mode</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="docs/screenshots/settings-dark.png" alt="Meetily Settings - Linear Dark" width="100%" />
-      <p align="center"><sub><strong>Settings &amp; Obsidian Vault (Dark)</strong> | Notifications, recordings folder &amp; Obsidian vault</sub></p>
-    </td>
-    <td width="50%">
-      <img src="docs/screenshots/settings-light.png" alt="Meetily Settings - Neutral Light" width="100%" />
-      <p align="center"><sub><strong>Settings &amp; Obsidian Vault (Light)</strong> | Typographic tabs &amp; instant theme toggle</sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="docs/screenshots/calendar-dark.png" alt="Meetily Calendar - Linear Dark" width="100%" />
-      <p align="center"><sub><strong>Calendar View (Linear Dark)</strong> | Notion-style Week &amp; Month meeting timeline</sub></p>
-    </td>
-    <td width="50%">
-      <img src="docs/screenshots/tasks-dark.png" alt="Meetily Tasks - Linear Dark" width="100%" />
-      <p align="center"><sub><strong>Action Items Hub (Linear Dark)</strong> | Cross-meeting tasks with Notion &amp; Obsidian sync</sub></p>
-    </td>
-  </tr>
-</table>
+| Linear Dark | Neutral Light |
+| :---: | :---: |
+| ![Meetily Overview - Linear Dark](docs/screenshots/overview-dark.png)<br/>**Overview (Linear Dark)** · Weekly stats, 14-day cadence & inline Capture Desk | ![Meetily Overview - Neutral Light](docs/screenshots/overview-light.png)<br/>**Overview (Neutral Light)** · High-contrast monochrome light mode |
+| ![Meetily Settings - Linear Dark](docs/screenshots/settings-dark.png)<br/>**Settings & Obsidian Vault (Dark)** · Notifications, recordings folder & Obsidian vault | ![Meetily Settings - Neutral Light](docs/screenshots/settings-light.png)<br/>**Settings & Obsidian Vault (Light)** · Typographic tabs & instant theme toggle |
+| ![Meetily Calendar - Linear Dark](docs/screenshots/calendar-dark.png)<br/>**Calendar View (Linear Dark)** · Notion-style Week & Month meeting timeline | ![Meetily Tasks - Linear Dark](docs/screenshots/tasks-dark.png)<br/>**Action Items Hub (Linear Dark)** · Cross-meeting tasks with Notion & Obsidian sync |
+
+> [!NOTE]
+> Everything—audio capture, speech-to-text, WeSpeaker voiceprints, learned corrections, and global `Ctrl+Alt+R` dictation—runs **100% locally on your PC**. No meeting bot joins your calls.
 
 ---
 
@@ -99,6 +75,9 @@
 - **Local Dictation (`Ctrl+Alt+R`)**: Press `Ctrl+Alt+R` in any app (hold to talk or tap to toggle, tap again immediately to cancel) to transcribe locally with your meeting model, apply your glossary and learned corrections, expand snippets, and paste at the cursor. Configure shortcut, snippets, and history in `Settings -> General -> Dictation`.
 - **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
 - **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
+
+> [!TIP]
+> With **Local Dictation (`Ctrl+Alt+R`)**, you can **tap** to start and tap again to paste, **hold** to talk and release to paste, or **tap twice quickly** to cancel. Your previous clipboard is restored automatically.
 
 ### 2. Meeting Organization, Editing & Playback
 - **Date-Grouped Sidebar & Notion-Style Calendar**: Sidebar automatically groups meetings by `Today`, `Yesterday`, `Previous 7 days`, `Previous 30 days`, and month so renaming a call never loses its date; toggle `List | Calendar` in Overview for full **Week** and **Month** calendar views.
