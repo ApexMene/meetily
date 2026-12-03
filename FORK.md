@@ -54,6 +54,11 @@ non vanno in conflitto:
   del salvataggio non ferma mai la registrazione) e recupero automatico all'avvio di una
   registrazione interrotta. Dettagli in [docs/fork/recording-guard.md](docs/fork/recording-guard.md).
   Codice in `frontend/src-tauri/src/recording_guard/` e `audio/checkpoint_files.rs`.
+- **Aggiornamenti periodici e installazione automatica** (Settings > General > Updates, installazione
+  automatica spenta di default): controlla gli aggiornamenti ogni 6 ore mentre l'app è aperta, mai
+  durante una registrazione; se l'installazione automatica è attiva scarica la nuova versione in
+  background e la installa solo quando Meetily resta inattivo (nascosto o senza focus) per 10 minuti
+  consecutivi, non sta registrando e nessuna riunione è in elaborazione. Codice in `frontend/src/components/ForkUpdates.tsx`.
 
 Durante un merge da upstream, cercare `Fork:` per ritrovare tutti gli agganci.
 

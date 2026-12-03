@@ -22,6 +22,7 @@ import { OnboardingFlow } from '@/components/onboarding'
 import { loadBetaFeatures } from '@/types/betaFeatures'
 import { DownloadProgressToastProvider } from '@/components/shared/DownloadProgressToast'
 import { UpdateCheckProvider } from '@/components/UpdateCheckProvider'
+import { ForkUpdateWatcher } from '@/components/ForkUpdates' // Fork: periodic update check
 import { RecordingPostProcessingProvider } from '@/contexts/RecordingPostProcessingProvider'
 import { ImportAudioDialog, ImportDropOverlay } from '@/components/ImportAudio'
 import { ImportDialogProvider } from '@/contexts/ImportDialogContext'
@@ -270,6 +271,8 @@ export default function RootLayout({
                 <OllamaDownloadProvider>
                   <OnboardingProvider>
                     <UpdateCheckProvider>
+                      {/* Fork: periodic update check */}
+                      <ForkUpdateWatcher />
                       <SidebarProvider>
                         <TooltipProvider>
                           <RecordingPostProcessingProvider>

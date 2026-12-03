@@ -12,6 +12,7 @@ import { PreferenceSettings } from '@/components/PreferenceSettings';
 import { SummaryModelSettings } from '@/components/SummaryModelSettings';
 import { BetaSettings } from '@/components/BetaSettings';
 import { DictationSettings, GlossarySettings, MeetingAutomationSettings, PostMeetingSettings, PrivacySettings, RecordingGuardSettings, VoiceRecognitionSettings } from '@/components/ForkSettings';
+import { AutoUpdateSettings } from '@/components/ForkUpdates'; // Fork: automatic update settings
 import { useConfig } from '@/contexts/ConfigContext';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
@@ -120,6 +121,7 @@ export default function SettingsPage() {
               <MeetingAutomationSettings />
               <DictationSettings />
               <PrivacySettings />
+              <AutoUpdateSettings />
             </TabsContent>
             <TabsContent value="recording">
               <RecordingSettings />
