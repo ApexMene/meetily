@@ -35,21 +35,83 @@ const SAMPLE_RATE: f64 = 16_000.0;
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub enabled: bool,
-    /// Cosine similarity to join two segments in one group.
+    /// Average-linkage stop: two groups of pieces merge while their mean cosine similarity is at
+    /// least this. Lower = fewer voices.
     pub cluster_threshold: f32,
     /// Cosine similarity to give a group the name of a known voice.
     pub match_threshold: f32,
+    /// A voice needs at least this much speech (seconds); smaller groups join the closest voice.
+    pub min_seconds: f64,
+    /// Upper bound on the voices of one meeting; 0 = automatic.
+    pub max_voices: usize,
+    /// Custom speaker embedding model (.onnx, 80-bin fbank input); empty = built-in WeSpeaker ResNet34.
+    pub model_path: String,
+    /// Settings format. Files written before 2 hold the old greedy threshold (0.55).
+    #[serde(default)]
+    pub version: u32,
 }
+
+const SETTINGS_VERSION: u32 = 2;
+/// Measured on 6 AMI meetings, clean and Opus (~/diar-eval/README.md).
+const DEFAULT_CLUSTER_THRESHOLD: f32 = 0.35;
+const DEFAULT_MIN_SECONDS: f64 = 10.0;
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { enabled: false, cluster_threshold: 0.55, match_threshold: 0.55 }
+        Self {
+            enabled: false,
+            cluster_threshold: DEFAULT_CLUSTER_THRESHOLD,
+            match_threshold: 0.55,
+            min_seconds: DEFAULT_MIN_SECONDS,
+            max_voices: 0,
+            model_path: String::new(),
+            version: SETTINGS_VERSION,
+        }
     }
+}
+
+impl Settings {
+    /// Keeps every value in a usable range; an old file gets the new grouping defaults.
+    fn sanitized(mut self) -> Self {
+        if self.version < SETTINGS_VERSION {
+            self.cluster_threshold = DEFAULT_CLUSTER_THRESHOLD;
+            self.min_seconds = DEFAULT_MIN_SECONDS;
+            self.version = SETTINGS_VERSION;
+        }
+        let finite = |v: f32, d: f32| if v.is_finite() { v } else { d };
+        self.cluster_threshold = finite(self.cluster_threshold, DEFAULT_CLUSTER_THRESHOLD).clamp(0.05, 0.95);
+        self.match_threshold = finite(self.match_threshold, 0.55).clamp(0.05, 0.99);
+        self.min_seconds = if self.min_seconds.is_finite() { self.min_seconds.clamp(0.0, 300.0) } else { DEFAULT_MIN_SECONDS };
+        self.max_voices = self.max_voices.min(50);
+        self.model_path = self.model_path.trim().to_string();
+        self
+    }
+
+    fn grouping(&self) -> cluster::Grouping {
+        cluster::Grouping { threshold: self.cluster_threshold, min_seconds: self.min_seconds, max_voices: (self.max_voices > 0).then_some(self.max_voices) }
+    }
+
+    /// The custom model file when set and present.
+    fn custom_model(&self) -> Option<std::path::PathBuf> {
+        Some(std::path::PathBuf::from(&self.model_path)).filter(|p| !self.model_path.is_empty() && p.is_file())
+    }
+
+    /// Tag stored with each voiceprint: voiceprints of different models are not comparable.
+    fn model_tag(&self) -> String {
+        self.custom_model().and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default()
+    }
+}
+
+fn settings<R: Runtime>(app: &AppHandle<R>) -> Settings {
+    SETTINGS.get(app).sanitized()
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 struct Person {
     name: String,
+    /// Model file name of the custom model that produced the embedding; empty = built-in.
+    #[serde(default)]
+    model: String,
     embedding: Vec<f32>,
     samples: u32,
     updated: String,
@@ -62,7 +124,7 @@ struct Voiceprints {
 
 static SETTINGS: Store<Settings> = Store::new("voiceprints/settings.json");
 static VOICEPRINTS: Store<Voiceprints> = Store::new("voiceprints/voiceprints.json");
-static LIVE_MODEL: std::sync::Mutex<Option<model::SpeakerModel>> = std::sync::Mutex::new(None);
+static LIVE_MODEL: std::sync::Mutex<Option<(std::path::PathBuf, model::SpeakerModel)>> = std::sync::Mutex::new(None);
 
 /// Fork: real-time speaker identification on a single live audio chunk (works on Meet, Zoom,
 /// Teams, or any system audio without depending on Teams UI). Uses only the already-installed
@@ -75,9 +137,10 @@ pub fn identify_live_chunk<R: Runtime>(
     if samples.is_empty() || sample_rate == 0 {
         return None;
     }
-    let settings = SETTINGS.get(app);
+    let settings = settings(app);
+    let tag = settings.model_tag();
     let store = VOICEPRINTS.get(app);
-    if store.people.is_empty() {
+    if !store.people.iter().any(|p| p.model == tag) {
         return None;
     }
 
@@ -106,19 +169,16 @@ pub fn identify_live_chunk<R: Runtime>(
         return None;
     }
 
+    let path = settings.custom_model().or_else(|| crate::custom_models::speaker_model::model_path(app))?;
     let mut guard = LIVE_MODEL.lock().ok()?;
-    if guard.is_none() {
-        let path = crate::custom_models::speaker_model::model_path(app)?;
-        *guard = model::SpeakerModel::load(&path).ok();
+    if guard.as_ref().map_or(true, |(loaded, _)| *loaded != path) {
+        *guard = model::SpeakerModel::load(&path).ok().map(|m| (path.clone(), m));
     }
-    let speaker_model = guard.as_mut()?;
+    let (_, speaker_model) = guard.as_mut()?;
     let embedding = speaker_model.embed(&mono_16k).ok().flatten()?;
-    let (idx, _) = cluster::best_match(
-        &embedding,
-        store.people.iter().map(|p| p.embedding.as_slice()),
-        settings.match_threshold,
-    )?;
-    store.people.get(idx).map(|p| p.name.clone())
+    let people: Vec<&Person> = store.people.iter().filter(|p| p.model == tag).collect();
+    let (idx, _) = cluster::best_match(&embedding, people.iter().map(|p| p.embedding.as_slice()), settings.match_threshold)?;
+    people.get(idx).map(|p| p.name.clone())
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -201,9 +261,10 @@ fn enroll<R: Runtime>(app: &AppHandle<R>, name: &str, embedding: &[f32]) -> Resu
     if embedding.is_empty() || embedding.iter().any(|v| !v.is_finite()) {
         return Err("invalid voice sample".into());
     }
+    let tag = settings(app).model_tag();
     let mut store = VOICEPRINTS.get(app);
     let now = chrono::Utc::now().to_rfc3339();
-    match store.people.iter_mut().find(|p| p.name.eq_ignore_ascii_case(name)) {
+    match store.people.iter_mut().find(|p| p.name.eq_ignore_ascii_case(name) && p.model == tag) {
         Some(person) if person.embedding.len() == embedding.len() => {
             let mut mixed: Vec<f32> = person.embedding.iter().zip(embedding).map(|(old, new)| old * person.samples as f32 + new).collect();
             cluster::normalize(&mut mixed);
@@ -216,7 +277,7 @@ fn enroll<R: Runtime>(app: &AppHandle<R>, name: &str, embedding: &[f32]) -> Resu
             person.samples = 1;
             person.updated = now;
         }
-        None => store.people.push(Person { name: name.to_string(), embedding: embedding.to_vec(), samples: 1, updated: now }),
+        None => store.people.push(Person { name: name.to_string(), model: tag, embedding: embedding.to_vec(), samples: 1, updated: now }),
     }
     VOICEPRINTS.set(app, store)
 }
@@ -239,7 +300,7 @@ fn read_active(folder: &Path) -> Vec<(f64, f64, String)> {
 /// Post-meeting step. Never fails the job: problems are logged. Skipped while recording, so it
 /// never competes with the transcription for the CPU.
 pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meeting_id: &str) {
-    if !SETTINGS.get(app).enabled {
+    if !settings(app).enabled {
         return;
     }
     if let Err(error) = analyze(app, pool, meeting_id).await {
@@ -249,7 +310,7 @@ pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meetin
 
 /// Groups the voices of one meeting now, also when the automatic step is off.
 async fn analyze<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meeting_id: &str) -> Result<usize, String> {
-    let settings = SETTINGS.get(app);
+    let settings = settings(app);
     if crate::audio::recording_commands::is_recording().await {
         return Err("Meetily is recording; try again after the meeting".into());
     }
@@ -278,7 +339,15 @@ async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meet
     if spans.is_empty() {
         return Ok(0);
     }
-    let model_path = crate::custom_models::speaker_model::ensure_installed(app).await?;
+    let model_path = match settings.custom_model() {
+        Some(path) => path,
+        None => {
+            if !settings.model_path.is_empty() {
+                log::warn!("voiceprint: custom model {} not found, using the built-in one", settings.model_path);
+            }
+            crate::custom_models::speaker_model::ensure_installed(app).await?
+        }
+    };
     // Optional: without the segmentation model each transcript line is one voice, as before.
     let segmentation_path = match crate::custom_models::segmentation_model::ensure_installed(app).await {
         Ok(path) => Some(path),
@@ -288,12 +357,14 @@ async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meet
         }
     };
     let audio_path = crate::audio::retranscription::find_audio_file(folder).map_err(|e| e.to_string())?;
-    let (embedded, overlaps) = tokio::task::spawn_blocking(move || -> Result<(Vec<((f64, f64), Option<Vec<f32>>)>, Vec<(f64, f64)>), String> {
+    type Embedded = Vec<((f64, f64), Option<Vec<f32>>)>;
+    let (embedded, short, overlaps) = tokio::task::spawn_blocking(move || -> Result<(Embedded, Embedded, Vec<(f64, f64)>), String> {
         let decoded = crate::audio::decoder::decode_audio_file(&audio_path).map_err(|e| e.to_string())?;
         let samples = decoded.to_whisper_format();
         let mut model = model::SpeakerModel::load(&model_path)?;
         let mut segmenter = segmentation_path.and_then(|path| segment::Segmenter::load(&path).map_err(|e| log::warn!("voiceprint: segmentation model: {}", e)).ok());
         let mut out = Vec::with_capacity(spans.len());
+        let mut short = Vec::new();
         let mut overlaps = Vec::new();
         for &(start, end) in &spans {
             // One voice per turn when the segmentation model splits the line; else the whole line.
@@ -302,7 +373,17 @@ async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meet
                 match seg.split(&samples, start, end) {
                     Ok(split) => {
                         overlaps.extend(split.overlaps);
-                        let turns: Vec<(f64, f64)> = split.turns.into_iter().filter(|(s, e)| e - s >= model::MIN_SECONDS).collect();
+                        let (turns, brief): (Vec<(f64, f64)>, Vec<(f64, f64)>) = split.turns.into_iter().partition(|(s, e)| e - s >= model::MIN_SECONDS);
+                        // Short turns get a voice later, only when the line also has a long one.
+                        if !turns.is_empty() {
+                            for (from_s, to_s) in brief.into_iter().filter(|(s, e)| e - s >= model::MIN_SHORT_SECONDS) {
+                                let from = ((from_s * SAMPLE_RATE) as usize).min(samples.len());
+                                let to = ((to_s * SAMPLE_RATE) as usize).min(samples.len());
+                                if to > from {
+                                    short.push(((from_s, to_s), model.embed_min(&samples[from..to], model::MIN_SHORT_SECONDS).unwrap_or(None)));
+                                }
+                            }
+                        }
                         if !turns.is_empty() {
                             pieces = turns;
                         }
@@ -317,7 +398,7 @@ async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meet
                 out.push(((from_s, to_s), if to > from { model.embed(&samples[from..to]).unwrap_or(None) } else { None }));
             }
         }
-        Ok((out, overlaps))
+        Ok((out, short, overlaps))
     })
     .await
     .map_err(|e| format!("embedding task: {}", e))??;
@@ -325,9 +406,18 @@ async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meet
     if kept.is_empty() {
         return Ok(0);
     }
-    let labels = cluster::cluster(&kept, settings.cluster_threshold);
+    let seconds: Vec<f64> = kept_spans.iter().map(|(start, end)| end - start).collect();
+    let labels = cluster::group(&kept, &seconds, &settings.grouping());
     let count = labels.iter().copied().max().map_or(0, |m| m + 1);
-    let pieces: Vec<Piece> = kept_spans.iter().zip(&labels).map(|(&(start, end), &group)| Piece { start, end, group }).collect();
+    let mut pieces: Vec<Piece> = kept_spans.iter().zip(&labels).map(|(&(start, end), &group)| Piece { start, end, group }).collect();
+    // Short turns (0.3-1.2 s): nearest voice by its duration-weighted centroid; they never add a voice.
+    let (short_spans, short_vecs): (Vec<(f64, f64)>, Vec<Vec<f32>>) = short.into_iter().filter_map(|(s, e)| e.map(|e| (s, e))).unzip();
+    let centers = cluster::weighted_centroids(&kept, &labels, &seconds);
+    for (&(start, end), group) in short_spans.iter().zip(cluster::nearest(&short_vecs, &centers)) {
+        pieces.push(Piece { start, end, group });
+    }
+    pieces.sort_by(|a, b| a.start.partial_cmp(&b.start).unwrap_or(std::cmp::Ordering::Equal));
+    let tag = settings.model_tag();
 
     let known = VOICEPRINTS.get(app);
     let triples: Vec<(f64, f64, usize)> = pieces.iter().map(|p| (p.start, p.end, p.group)).collect();
@@ -337,8 +427,9 @@ async fn run_inner<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meet
         let members: Vec<&[f32]> = kept.iter().zip(&labels).filter(|(_, &l)| l == id).map(|(e, _)| e.as_slice()).collect();
         let centroid = cluster::centroid(&members);
         let seconds = pieces.iter().filter(|p| p.group == id).map(|p| p.end - p.start).sum();
-        let matched = cluster::best_match(&centroid, known.people.iter().map(|p| p.embedding.as_slice()), settings.match_threshold);
-        let name = by_time.get(&id).cloned().or_else(|| matched.map(|(i, _)| known.people[i].name.clone()));
+        let people: Vec<&Person> = known.people.iter().filter(|p| p.model == tag).collect();
+        let matched = cluster::best_match(&centroid, people.iter().map(|p| p.embedding.as_slice()), settings.match_threshold);
+        let name = by_time.get(&id).cloned().or_else(|| matched.map(|(i, _)| people[i].name.clone()));
         if let Some(name) = &name {
             // Named by time alignment, or recognised with a clear margin: the voiceprint learns.
             let learn = by_time.contains_key(&id) || matched.is_some_and(|(_, score)| score >= settings.match_threshold + 0.1);
@@ -385,20 +476,49 @@ pub struct GroupView {
 
 #[tauri::command]
 pub async fn voiceprint_settings_get<R: Runtime>(app: AppHandle<R>) -> Settings {
-    SETTINGS.get(&app)
+    settings(&app)
+}
+
+/// Saves the grouping settings (threshold, minimum seconds, voice cap, custom model).
+/// A custom model must exist and load; `enabled` is left as it is.
+#[tauri::command]
+pub async fn voiceprint_set_settings<R: Runtime>(app: AppHandle<R>, settings: Settings) -> Result<Settings, String> {
+    let current = self::settings(&app);
+    let next = Settings { enabled: current.enabled, version: SETTINGS_VERSION, ..settings }.sanitized();
+    if !next.model_path.is_empty() {
+        let path = std::path::PathBuf::from(&next.model_path);
+        if !path.is_file() || path.extension().map_or(true, |e| !e.eq_ignore_ascii_case("onnx")) {
+            return Err("The model must be an existing .onnx file".into());
+        }
+        let probe = path.clone();
+        tokio::task::spawn_blocking(move || -> Result<(), String> {
+            let mut model = model::SpeakerModel::load(&probe)?;
+            model.embed(&vec![0.01_f32; 32_000])?.map(|_| ()).ok_or_else(|| "the model gave no embedding".to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("The model does not work: {}", e))?;
+    }
+    SETTINGS.set(&app, next.clone())?;
+    Ok(next)
 }
 
 /// Turns the step on or off; the model is downloaded by the first job that needs it.
 #[tauri::command]
 pub async fn voiceprint_set_enabled<R: Runtime>(app: AppHandle<R>, enabled: bool) -> Result<(), String> {
-    let mut settings = SETTINGS.get(&app);
+    let mut settings = settings(&app);
     settings.enabled = enabled;
     SETTINGS.set(&app, settings)
 }
 
 #[tauri::command]
 pub async fn voiceprint_list<R: Runtime>(app: AppHandle<R>) -> Vec<PersonView> {
-    VOICEPRINTS.get(&app).people.into_iter().map(|p| PersonView { name: p.name, samples: p.samples, updated: p.updated }).collect()
+    // One entry per name, from the voiceprint of the model in use when there is one.
+    let tag = settings(&app).model_tag();
+    let mut people = VOICEPRINTS.get(&app).people;
+    people.sort_by_key(|p| p.model != tag);
+    let mut seen = std::collections::HashSet::new();
+    people.into_iter().filter(|p| seen.insert(p.name.to_lowercase())).map(|p| PersonView { name: p.name, samples: p.samples, updated: p.updated }).collect()
 }
 
 #[tauri::command]

@@ -867,6 +867,7 @@ pub fn run() {
             teams_speaker::teams_speaker_set_enabled,
             voiceprint::voiceprint_settings_get,
             voiceprint::voiceprint_set_enabled,
+            voiceprint::voiceprint_set_settings,
             voiceprint::voiceprint_list,
             voiceprint::voiceprint_delete,
             voiceprint::voiceprint_meeting_speakers,

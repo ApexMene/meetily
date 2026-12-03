@@ -500,7 +500,38 @@ export function PostMeetingSettings() {
   );
 }
 
-interface VoiceSettingsData { enabled: boolean; clusterThreshold: number; matchThreshold: number }
+interface VoiceSettingsData {
+  enabled: boolean;
+  clusterThreshold: number;
+  matchThreshold: number;
+  minSeconds: number;
+  maxVoices: number;
+  modelPath: string;
+  version: number;
+}
+
+/** A number field that saves on blur or Enter, clamped to [min, max]. */
+function NumberField({ value, min, max, step, unit, onSave, placeholder }: {
+  value: number; min: number; max: number; step?: number; unit?: string; placeholder?: string;
+  onSave: (n: number) => void;
+}) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(placeholder && value === 0 ? '' : String(value)), [value, placeholder]);
+  const commit = () => {
+    const parsed = parseFloat(text);
+    const n = text.trim() === '' && placeholder ? 0 : Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : value;
+    setText(placeholder && n === 0 ? '' : String(n));
+    if (n !== value) onSave(n);
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <Input type="number" min={min} max={max} step={step} value={text} placeholder={placeholder}
+        onChange={(e) => setText(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="w-20 text-right" />
+      {unit && <span className="w-4 text-sm text-muted-foreground">{unit}</span>}
+    </div>
+  );
+}
 interface KnownVoice { name: string; samples: number; updated: string }
 
 /** Transcription tab: recognise remote voices by name (local WeSpeaker voiceprints). */
@@ -524,6 +555,16 @@ export function VoiceRecognitionSettings() {
       toast.error('Could not save the setting', { description: String(e) });
     }
   };
+  const saveGrouping = async (patch: Partial<VoiceSettingsData>) => {
+    try {
+      const next = await invoke<VoiceSettingsData>('voiceprint_set_settings', { settings: { ...settings, ...patch } });
+      setSettings(next);
+      if ('modelPath' in patch) reload();
+    } catch (e) {
+      toast.error('Could not save the setting', { description: String(e) });
+      setSettings({ ...settings });
+    }
+  };
   const remove = async (name: string) => {
     try {
       await invoke('voiceprint_delete', { name });
@@ -542,6 +583,19 @@ export function VoiceRecognitionSettings() {
       >
         <Switch checked={settings.enabled} onCheckedChange={toggle} />
       </Row>
+      <Row title="Voice grouping threshold"
+        help="How alike two parts of speech must be to count as one person (0.05 to 0.95). Lower gives fewer voices. Applies the next time a meeting is analysed.">
+        <NumberField value={settings.clusterThreshold} min={0.05} max={0.95} step={0.05} onSave={(n) => saveGrouping({ clusterThreshold: n })} />
+      </Row>
+      <Row title="Minimum speech per voice"
+        help="A voice with less speech than this joins the most similar voice, so a cough or a short laugh never becomes a new person.">
+        <NumberField value={settings.minSeconds} min={0} max={300} step={1} unit="s" onSave={(n) => saveGrouping({ minSeconds: n })} />
+      </Row>
+      <Row title="Most voices per meeting"
+        help="Empty finds the number by itself. Set it when you know how many people spoke: the most similar voices are merged until it holds.">
+        <NumberField value={settings.maxVoices} min={0} max={50} step={1} placeholder="auto" onSave={(n) => saveGrouping({ maxVoices: Math.round(n) })} />
+      </Row>
+      <ModelPathRow value={settings.modelPath} onSave={(modelPath) => saveGrouping({ modelPath })} />
       <div className="pt-4 border-t border-border">
         <div className="font-medium text-foreground">Known voices</div>
         {voices.length === 0 ? (
@@ -569,6 +623,20 @@ export function VoiceRecognitionSettings() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Custom speaker embedding model: path to an .onnx file, empty for the built-in one. */
+function ModelPathRow({ value, onSave }: { value: string; onSave: (path: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const commit = () => { if (text.trim() !== value) onSave(text.trim()); };
+  return (
+    <Row title="Voice model"
+      help="Empty uses the built-in WeSpeaker ResNet34. Or the full path of another .onnx speaker model with 80-band fbank input (WeSpeaker export). Voices you named are kept per model.">
+      <Input value={text} placeholder="Built-in" spellCheck={false} onChange={(e) => setText(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="w-64 font-mono text-xs" />
+    </Row>
   );
 }
 
