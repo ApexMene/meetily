@@ -58,6 +58,7 @@ pub mod notion_agent; // Fork: recap and tasks in Notion (via Claude Code)
 pub mod post_meeting; // Fork: re-transcription, clean-up and Notion after the meeting
 mod teams_speaker; // Fork: Teams active speaker (optional, off by default)
 mod voiceprint; // Fork: speaker voiceprints (embeddings of the remote voices)
+mod fork_updates; // Fork: proxy for the updater
 mod speakers; // Fork: microphone/system timeline (speakers.json)
 pub mod ask_meetings; // Fork: cross-meeting local Q&A using configured AI provider
 pub mod ollama;
@@ -873,6 +874,7 @@ pub fn run() {
             voiceprint::voiceprint_meeting_speakers,
             voiceprint::voiceprint_name_cluster,
             voiceprint::voiceprint_name_check, // Fork: same name on two voices
+            fork_updates::fork_update_proxy, // Fork: updater behind a PAC-only proxy
             voiceprint::voiceprint_analyze,
             glossary::glossary_settings_get,
             glossary::glossary_settings_set,

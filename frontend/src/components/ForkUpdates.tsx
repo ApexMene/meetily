@@ -4,13 +4,14 @@
 // + idle auto-install (never during a recording).
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { check, Update } from '@tauri-apps/plugin-updater';
+import { Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { useUpdateCheckContext } from '@/components/UpdateCheckProvider';
 import { RecordingStatus, useRecordingState } from '@/contexts/RecordingStateContext';
+import { forkCheck } from '@/lib/forkUpdateCheck'; // Fork: updater through the proxy
 
 const AUTO_INSTALL_KEY = 'fork.autoInstallUpdates';
 const AUTO_INSTALL_EVENT = 'fork-auto-install-updates-changed';
@@ -173,7 +174,7 @@ export function ForkUpdateWatcher() {
     downloadingVersionRef.current = tag;
 
     try {
-      const update = preloadedUpdate ?? await check();
+      const update = preloadedUpdate ?? await forkCheck() /* Fork: proxy */;
       if (unmountedRef.current) return;
 
       if (!update?.available) {
@@ -238,7 +239,7 @@ export function ForkUpdateWatcher() {
           // Avoid showing the same version's toast again; only delegate to the provider
           // if a newer version is available.
           console.log('[ForkUpdates] Checking for a newer update');
-          const update = await check();
+          const update = await forkCheck() /* Fork: proxy */;
           if (unmountedRef.current) return;
 
           if (!update?.available) {

@@ -10,9 +10,10 @@ import {
 } from './ui/dialog';
 import { Button } from './ui/button';
 import { updateService, UpdateInfo, UpdateProgress } from '@/services/updateService';
-import { check, Update } from '@tauri-apps/plugin-updater';
+import { Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { toast } from 'sonner';
+import { forkCheck } from '@/lib/forkUpdateCheck'; // Fork: updater through the proxy
 
 interface UpdateDialogProps {
   open: boolean;
@@ -34,7 +35,7 @@ export function UpdateDialog({ open, onOpenChange, updateInfo }: UpdateDialogPro
       setError(null);
 
       // Get the update object when dialog opens
-      check().then((updateResult) => {
+      forkCheck() /* Fork: proxy */.then((updateResult) => {
         if (updateResult?.available) {
           setUpdate(updateResult);
         } else {
@@ -58,7 +59,7 @@ export function UpdateDialog({ open, onOpenChange, updateInfo }: UpdateDialogPro
     let updateToUse: Update | null = update;
     if (!updateToUse) {
       try {
-        const updateResult = await check();
+        const updateResult = await forkCheck() /* Fork: proxy */;
         if (updateResult?.available) {
           updateToUse = updateResult;
           setUpdate(updateResult);

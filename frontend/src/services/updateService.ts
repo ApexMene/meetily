@@ -5,9 +5,10 @@
  * Provides update checking, downloading, and installation functionality.
  */
 
-import { check, Update } from '@tauri-apps/plugin-updater';
+import { Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { getVersion } from '@tauri-apps/api/app';
+import { forkCheck } from '@/lib/forkUpdateCheck'; // Fork: updater through the proxy
 
 export interface UpdateInfo {
   available: boolean;
@@ -61,7 +62,7 @@ export class UpdateService {
 
     try {
       const currentVersion = await getVersion();
-      const update = await check();
+      const update = await forkCheck() /* Fork: proxy */;
 
       if (update?.available) {
         return {
