@@ -1,11 +1,11 @@
 <div align="center">
   <img src="docs/screenshots/meetily-icon.png" width="92" height="92" alt="Meetily" />
   <h1>Meetily</h1>
-  <p><strong>Local-first meeting recorder, live transcription, and structured notes.</strong><br/>100% offline audio &amp; speech-to-text, Notion &amp; Obsidian native workflows, built-in local MCP server, and a Linear-inspired interface.</p>
+  <p><strong>Records your meetings, transcribes them on your PC and writes the notes.</strong><br/>Audio and speech-to-text never leave the computer. Notes go to Notion, Obsidian or plain Markdown, and a small MCP server lets your AI tools read them.</p>
   <p>
     <a href="https://github.com/ApexMene/meetily/releases"><img src="https://img.shields.io/github/v/release/ApexMene/meetily?include_prereleases&style=flat-square&color=1f2023&labelColor=151618&label=release" alt="Release" /></a>
     <img src="https://img.shields.io/badge/platform-Windows%20(NSIS)-1f2023?style=flat-square&labelColor=151618" alt="Windows" />
-    <img src="https://img.shields.io/badge/processing-100%25%20Local-1f2023?style=flat-square&labelColor=151618" alt="100% Local" />
+    <img src="https://img.shields.io/badge/processing-local-1f2023?style=flat-square&labelColor=151618" alt="Local processing" />
     <img src="https://img.shields.io/badge/integrations-Notion%20%7C%20Obsidian%20%7C%20MCP-1f2023?style=flat-square&labelColor=151618" alt="Integrations" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f2023?style=flat-square&labelColor=151618" alt="MIT License" /></a>
   </p>
@@ -13,7 +13,7 @@
     <a href="https://github.com/ApexMene/meetily/releases"><strong>Download</strong></a> |
     <a href="#interface"><strong>Interface</strong></a> |
     <a href="#capabilities"><strong>Capabilities</strong></a> |
-    <a href="#knowledge-integrations-notion--obsidian--mcp"><strong>Notion &amp; Obsidian</strong></a> |
+    <a href="#3-notion-obsidian-and-mcp"><strong>Notion &amp; Obsidian</strong></a> |
     <a href="mcp-server/README.md"><strong>Local MCP</strong></a> |
     <a href="DESIGN.md"><strong>Design System</strong></a>
   </p>
@@ -31,67 +31,87 @@
   </picture>
 </p>
 
-### Visual Tour
+### Screenshots
 
 | Linear Dark | Neutral Light |
 | :---: | :---: |
-| ![Meetily Overview - Linear Dark](docs/screenshots/overview-dark.png)<br/>**Overview (Linear Dark)** · Weekly stats, 14-day cadence & inline Capture Desk | ![Meetily Overview - Neutral Light](docs/screenshots/overview-light.png)<br/>**Overview (Neutral Light)** · High-contrast monochrome light mode |
-| ![Meetily Settings - Linear Dark](docs/screenshots/settings-dark.png)<br/>**Settings & Obsidian Vault (Dark)** · Notifications, recordings folder & Obsidian vault | ![Meetily Settings - Neutral Light](docs/screenshots/settings-light.png)<br/>**Settings & Obsidian Vault (Light)** · Typographic tabs & instant theme toggle |
-| ![Meetily Calendar - Linear Dark](docs/screenshots/calendar-dark.png)<br/>**Calendar View (Linear Dark)** · Notion-style Week & Month meeting timeline | ![Meetily Tasks - Linear Dark](docs/screenshots/tasks-dark.png)<br/>**Action Items Hub (Linear Dark)** · Cross-meeting tasks with Notion & Obsidian sync |
+| ![Meetily Overview - Linear Dark](docs/screenshots/overview-dark.png)<br/>**Overview (Linear Dark)** · Weekly stats, last 14 days and audio devices | ![Meetily Overview - Neutral Light](docs/screenshots/overview-light.png)<br/>**Overview (Neutral Light)** · Light theme |
+| ![Meetily Settings - Linear Dark](docs/screenshots/settings-dark.png)<br/>**Settings & Obsidian Vault (Dark)** · Notifications, recordings folder, Obsidian vault | ![Meetily Settings - Neutral Light](docs/screenshots/settings-light.png)<br/>**Settings & Obsidian Vault (Light)** · Settings tabs and theme switch |
+| ![Meetily Calendar - Linear Dark](docs/screenshots/calendar-dark.png)<br/>**Calendar View (Linear Dark)** · Meetings by week or month | ![Meetily Tasks - Linear Dark](docs/screenshots/tasks-dark.png)<br/>**Action Items Hub (Linear Dark)** · Action items from every meeting, synced to Notion or Obsidian |
 
 > [!NOTE]
-> Everything—audio capture, speech-to-text, WeSpeaker voiceprints, learned corrections, and global `Ctrl+Alt+R` dictation—runs **100% locally on your PC**. No meeting bot joins your calls.
+> Recording, transcription, voice recognition, learned corrections and `Ctrl+Alt+R` dictation all run on your PC. No bot joins the call.
 
 ---
 
-## Why This Edition
+## How it differs from a meeting bot
 
-| Capability | Meetily (ApexMene) | Cloud Meeting Bots |
+| | Meetily | Cloud meeting bots |
 | :--- | :--- | :--- |
-| **Audio & Speech-to-Text** | 100% local (Parakeet v3 Ultra / Whisper / Custom ONNX) | Uploaded to third-party servers |
-| **Bot in the Call** | None (captures OS audio + mic directly) | Visible bot joins every call |
-| **Speaker Attribution** | Live `You` / `Others` + Teams active speaker; local voiceprints name each remote voice, also when two overlap | Cloud diarization after call |
-| **Post-Meeting Editing** | Continue recording, Merge meetings, Trim segments, Edit lines & speakers in place | Limited or unavailable |
-| **Global Dictation** | Local `Ctrl+Alt+R` dictation in any app (glossary, snippets, history) | Not included |
-| **Privacy** | 100% offline + optional hide from screen sharing / screenshots | Cloud audio upload |
-| **Knowledge Sync** | Your choice: **Notion**, **Obsidian Vault**, or `.md` | Locked to proprietary workspace |
-| **AI Agent Access** | Built-in zero-dependency **Local MCP Server** | Paid API / cloud webhooks |
-| **Interface** | Linear-inspired Dark & Light UI, `Ctrl+K` palette | Web dashboard |
+| Speech-to-text | On your PC (Parakeet v3 Ultra, Whisper or your own ONNX model) | On the vendor's servers |
+| In the call | Nothing joins: it records the system audio and your microphone | A bot joins every call |
+| Who spoke | `You` / `Others` live, the Teams active speaker, and voices you named once | Diarization after the call, in the cloud |
+| After the meeting | Continue recording, merge meetings, cut parts, fix lines and speakers | Usually not possible |
+| Dictation | `Ctrl+Alt+R` in any app, with your glossary and snippets | Not included |
+| Privacy | Offline; can hide its windows from screen sharing and screenshots | Audio uploaded |
+| Notes | Notion, an Obsidian vault or `.md` files | The vendor's workspace |
+| AI tools | Local read-only MCP server | Paid API or webhooks |
 
 ---
 
 ## Capabilities
 
-### 1. Capture & Live Transcription
-- **Local ASR Engines**: Runs Parakeet v3 Ultra (`parakeet-tdt-0.6b-v3-ultra-onnx`) and Parakeet v3 for real-time low-latency transcription, with full support for local Whisper and custom Hugging Face / ONNX models.
-- **Live Speaker Attribution & Voiceprint Diarization**: Displays `You` (microphone) and `Others` (system audio) live as segments appear, surfaces the specific colleague's name via the Windows Teams active-speaker reader, and identifies known voices in real time on Meet, Zoom, or room audio using local WeSpeaker ONNX voiceprints.
-- **Live Bookmarks (`Ctrl+M`)**: Press `Ctrl+M` (or click `Bookmark` during a call) to mark key decisions and critical numbers directly in the live transcript and prioritize them in the AI summary.
-- **Tag as Important (right click)**: Right-click a live line to tag it, or select a few words to tag only those. Tags are stored in the text as `[IMPORTANT]` / `[IMPORTANT: words]`, highlighted in the transcript, and given priority by the clean-up, the summary and the Notion agent.
-- **Voice Recognition with Names (local)**: Turn it on in `Settings -> Transcription -> Voice recognition`. After the meeting, pyannote segmentation-3.0 splits the computer audio into turns of one voice, also when people talk over each other, and WeSpeaker voiceprints group them. Name a voice once in `Meeting details -> Speakers…` (`Other 2` → `Anna Rossi`) and Meetily recognises that person in the next meetings, live and after the call. A line with two voices shows both (`Anna Rossi + Marco Bianchi`). The transcript, Obsidian export, copy and the AI prompts use those names. Models: about 32 MB in total, downloaded on first use, everything runs on this PC.
-- **Corrections that Learn**: Select a misheard word in a transcript line, right-click `Correct…` and type the right one (`scelto` → `shift`). The line is fixed and Meetily keeps the words around it: on new lines the correction is applied only when the topic matches, so an ordinary `scelto` stays `scelto` (or set it to `Always`). Manage them in `Settings -> Transcription -> Glossary`.
-- **Fix Saved Meetings in Place**: In Meeting details, right-click a line to tag it as important, correct a word, or `Change speaker…` (any name, also for your own microphone lines).
-- **Hidden from Screen Sharing**: `Settings -> General -> Privacy` keeps Meetily's windows out of Teams/Zoom screen sharing, screenshots and recordings.
-- **Automatic Meetings & Retention**: `Settings -> General -> Automatic Meetings` auto-starts recording when Teams, Zoom, or a browser call uses the microphone, shows a floating timer/stop bar, supports a global start/stop shortcut, and can auto-prune old audio while keeping transcripts and summaries.
-- **Local Dictation (`Ctrl+Alt+R`)**: Press `Ctrl+Alt+R` in any app (hold to talk or tap to toggle, tap again immediately to cancel) to transcribe locally with your meeting model, apply your glossary and learned corrections, expand snippets, and paste at the cursor. Configure shortcut, snippets, and history in `Settings -> General -> Dictation`.
-- **Inline Capture Desk**: Switch microphone and system audio devices directly from the Overview dashboard before starting a session.
-- **Recording Guard**: Silent-channel alerts, hardware-swap gap markers, and crash-safe atomic audio checkpoints with automatic recovery.
+### 1. Recording and live transcription
 
-> [!TIP]
-> With **Local Dictation (`Ctrl+Alt+R`)**, you can **tap** to start and tap again to paste, **hold** to talk and release to paste, or **tap twice quickly** to cancel. Your previous clipboard is restored automatically.
+Transcription runs locally with Parakeet v3 Ultra (`parakeet-tdt-0.6b-v3-ultra-onnx`) or Parakeet v3. Local Whisper and custom Hugging Face or ONNX models work too.
 
-### 2. Meeting Organization, Editing & Playback
-- **Date-Grouped Sidebar & Notion-Style Calendar**: Sidebar automatically groups meetings by `Today`, `Yesterday`, `Previous 7 days`, `Previous 30 days`, and month so renaming a call never loses its date; toggle `List | Calendar` in Overview for full **Week** and **Month** calendar views.
-- **Ask Your Meetings (Cross-Meeting Local Q&A)**: Ask questions across your entire local meeting history directly from the Overview using your configured AI provider (Claude Code, Claude, Ollama, OpenAI, Groq, OpenRouter) with clickable `[MM:SS]` citations that jump straight to that moment.
-- **Continue Recording, Merge & Trim**: Resume recording directly into an existing saved meeting (FFmpeg concat + `speakers.json` merge), Ctrl+click meetings in the sidebar to merge multi-part sessions, or remove off-topic segments from both transcript and audio.
-- **Synced Audio Playback & Fast Review**: Click any `[MM:SS]` transcript timestamp to jump and play local meeting audio (`1x` - `2x`), search inline inside transcripts with match highlighting, and click-to-rename titles directly in the top breadcrumb bar.
+While you talk, each line shows `You` (microphone) or `Others` (computer audio). On Teams for Windows the name of the colleague who is speaking comes from the active-speaker indicator. On Meet, Zoom or a meeting room, voices you have already named are recognised by their voiceprint.
 
-### 3. Knowledge Integrations (Notion | Obsidian | MCP)
-Choose the workflow that fits your stack, or combine them:
+Press `Ctrl+M`, or click `Bookmark`, to mark a decision or a number in the live transcript; the summary gives it priority. Right-click a line to tag it as important, or select a few words to tag only those. Tags are saved in the text as `[IMPORTANT]` or `[IMPORTANT: words]` and the clean-up, the summary and the Notion agent all read them.
 
-- **Action Items Hub (`/tasks`)**: Linear-inspired *My Issues* view aggregating action items across all meeting summaries, with completion checkboxes, 1-click **Sync to Notion** / **Open in Notion**, and 1-click **Export Obsidian Tasks**.
-- **Obsidian Vault (1-Click + Auto-Save)**: Configure your local vault path in `Settings -> General` to export any meeting as `YYYY-MM-DD <Title>.md` with YAML frontmatter, or enable **Auto-Save** to write notes automatically whenever a summary completes.
-- **Notion Sync**: Push structured summaries and action items directly to your Notion workspace.
-- **Built-in Local MCP Server**: Give Claude Code, Antigravity, Cursor, or any MCP client read-only access to your local SQLite database with zero cloud hosting and zero external dependencies.
+#### Voice recognition
+
+Turn it on in `Settings -> Transcription -> Voice recognition`. After the meeting, pyannote segmentation-3.0 cuts the computer audio into turns of one voice, also where people overlap, and WeSpeaker voiceprints group the turns by person. Short turns (down to 0.3 s) go to the closest voice, so quick replies are attributed too, but they never create a new person.
+
+Name a voice once in `Meeting details -> Speakers…` (`Other 2` becomes `Anna Rossi`) and Meetily recognises that person in later meetings, live and after the call. A line with two voices shows both (`Anna Rossi + Marco Bianchi`). The transcript, the Obsidian export, copy and the AI prompts use the names.
+
+The same settings card has four optional values: how alike two parts of speech must be to count as one person (default 0.35), the minimum speech per voice (10 s; less joins the closest voice), the most voices in a meeting (empty means automatic), and the path of a different ONNX speaker model. Named voices are kept per model. The models are about 32 MB, download on first use and run on this PC.
+
+#### Corrections and fixes
+
+Select a misheard word, right-click `Correct…` and type the right one (`scelto` → `shift`). Meetily fixes the line and remembers the words around it, so on new lines the correction only applies when the topic matches and an ordinary `scelto` stays `scelto`. You can also set a correction to `Always`. The list is in `Settings -> Transcription -> Glossary`.
+
+In Meeting details you can right-click a saved line to tag it, correct a word or `Change speaker…`, including on your own microphone lines.
+
+#### Around the recording
+
+- `Settings -> General -> Privacy` keeps Meetily's windows out of Teams and Zoom screen sharing, screenshots and recordings.
+- `Settings -> General -> Automatic Meetings` starts recording when Teams, Zoom or a browser call opens the microphone, shows a small timer with a stop button, adds a global start/stop shortcut, and can delete old audio while keeping transcripts and summaries.
+- The Overview lets you pick the microphone and the system audio device before you start.
+- A guard warns when a channel goes silent, marks gaps when a device changes, and saves the audio in checkpoints so a crash does not lose the meeting.
+
+#### Dictation
+
+Press `Ctrl+Alt+R` in any app to dictate with your meeting model. The text goes through your glossary, corrections and snippets and is pasted at the cursor. Tap to start and tap again to paste, hold to talk and release to paste, or tap twice quickly to cancel; your clipboard is put back afterwards. Shortcut, snippets and history are in `Settings -> General -> Dictation`.
+
+### 2. Finding, editing and replaying meetings
+
+The sidebar groups meetings by `Today`, `Yesterday`, `Previous 7 days`, `Previous 30 days` and month, so a renamed call keeps its date. `List | Calendar` in the Overview switches to a week or month calendar.
+
+From the Overview you can ask a question across all your meetings with the AI provider you set up (Claude Code, Claude, Ollama, OpenAI, Groq or OpenRouter). Answers cite `[MM:SS]` moments you can click.
+
+You can continue recording into a saved meeting, Ctrl+click meetings in the sidebar to merge the parts of one session, or cut an off-topic part from both transcript and audio.
+
+Click a `[MM:SS]` timestamp to play the audio from there (`1x` to `2x`). Search inside a transcript highlights the matches, and the title can be renamed from the bar at the top.
+
+### 3. Notion, Obsidian and MCP
+
+Use one, or several:
+
+- `/tasks` collects the action items of every summary in one list, with checkboxes, `Sync to Notion` / `Open in Notion` and `Export Obsidian Tasks`.
+- Set your vault path in `Settings -> General` to export a meeting as `YYYY-MM-DD <Title>.md` with YAML frontmatter, or turn on auto-save to write the note each time a summary finishes.
+- Notion sync sends summaries and action items to your workspace.
+- The local MCP server gives Claude Code, Antigravity, Cursor or any MCP client read-only access to the meetings database.
 
 ### 4. Architecture
 
@@ -120,17 +140,18 @@ flowchart LR
   B --> D["Speaker Attribution + Voiceprint"]:::engine
   C --> E[("Local SQLite + Audio Folder")]:::store
   D --> E
-  E --> F["Linear Desktop UI (Tauri + Next.js)"]:::surface
+  E --> F["Desktop UI (Tauri + Next.js)"]:::surface
   E --> G["Local MCP Server (stdio JSON-RPC)"]:::surface
   F --> H["Obsidian Vault | Notion | Markdown"]:::surface
   G --> I["Claude Code | Antigravity | Cursor"]:::surface
 ```
 
+
 ---
 
-## Local MCP Server
+## Local MCP server
 
-Connect any MCP-compatible AI assistant directly to your local Meetily SQLite database (Python 3 stdlib only, zero external packages, zero server hosting):
+The server is a single Python 3 file that uses only the standard library and reads your local Meetily database:
 
 ```json
 {
@@ -143,38 +164,38 @@ Connect any MCP-compatible AI assistant directly to your local Meetily SQLite da
 }
 ```
 
-Exposed read-only tools: `list_meetings` | `get_meeting` | `search_transcripts` | `get_meeting_stats` | `export_meeting_markdown`.
-See [`mcp-server/README.md`](mcp-server/README.md) for `MEETILY_DB_PATH` and WSL/Windows configuration.
+Read-only tools: `list_meetings`, `get_meeting`, `search_transcripts`, `get_meeting_stats`, `export_meeting_markdown`.
+[`mcp-server/README.md`](mcp-server/README.md) explains `MEETILY_DB_PATH` and the WSL/Windows setup.
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard shortcuts
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Ctrl + K` / `Cmd + K` | Open Command Palette (jump to meetings, start recording, switch theme) |
-| `Ctrl + Click` (Sidebar) | Select multiple meetings to merge |
+| `Ctrl + K` / `Cmd + K` | Command palette: open a meeting, start recording, switch theme |
+| `Ctrl + Click` (sidebar) | Select meetings to merge |
 | `Ctrl + M` / `Cmd + M` | Bookmark the current moment while recording |
-| `Ctrl + Alt + R` | Dictate in any app using your local model (tap to toggle, hold to talk, quick second tap to cancel; customizable in `Settings -> General -> Dictation`) |
-| *Custom global shortcut* | Start or stop meeting recording from any app (configured in `Settings -> General -> Automatic Meetings`) |
+| `Ctrl + Alt + R` | Dictate in any app (tap to toggle, hold to talk, quick second tap to cancel; change it in `Settings -> General -> Dictation`) |
+| Your own shortcut | Start or stop a meeting recording from any app (`Settings -> General -> Automatic Meetings`) |
 | Right click (live line) | Tag the line, or the selected words, as important |
-| Right click (saved line) | Tag as important, teach a glossary correction (`Correct…`), or change speaker |
-| `Enter` / `Esc` (Title) | Save or cancel inline title rename in Meeting Details |
+| Right click (saved line) | Tag as important, add a correction (`Correct…`) or change speaker |
+| `Enter` / `Esc` (title) | Save or cancel the new title in Meeting details |
 
 ---
 
 ## Installation (Windows)
 
-1. Download the latest NSIS installer (`meetily_<version>_x64-setup.exe`) from **[GitHub Releases](https://github.com/ApexMene/meetily/releases)**.
-2. Run the installer and select your audio devices on the Overview Capture Desk.
-3. Future updates are delivered automatically via the built-in updater.
+1. Download the latest installer (`meetily_<version>_x64-setup.exe`) from [GitHub Releases](https://github.com/ApexMene/meetily/releases).
+2. Run it, then pick your audio devices in the Overview.
+3. Updates arrive through the built-in updater.
 
-For local builds, release workflows, and fork internals, see [`FORK.md`](FORK.md) and [`docs/fork/meeting-edit.md`](docs/fork/meeting-edit.md).
+Local builds, release workflows and fork details are in [`FORK.md`](FORK.md) and [`docs/fork/meeting-edit.md`](docs/fork/meeting-edit.md).
 
 ---
 
-## Maintainer & Credits
+## Maintainer and credits
 
-- **Maintainer**: [Gianluca Meneghetti (@ApexMene)](https://github.com/ApexMene)
-- **Thanks & Contributions**: [@LeoRock-13](https://github.com/LeoRock-13) | [@AlessandroKuz](https://github.com/AlessandroKuz)
-- **Upstream**: Originally forked from [Zackriya-Solutions/meetily](https://github.com/Zackriya-Solutions/meetily) | Licensed under [MIT](LICENSE).
+- Maintainer: [Gianluca Meneghetti (@ApexMene)](https://github.com/ApexMene)
+- Thanks to [@LeoRock-13](https://github.com/LeoRock-13) and [@AlessandroKuz](https://github.com/AlessandroKuz)
+- Forked from [Zackriya-Solutions/meetily](https://github.com/Zackriya-Solutions/meetily), MIT [license](LICENSE)
