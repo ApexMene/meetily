@@ -73,7 +73,9 @@ Press `Ctrl+M`, or click `Bookmark`, to mark a decision or a number in the live 
 
 Turn it on in `Settings -> Transcription -> Voice recognition`. After the meeting, pyannote segmentation-3.0 cuts the computer audio into turns of one voice, also where people overlap, and WeSpeaker voiceprints group the turns by person. Short turns (down to 0.3 s) go to the closest voice, so quick replies are attributed too, but they never create a new person.
 
-Name a voice once in `Meeting details -> Speakers…` (`Other 2` becomes `Anna Rossi`) and Meetily recognises that person in later meetings, live and after the call. A line with two voices shows both (`Anna Rossi + Marco Bianchi`). The transcript, the Obsidian export, copy and the AI prompts use the names.
+Name a voice once in `Meeting details -> Speakers…` (`Other 2` becomes `Anna Rossi`) and Meetily recognises that person in later meetings, live and after the call. A line with two voices shows both (`Anna Rossi + Marco Bianchi`), and a line where you and a remote participant both speak shows `You + Anna Rossi` (or `You + Others`). The transcript, the Obsidian export, copy and the AI prompts use the names.
+
+Click a voice in `Speakers…` to jump to its first line; click a name in the transcript to jump to the next line by the same speaker. When you give a voice a name that is already taken, by another voice of the same meeting or by a voice from earlier meetings that sounds different, Meetily asks whether it is the same person. `Same person` merges the two voices; `Different person` asks you to add a detail (`Marco Rossi`, `Marco (Sales)`), so two people with the same first name never share a voiceprint.
 
 The same settings card has four optional values: how alike two parts of speech must be to count as one person (default 0.35), the minimum speech per voice (10 s; less joins the closest voice), the most voices in a meeting (empty means automatic), and the path of a different ONNX speaker model. Named voices are kept per model. The models are about 32 MB, download on first use and run on this PC.
 

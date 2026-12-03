@@ -23,6 +23,7 @@ import {
   readCachedDetectedSummaryLanguage,
 } from '@/lib/summary-language-preferences';
 import { parseSummaryContent, readSummaryMetadata } from '@/lib/summary-content';
+import { speakerPrefix } from '@/lib/speakers'; // Fork
 
 async function resolveSummaryLanguage(
   meetingId: string,
@@ -283,7 +284,7 @@ export function useSummaryGeneration({
         };
         const lines = (transcripts || []).map((t) => {
           const ts = formatTime(t.audio_start_time, t.timestamp);
-          const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ` **${(t as { speaker_name?: string | null }).speaker_name || 'Others'}:**` : '';
+          const spk = speakerPrefix(t.speaker, (t as { speaker_name?: string | null }).speaker_name); // Fork: also 'both'
           return `- \`${ts}\`${spk} ${t.text.trim()}`;
         });
         void exportNoteToObsidianVault(vaultPath, {

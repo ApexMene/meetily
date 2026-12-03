@@ -917,6 +917,8 @@ pub async fn api_get_meeting_transcripts<R: Runtime>(
                 .map(|t| {
                     let speaker_name = overrides.get(&t.id).cloned().or_else(|| match (t.speaker.as_deref(), t.audio_start_time, t.audio_end_time) {
                         (Some("system"), Some(start), Some(end)) => voices.who(start, end),
+                        // Fork: the user and a remote voice in the same line
+                        (Some("both"), Some(start), Some(end)) => Some(format!("You + {}", voices.who(start, end).unwrap_or_else(|| "Others".into()))),
                         _ => None,
                     });
                     MeetingTranscript {

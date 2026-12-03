@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Bookmark, Copy, PenLine, Star, StarOff, UserRound } from "lucide-react";
 import { hasImportant, splitForDisplay } from "@/lib/transcriptTags";
 import { TranscriptSegmentData } from "@/types";
+import { speakerLabel as labelOf, SpeakerSource } from "@/lib/speakers"; // Fork
 
 export interface VirtualizedTranscriptViewProps {
     /** Transcript segments to display */
@@ -48,6 +49,10 @@ export interface VirtualizedTranscriptViewProps {
     onCorrect?: (id: string, wrong: string, right: string, line: string) => void;
     /** Fork: right-click "Change speaker…" (saved meetings); empty name = automatic. */
     onSetSpeaker?: (id: string, name: string) => void;
+    /** Fork: click on a speaker badge (the panel jumps to that speaker's next line). */
+    onSpeakerClick?: (id: string) => void;
+    /** Fork: scroll to this line and highlight it; a new nonce repeats the jump. */
+    jumpTo?: { id: string; nonce: number } | null;
 }
 
 // Threshold for enabling virtualization (below this, use simple rendering)
@@ -209,12 +214,14 @@ const TranscriptSegment = memo(function TranscriptSegment({
     onToggleImportant,
     onCorrect,
     onSetSpeaker,
+    onSpeakerClick,
+    highlighted,
 }: {
     id: string;
     timestamp: number;
     text: string;
     confidence?: number;
-    speaker?: 'mic' | 'system' | null;
+    speaker?: SpeakerSource | null;
     speakerName?: string | null;
     isStreaming: boolean;
     showConfidence: boolean;
@@ -223,6 +230,8 @@ const TranscriptSegment = memo(function TranscriptSegment({
     onToggleImportant?: (id: string, phrase?: string) => void;
     onCorrect?: (id: string, wrong: string, right: string, line: string) => void;
     onSetSpeaker?: (id: string, name: string) => void;
+    onSpeakerClick?: (id: string) => void;
+    highlighted?: boolean;
 }) {
     const [menu, setMenu] = useState<{ x: number; y: number; selection: string } | null>(null);
     const closeMenu = useCallback(() => setMenu(null), []);
@@ -233,7 +242,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
         ? text.trim().replace(/^\[BOOKMARK\]\s*/i, '') || 'Key moment marked'
         : (cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text));
     const content = renderTaggedText(rawDisplayText, searchQuery);
-    const speakerLabel = speaker === 'mic' ? (speakerName || 'You') : (speakerName || 'Others');
+    const speakerLabel = labelOf(speaker, speakerName); // Fork: also "You + Others"
 
     const onContextMenu = (e: React.MouseEvent) => {
         if ((!onToggleImportant && !onCorrect && !onSetSpeaker) || isStreaming) return;
@@ -269,9 +278,9 @@ const TranscriptSegment = memo(function TranscriptSegment({
         <div
             id={`segment-${id}`}
             onContextMenu={onContextMenu}
-            className={`group py-2 px-2 -mx-2 rounded-lg transition-colors border-l-2 ${
+            className={`group py-2 px-2 -mx-2 rounded-lg transition-colors duration-500 border-l-2 ${
                 lineImportant ? 'border-l-rec bg-rec/[0.04] hover:bg-rec/[0.07]' : 'border-l-transparent hover:bg-raised/40'
-            }`}
+            } ${highlighted ? '!bg-raised' : ''}`}
         >
             {menu && (
                 <SegmentMenu
@@ -316,16 +325,29 @@ const TranscriptSegment = memo(function TranscriptSegment({
                     </TooltipContent>
                 </Tooltip>
                 <div className="flex-1 min-w-0">
-                    {(speaker || speakerName) && (
-                        // Fork: microphone = you, system audio = colleague name (Teams) or Others
-                        <span className={`inline-block mr-2 rounded px-1.5 py-0.5 text-[11px] font-medium align-middle border ${
+                    {(speaker || speakerName) && (() => {
+                        // Fork: microphone = you, system audio = colleague name (Teams) or Others;
+                        // a click jumps to the same speaker's next line.
+                        const badge = `inline-block mr-2 rounded px-1.5 py-0.5 text-[11px] font-medium align-middle border ${
                             speaker === 'mic'
                                 ? 'bg-rec/10 text-rec border-rec/20'
-                                : 'bg-raised text-foreground/80 border-border'
-                        }`}>
-                            {speakerLabel}
-                        </span>
-                    )}
+                                : speaker === 'both'
+                                    ? 'bg-raised text-foreground/80 border-rec/30'
+                                    : 'bg-raised text-foreground/80 border-border'
+                        }`;
+                        return onSpeakerClick && !isStreaming ? (
+                            <button
+                                type="button"
+                                onClick={() => onSpeakerClick(id)}
+                                title={`Next line by ${speakerLabel}`}
+                                className={`${badge} cursor-pointer hover:border-foreground/30 transition-colors`}
+                            >
+                                {speakerLabel}
+                            </button>
+                        ) : (
+                            <span className={badge}>{speakerLabel}</span>
+                        );
+                    })()}
                     {lineImportant && (
                         <span className="inline-flex items-center gap-1 mr-2 text-[11px] font-medium text-rec align-middle">
                             <Star className="w-3 h-3 fill-current" strokeWidth={1.5} />Important
@@ -363,6 +385,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     onToggleImportant,
     onCorrect,
     onSetSpeaker,
+    onSpeakerClick,
+    jumpTo,
 }) => {
     // Create scroll ref first - shared between virtualizer and auto-scroll hook
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -462,6 +486,23 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     // Use simple rendering for small lists, virtualization for large lists
     const useVirtualization = segments.length >= VIRTUALIZATION_THRESHOLD;
 
+    // Fork: jump to a line (speaker names), then highlight it for a moment.
+    const [highlightId, setHighlightId] = useState<string | null>(null);
+    useEffect(() => {
+        if (!jumpTo) return;
+        const index = segments.findIndex((s) => s.id === jumpTo.id);
+        if (index < 0) return;
+        if (useVirtualization) {
+            virtualizer.scrollToIndex(index, { align: 'center' });
+        } else {
+            document.getElementById(`segment-${jumpTo.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+        setHighlightId(jumpTo.id);
+        const timer = setTimeout(() => setHighlightId(null), 1600);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [jumpTo]);
+
     return (
         <div ref={scrollRef} className="flex flex-col h-full overflow-y-auto px-4 py-2">
             {/* Recording Status Bar - Sticky at top, always visible when recording */}
@@ -554,6 +595,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         onToggleImportant={onToggleImportant}
                                         onCorrect={onCorrect}
                                         onSetSpeaker={onSetSpeaker}
+                                        onSpeakerClick={onSpeakerClick}
+                                        highlighted={highlightId === segment.id}
                                     />
                                 </div>
                             );
@@ -617,6 +660,8 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         onToggleImportant={onToggleImportant}
                                         onCorrect={onCorrect}
                                         onSetSpeaker={onSetSpeaker}
+                                        onSpeakerClick={onSpeakerClick}
+                                        highlighted={highlightId === segment.id}
                                     />
                                 </motion.div>
                             );

@@ -212,6 +212,32 @@ pub fn load_ids(folder: &Path) -> Ids {
 }
 
 impl Ids {
+    /// Start of the first piece of a voice: where the transcript jumps when its name is clicked.
+    fn first(&self, group: usize) -> Option<f64> {
+        self.pieces.iter().filter(|p| p.group == group).map(|p| p.start).min_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
+    }
+
+    /// Another voice of this meeting already called `name` (case ignored).
+    fn same_name(&self, group: usize, name: &str) -> Option<usize> {
+        self.groups.iter().find(|g| g.id != group && g.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name))).map(|g| g.id)
+    }
+
+    /// Moves the pieces of `from` into `into`: one voice, centroid weighted by speech time.
+    fn merge(&mut self, from: usize, into: usize) -> Result<(), String> {
+        let source = self.groups.iter().find(|g| g.id == from).cloned().ok_or("Voice not found")?;
+        let target = self.groups.iter_mut().find(|g| g.id == into).ok_or("Voice not found")?;
+        if target.centroid.len() == source.centroid.len() {
+            let (a, b) = (target.seconds.max(0.1) as f32, source.seconds.max(0.1) as f32);
+            let mut mixed: Vec<f32> = target.centroid.iter().zip(&source.centroid).map(|(x, y)| x * a + y * b).collect();
+            cluster::normalize(&mut mixed);
+            target.centroid = mixed;
+        }
+        target.seconds += source.seconds;
+        self.pieces.iter_mut().filter(|p| p.group == from).for_each(|p| p.group = into);
+        self.groups.retain(|g| g.id != from);
+        Ok(())
+    }
+
     /// Name (or neutral label) of who speaks in `start..end`. Two names ("Anna + Marco") when a
     /// second voice also takes a real part of the line, for example when they talk over each other.
     pub fn who(&self, start: f64, end: f64) -> Option<String> {
@@ -239,11 +265,13 @@ pub fn hint_tag(source: crate::speakers::Source, ids: &Ids, start: Option<f64>, 
         (Source::System, Some(start), Some(end)) => {
             ids.who(start, end).map(|name| if ids.overlapped(start, end) { format!("{} (talking over each other)", name) } else { name })
         }
+        (Source::Both, Some(start), Some(end)) => ids.who(start, end),
         _ => None,
     };
-    match who {
-        Some(name) => format!("[system: {}]", name.replace(['[', ']', '\n'], " ")),
-        None => source.tag().to_string(),
+    match (source, who) {
+        (Source::Both, Some(name)) => format!("[mic + system: {}]", name.replace(['[', ']', '\n'], " ")),
+        (_, Some(name)) => format!("[system: {}]", name.replace(['[', ']', '\n'], " ")),
+        (_, None) => source.tag().to_string(),
     }
 }
 
@@ -318,6 +346,8 @@ async fn analyze<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meetin
     let Some(folder) = folder.and_then(|(f,)| f).filter(|f| !f.trim().is_empty()).map(std::path::PathBuf::from) else {
         return Err("meeting folder not found".into());
     };
+    // Fork: older meetings get the newer labels too (e.g. "both" for lines with you and a remote voice).
+    crate::speakers::tag_meeting(pool, meeting_id, folder.as_path()).await;
     let started = std::time::Instant::now();
     let groups = run_inner(app, pool, meeting_id, folder.as_path(), &settings).await?;
     log::info!("voiceprint: {} voices in {} ({:.0}s)", groups, meeting_id, started.elapsed().as_secs_f64());
@@ -472,6 +502,14 @@ pub struct GroupView {
     label: String,
     name: Option<String>,
     seconds: f64,
+    /// Fork: start of the voice's first piece (seconds), for "jump to the first line".
+    first: Option<f64>,
+}
+
+impl GroupView {
+    fn of(ids: &Ids, g: &Group) -> Self {
+        GroupView { id: g.id, label: g.label.clone(), name: g.name.clone(), seconds: g.seconds, first: ids.first(g.id) }
+    }
 }
 
 #[tauri::command]
@@ -542,7 +580,8 @@ async fn meeting_folder<R: Runtime>(app: &AppHandle<R>, meeting_id: &str) -> Res
 #[tauri::command]
 pub async fn voiceprint_meeting_speakers<R: Runtime>(app: AppHandle<R>, meeting_id: String) -> Result<Vec<GroupView>, String> {
     let folder = meeting_folder(&app, &meeting_id).await?;
-    Ok(load_ids(&folder).groups.into_iter().map(|g| GroupView { id: g.id, label: g.label, name: g.name, seconds: g.seconds }).collect())
+    let ids = load_ids(&folder);
+    Ok(ids.groups.iter().map(|g| GroupView::of(&ids, g)).collect())
 }
 
 /// Finds the voices of a saved meeting on request (button in Meeting details).
@@ -554,14 +593,87 @@ pub async fn voiceprint_analyze<R: Runtime>(app: AppHandle<R>, meeting_id: Strin
     voiceprint_meeting_speakers(app, meeting_id).await
 }
 
-/// Names a voice of a meeting; the voiceprint is kept for the next meetings.
+/// Who else is already called `name`, so the user can say whether it is the same person.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NameCheck {
+    /// Label of another voice of this meeting with the same name.
+    same_meeting: Option<String>,
+    /// A saved voiceprint has this name and does not sound like this voice.
+    known_elsewhere: bool,
+}
+
+/// Fork: checks a name before `voiceprint_name_cluster`. Two people can share a first name, so
+/// the same name is never merged without asking.
 #[tauri::command]
-pub async fn voiceprint_name_cluster<R: Runtime>(app: AppHandle<R>, meeting_id: String, group: usize, name: String) -> Result<(), String> {
+pub async fn voiceprint_name_check<R: Runtime>(app: AppHandle<R>, meeting_id: String, group: usize, name: String) -> Result<NameCheck, String> {
+    let name = valid_name(&name).ok_or("Invalid name")?;
+    let folder = meeting_folder(&app, &meeting_id).await?;
+    let ids = load_ids(&folder);
+    let entry = ids.groups.iter().find(|g| g.id == group).ok_or("Voice not found")?;
+    let same_meeting = ids.same_name(group, &name).and_then(|id| ids.groups.iter().find(|g| g.id == id)).map(|g| g.label.clone());
+    let settings = settings(&app);
+    let tag = settings.model_tag();
+    let store = VOICEPRINTS.get(&app);
+    let saved: Vec<&Person> = store.people.iter().filter(|p| p.model == tag && p.name.eq_ignore_ascii_case(&name)).collect();
+    let known_elsewhere = !saved.is_empty() && !saved.iter().any(|p| cluster::cosine(&entry.centroid, &p.embedding) >= settings.match_threshold);
+    Ok(NameCheck { same_meeting, known_elsewhere })
+}
+
+/// Names a voice of a meeting; the voiceprint is kept for the next meetings. When another voice
+/// of the meeting already has the name, `merge` must be true (the user said it is the same
+/// person): the two voices become one.
+#[tauri::command]
+pub async fn voiceprint_name_cluster<R: Runtime>(app: AppHandle<R>, meeting_id: String, group: usize, name: String, merge: Option<bool>) -> Result<(), String> {
     let name = valid_name(&name).ok_or("Invalid name")?;
     let folder = meeting_folder(&app, &meeting_id).await?;
     let mut ids = load_ids(&folder);
     let entry = ids.groups.iter_mut().find(|g| g.id == group).ok_or("Voice not found")?;
-    enroll(&app, &name, &entry.centroid)?;
-    entry.name = Some(name);
+    let centroid = entry.centroid.clone();
+    entry.name = Some(name.clone());
+    if let Some(other) = ids.same_name(group, &name) {
+        if merge != Some(true) {
+            return Err(format!("Another voice of this meeting is already called {}", name));
+        }
+        ids.merge(group, other)?;
+    }
+    enroll(&app, &name, &centroid)?;
     crate::fork_store::write_json(&folder.join(IDS_FILE), &ids).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ids() -> Ids {
+        let group = |id: usize, name: Option<&str>, seconds: f64, centroid: Vec<f32>| Group { id, label: format!("Other {}", id + 1), name: name.map(str::to_string), seconds, centroid };
+        Ids {
+            groups: vec![group(0, Some("Marco"), 30.0, vec![1.0, 0.0]), group(1, None, 10.0, vec![0.0, 1.0])],
+            pieces: vec![Piece { start: 5.0, end: 20.0, group: 0 }, Piece { start: 2.0, end: 4.0, group: 1 }, Piece { start: 30.0, end: 38.0, group: 1 }],
+            overlaps: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn finds_the_first_piece_and_the_same_name() {
+        let ids = ids();
+        assert_eq!(ids.first(1), Some(2.0));
+        assert_eq!(ids.first(7), None);
+        assert_eq!(ids.same_name(1, "marco"), Some(0));
+        assert_eq!(ids.same_name(0, "Marco"), None, "a voice does not clash with itself");
+        assert_eq!(ids.same_name(1, "Marco Rossi"), None);
+    }
+
+    #[test]
+    fn merges_two_voices_into_one() {
+        let mut ids = ids();
+        ids.merge(1, 0).unwrap();
+        assert_eq!(ids.groups.len(), 1);
+        assert_eq!(ids.groups[0].seconds, 40.0);
+        assert!(ids.pieces.iter().all(|p| p.group == 0));
+        assert_eq!(ids.first(0), Some(2.0));
+        let c = &ids.groups[0].centroid;
+        assert!(c[0] > c[1] && c[1] > 0.0, "weighted by speech time: {:?}", c);
+        assert!(ids.who(30.0, 38.0).as_deref() == Some("Marco"));
+    }
 }

@@ -128,6 +128,7 @@ pub async fn api_ask_meetings<R: Runtime>(
         let spk_prefix = match speaker.as_deref() {
             Some("mic") => "You: ",
             Some("system") => "Others: ",
+            Some("both") => "You and others: ",
             Some(other) if !other.is_empty() => other,
             _ => "",
         };

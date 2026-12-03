@@ -11,6 +11,7 @@ import { clearImportant, hasImportant, replaceWords, tagImportant } from '@/lib/
 import { readDir } from '@tauri-apps/plugin-fs';
 import { SpeakersPopover } from './SpeakersPopover'; // Fork: name the voices
 import { TrimSegments } from '@/components/MeetingEdit/TrimSegments'; // Fork: remove parts of a meeting
+import { speakerLabel } from '@/lib/speakers'; // Fork: jump between a speaker's lines
 
 const AUDIO_EXTENSIONS = ['.mp4', '.m4a', '.wav', '.mp3', '.ogg', '.webm'];
 const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
@@ -197,6 +198,46 @@ export function TranscriptPanel({
 
   const isSearching = searchQuery.trim().length > 0;
 
+  // Fork: jump to the line at a time (first line of a voice), loading more pages when needed.
+  const [jumpTo, setJumpTo] = useState<{ id: string; nonce: number } | null>(null);
+  const [pendingTime, setPendingTime] = useState<number | null>(null);
+  const jumpToLine = useCallback((id: string) => {
+    setSearchQuery('');
+    setJumpTo({ id, nonce: Date.now() });
+  }, []);
+  const jumpToTime = useCallback((seconds: number) => {
+    setSearchQuery('');
+    setPendingTime(seconds);
+  }, []);
+  useEffect(() => {
+    if (pendingTime === null) return;
+    const t = pendingTime;
+    const line = convertedSegments.find((seg) => seg.timestamp <= t + 0.05 && (seg.endTime ?? seg.timestamp) > t)
+      ?? convertedSegments.find((seg) => seg.timestamp >= t - 0.5);
+    if (line) {
+      setPendingTime(null);
+      jumpToLine(line.id);
+      if (audioRef.current && audioSrc) audioRef.current.currentTime = Math.max(0, line.timestamp);
+    } else if (hasMore && onLoadMore) {
+      if (!isLoadingMore) onLoadMore();
+    } else {
+      setPendingTime(null);
+      toast.message('That line is no longer in the transcript');
+    }
+  }, [pendingTime, convertedSegments, hasMore, isLoadingMore, onLoadMore, jumpToLine, audioSrc]);
+  const handleSpeakerClick = useCallback((id: string) => {
+    const index = convertedSegments.findIndex((seg) => seg.id === id);
+    if (index < 0) return;
+    const label = speakerLabel(convertedSegments[index].speaker, convertedSegments[index].speakerName);
+    const same = (seg: TranscriptSegmentData) => speakerLabel(seg.speaker, seg.speakerName) === label;
+    const next = convertedSegments.slice(index + 1).find(same) ?? convertedSegments.find(same);
+    if (!next || next.id === id) {
+      toast.message(hasMore ? `No other line by ${label} loaded yet` : `This is the only line by ${label}`);
+      return;
+    }
+    jumpToLine(next.id);
+  }, [convertedSegments, hasMore, jumpToLine]);
+
   return (
     <div className="flex h-full min-w-0 w-full bg-background flex-col relative @container">
       {/* Header bar */}
@@ -222,7 +263,7 @@ export function TranscriptPanel({
         {!isRecording && meetingId && !trimming && (
           <div className="flex items-center justify-end gap-3 pt-0.5">
             {convertedSegments.length > 0 && (
-              <SpeakersPopover meetingId={meetingId} onChanged={onRefetchTranscripts} />
+              <SpeakersPopover meetingId={meetingId} onChanged={onRefetchTranscripts} onJump={jumpToTime} />
             )}
             {convertedSegments.length > 0 && (
               <button
@@ -367,6 +408,8 @@ export function TranscriptPanel({
             onToggleImportant={meetingId ? handleToggleImportant : undefined}
             onCorrect={meetingId ? handleCorrect : undefined}
             onSetSpeaker={meetingId ? handleSetSpeaker : undefined}
+            onSpeakerClick={handleSpeakerClick}
+            jumpTo={jumpTo}
           />
         </div>
       )}

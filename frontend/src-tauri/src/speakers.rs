@@ -27,6 +27,10 @@ const DOMINANT_SHARE: f64 = 0.7;
 pub enum Source {
     Mic,
     System,
+    /// Fork: a segment where the microphone and the system audio both take a real part (the user
+    /// and a remote participant talking over each other, or one right after the other). Only
+    /// segments get it; mixing windows are always one source.
+    Both,
 }
 
 impl Source {
@@ -35,6 +39,7 @@ impl Source {
         match self {
             Source::Mic => "mic",
             Source::System => "system",
+            Source::Both => "both",
         }
     }
 
@@ -42,6 +47,7 @@ impl Source {
         match self {
             Source::Mic => "[mic]",
             Source::System => "[system]",
+            Source::Both => "[mic + system]",
         }
     }
 }
@@ -117,7 +123,8 @@ pub fn live_dominant(start: f64, end: f64) -> Option<Source> {
     dominant(&recorder.runs, start, end)
 }
 
-/// The source that clearly dominates `start..end` (seconds), if any.
+/// The source that clearly dominates `start..end` (seconds); `Both` when neither does, so a line
+/// where the user and a remote participant both speak is not left without a label.
 pub fn dominant(runs: &[Run], start: f64, end: f64) -> Option<Source> {
     let (mut mic, mut system) = (0.0, 0.0);
     for run in runs.iter().filter(|run| run.end > start && run.start < end) {
@@ -125,6 +132,10 @@ pub fn dominant(runs: &[Run], start: f64, end: f64) -> Option<Source> {
         match run.source {
             Source::Mic => mic += overlap,
             Source::System => system += overlap,
+            Source::Both => {
+                mic += overlap / 2.0;
+                system += overlap / 2.0;
+            }
         }
     }
     let total = mic + system;
@@ -135,12 +146,12 @@ pub fn dominant(runs: &[Run], start: f64, end: f64) -> Option<Source> {
     } else if system >= DOMINANT_SHARE * total {
         Some(Source::System)
     } else {
-        None
+        Some(Source::Both)
     }
 }
 
 /// Stores the dominant source of every segment of a meeting in `transcripts.speaker`
-/// ("mic"/"system", NULL when unclear). Idempotent; does nothing without a timeline, so it can
+/// ("mic"/"system"/"both", NULL without audio). Idempotent; does nothing without a timeline, so it can
 /// run after the save, the re-transcription and the clean-up alike. Returns the segments tagged.
 pub async fn tag_meeting(pool: &sqlx::SqlitePool, meeting_id: &str, folder: &Path) -> usize {
     let runs = load(folder);
@@ -177,7 +188,8 @@ pub async fn tag_meeting(pool: &sqlx::SqlitePool, meeting_id: &str, folder: &Pat
 
 /// Explanation of the tags for Claude, given with the transcript.
 pub const TAGS_HELP: &str = "[mic] = captured by the microphone (the user, or people in the same room); \
-[system] = computer audio (remote participants). Tags are automatic hints: they can be wrong when people talk over each other.";
+[system] = computer audio (remote participants); [mic + system] = both in the same line (the user and a remote participant \
+talking over each other or one right after the other). Tags are automatic hints: they can be wrong when people talk over each other.";
 
 /// Fork: marks the user adds by hand during or after the meeting; they are part of the text.
 pub const MARKS_HELP: &str = "[IMPORTANT] = the user marked this line as important, [IMPORTANT: words] = only those words, \
@@ -229,7 +241,7 @@ mod tests {
         );
         assert_eq!(dominant(&runs, 0.0, 2.5), Some(Source::Mic));
         assert_eq!(dominant(&runs, 3.0, 4.0), Some(Source::System));
-        assert_eq!(dominant(&runs, 1.0, 4.0), None); // half and half
+        assert_eq!(dominant(&runs, 1.0, 4.0), Some(Source::Both)); // half and half
         assert_eq!(dominant(&runs, 5.0, 6.0), None);
     }
 }

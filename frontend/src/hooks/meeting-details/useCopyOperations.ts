@@ -6,6 +6,7 @@ import Analytics from '@/lib/analytics';
 import { invoke as invokeTauri } from '@tauri-apps/api/core';
 import { hasVisibleSummaryContent } from '@/lib/summary-content';
 import { exportNoteToObsidianVault, getObsidianVaultPath } from '@/lib/obsidian';
+import { speakerPrefix } from '@/lib/speakers'; // Fork
 
 interface UseCopyOperationsProps {
   meeting: any;
@@ -256,7 +257,7 @@ export function useCopyOperations({
       if (allTranscripts.length > 0) {
         const lines = allTranscripts.map((t) => {
           const ts = formatTime(t.audio_start_time, t.timestamp);
-          const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ` **${(t as { speaker_name?: string | null }).speaker_name || 'Others'}:**` : '';
+          const spk = speakerPrefix(t.speaker, (t as { speaker_name?: string | null }).speaker_name); // Fork: also 'both'
           return `- \`${ts}\`${spk} ${t.text.trim()}`;
         });
         parts.push(`## Transcript\n\n${lines.join('\n')}`);
@@ -328,7 +329,7 @@ export function useCopyOperations({
 
       const transcriptLines = allTranscripts.map((t) => {
         const ts = formatTime(t.audio_start_time, t.timestamp);
-        const spk = t.speaker === 'mic' ? ' **You:**' : t.speaker === 'system' ? ` **${(t as { speaker_name?: string | null }).speaker_name || 'Others'}:**` : '';
+        const spk = speakerPrefix(t.speaker, (t as { speaker_name?: string | null }).speaker_name); // Fork: also 'both'
         return `- \`${ts}\`${spk} ${t.text.trim()}`;
       });
 
