@@ -1,12 +1,12 @@
-# Fork release (Windows only)
+# Fork release (Windows + Linux)
 #
-# Builds the fork's Windows installer with the fork's config layer
+# Builds the fork's Windows installer and Linux packages (AppImage, deb) with the fork's config layer
 # (frontend/src-tauri/tauri.fork.conf.json), signs it for the Tauri updater with the
 # fork's own minisign key, and creates a DRAFT GitHub release with latest.json.
 # Nothing reaches installed apps until the draft is published by hand.
 # Procedure and key handling: see FORK.md.
 
-name: "Fork Release (Windows)"
+name: "Fork Release (Windows + Linux)"
 
 on:
   workflow_dispatch:
@@ -117,8 +117,26 @@ jobs:
       release-id: ${{ needs.create-release.outputs.release-id }}
     secrets: inherit
 
+  build-linux:
+    needs: create-release
+    permissions:
+      contents: write
+    # Same reusable build as upstream's Linux release (Ubuntu 22.04 glibc baseline, portable ggml).
+    # --bundles overrides the fork layer's NSIS-only target list.
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ github.sha }}
+      platform: ubuntu-22.04
+      target: x86_64-unknown-linux-gnu
+      build-args: --config src-tauri/tauri.fork.conf.json --bundles appimage,deb
+      sign-binaries: false
+      asset-prefix: meetily
+      upload-artifacts: false
+      release-id: ${{ needs.create-release.outputs.release-id }}
+    secrets: inherit
+
   publish-manifest:
-    needs: [create-release, build-windows]
+    needs: [create-release, build-windows, build-linux]
     # minisign is only packaged for Ubuntu 23.04+
     runs-on: ubuntu-24.04
     permissions:
@@ -174,11 +192,29 @@ jobs:
               'url': f'https://github.com/{repo}/releases/download/v{version}/{quote(installer.name)}',
               'signature': signature,
           }
+          platforms = {'windows-x86_64': entry, 'windows-x86_64-nsis': entry}
+
+          # Linux: only the AppImage updates itself (the deb is updated by reinstalling).
+          # No rpm: tauri-cli 2.11 writes the fork version 0.5.0-N into the RPM Version field, where "-" is invalid.
+          appimages = list(root.glob(f'*_{version}_amd64.AppImage'))
+          if len(appimages) != 1:
+              raise SystemExit(f'Expected exactly one AppImage for {version}, found {[m.name for m in appimages]}')
+          appimage = appimages[0]
+          appimage_sig = Path(str(appimage) + '.sig').read_text().strip()
+          (root / 'appimage.minisig').write_bytes(base64.b64decode(appimage_sig, validate=True))
+          subprocess.run(['minisign', '-Vm', str(appimage), '-p', str(root / 'public.key'),
+                          '-x', str(root / 'appimage.minisig')], check=True)
+          linux = {
+              'url': f'https://github.com/{repo}/releases/download/v{version}/{quote(appimage.name)}',
+              'signature': appimage_sig,
+          }
+          platforms.update({'linux-x86_64': linux, 'linux-x86_64-appimage': linux})
+
           manifest = {
               'version': version,
               'notes': '',
               'pub_date': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
-              'platforms': {'windows-x86_64': entry, 'windows-x86_64-nsis': entry},
+              'platforms': platforms,
           }
           (root / 'latest.json').write_text(json.dumps(manifest, indent=2) + '\n')
           print((root / 'latest.json').read_text())
@@ -189,6 +225,6 @@ jobs:
           {
             echo "## Draft release v${VERSION} ready"
             echo ""
-            echo "Installer signature verified with the fork key. Test the installer, then publish:"
+            echo "Windows installer and AppImage signatures verified with the fork key. Test them, then publish:"
             echo "https://github.com/${GITHUB_REPOSITORY}/releases"
           } >> "$GITHUB_STEP_SUMMARY"
