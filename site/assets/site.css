@@ -345,14 +345,15 @@ section { padding: clamp(64px, 9vw, 112px) 0; }
 .stack .p2 { margin: -14px 0 0 7%; }
 .stack .p3 { margin: -14px 0 0 14%; }
 .synthetic { position: static; margin-top: 14px; text-align: right; }
-.lines { height: 236px; }
+.lines { height: 236px; display: flex; flex-direction: column; justify-content: flex-end; -webkit-mask-image: linear-gradient(transparent, #000 28px); mask-image: linear-gradient(transparent, #000 28px); }
+.lines > .ln { flex: none; }
 .hero .wrap { grid-template-columns: minmax(0, 580px) minmax(0, 1fr); }
 .hero h1 { font-size: clamp(40px, 5vw, 66px); }
 @media (max-width: 960px) {
   .hero .wrap { grid-template-columns: 1fr; }
   .stack .panel, .stack .p2, .stack .p3 { width: 100%; margin: 0; }
   .stack { gap: 14px; }
-  .lines { height: auto; }
+  .lines { height: auto; -webkit-mask-image: none; mask-image: none; }
 }
 
 /* Who is talking right now */
