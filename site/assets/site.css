@@ -482,3 +482,5 @@ html.lenis, html.lenis body { height: auto; }
 .compare a.ref:hover { text-decoration-color: currentColor; }
 .compare-src { margin-top: 16px; font-size: 13px; color: var(--muted); max-width: 110ch; }
 .compare-src a { color: var(--fg-2); }
+.compare .lg { width: 1em; height: 1em; fill: currentColor; vertical-align: -0.14em; margin-right: 6px; opacity: .8; }
+.compare code + .lg, .compare .lg + code { margin-left: 0; }
