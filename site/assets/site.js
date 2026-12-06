@@ -45,12 +45,15 @@
   // Hero: one meeting plays once. Final state is the markup; this only stages it.
   const stack = document.getElementById("stack");
   const motion = !reduce && "IntersectionObserver" in window;
-  if (motion) {
-    document.documentElement.classList.add("js-motion");
+  // The hero demo plays even with reduced motion: it only fades text in, nothing travels.
+  const heroLive = "IntersectionObserver" in window;
+  if (motion) document.documentElement.classList.add("js-motion");
+  if (heroLive) {
+    document.documentElement.classList.add("js-hero");
     const st = document.querySelector(".strike");
     if (st) requestAnimationFrame(() => requestAnimationFrame(() => st.classList.add("on")));
   }
-  if (stack && motion) {
+  if (stack && heroLive) {
     const steps = [...stack.querySelectorAll("[data-step]")];
     const p1 = stack.querySelector(".p1");
     const p2 = stack.querySelector(".p2");
@@ -158,7 +161,7 @@
 
     // depth on pointer (fine pointers only)
     const stage = document.getElementById("stage");
-    if (stage && window.matchMedia("(pointer: fine)").matches) {
+    if (stage && !reduce && window.matchMedia("(pointer: fine)").matches) {
       let raf = 0;
       stage.addEventListener("pointermove", (e) => {
         const r = stage.getBoundingClientRect();
@@ -276,4 +279,30 @@
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then(render)
     .catch(fail);
+
+  // Live GitHub numbers for the "Built in the open" cards
+  const ghNodes = [...document.querySelectorAll("[data-gh]")];
+  if (ghNodes.length) {
+    const fmt = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 1 : 1).replace(/\.0$/, "") + "k" : String(n));
+    const show = (node, n) => {
+      if (!n && !node.dataset.fallback) { node.parentElement.hidden = true; return; }
+      if (window.gsap && "IntersectionObserver" in window) {
+        const o = { v: 0 };
+        const io = new IntersectionObserver((es) => {
+          if (!es.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          window.gsap.to(o, { v: n, duration: 1.6, ease: "power3.out", onUpdate: () => { node.textContent = fmt(Math.round(o.v)); } });
+        }, { threshold: 0.6 });
+        io.observe(node);
+      } else node.textContent = fmt(n);
+    };
+    const repos = [...new Set(ghNodes.map((n) => n.dataset.gh.split(":")[0]))];
+    repos.forEach((repo) => {
+      fetch(`https://api.github.com/repos/${repo}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+        ghNodes.filter((n) => n.dataset.gh.startsWith(repo + ":")).forEach((n) => show(n, d[n.dataset.gh.split(":")[1]] || 0));
+      }).catch(() => {
+        ghNodes.filter((n) => n.dataset.gh.startsWith(repo + ":")).forEach((n) => (n.dataset.fallback ? show(n, +n.dataset.fallback) : (n.parentElement.hidden = true)));
+      });
+    });
+  }
 })();
