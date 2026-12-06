@@ -89,7 +89,7 @@
         <button role="tab" id="t-ca" aria-selected="false" aria-controls="s-ca" tabindex="-1">Calendar</button>
         <button role="tab" id="t-ta" aria-selected="false" aria-controls="s-ta" tabindex="-1">Action items</button>
       </div>
-      <div class="window" id="window">
+      <div class="studio"><div class="window" id="window">
         <picture id="s-ov" role="tabpanel" aria-labelledby="t-ov">
           <source media="(prefers-color-scheme: dark)" srcset="assets/img/overview-dark.webp">
           <img src="assets/img/overview-light.webp" alt="Meetily Overview: meetings this week and month, a 14-day cadence chart, recent meetings and the capture panel with microphone, system audio and model" width="1440" height="860" loading="lazy">
@@ -100,7 +100,7 @@
         <picture id="s-ta" role="tabpanel" aria-labelledby="t-ta" hidden>
           <img src="assets/img/tasks-dark.webp" alt="Meetily action items: tasks grouped by meeting with owners and Sync to Notion buttons" width="1440" height="860" loading="lazy">
         </picture>
-      </div>
+      </div></div>
       <p class="caption">Screenshots of the Windows app with demo meetings.</p>
     </div>
   </section>
@@ -136,7 +136,8 @@
         <h2 id="feat-title">What happens during and after a meeting</h2>
         <p>Each feature is in the app today. The details are in the <a href="https://github.com/ApexMene/meetily#capabilities">README</a>.</p>
       </div>
-      <div class="groups">
+      <!-- Feature icons: Lucide (lucide.dev), ISC License, Copyright (c) Lucide Contributors -->
+        <div class="groups">
         <div class="group reveal">
           <figure class="shot">
             <div class="dm-frame"><div class="ui ui-cap" role="img" aria-label="The Capture panel: Record now, microphone Shure MV7, system audio from a Jabra headset, model parakeet-tdt-0.6b-v3-ultra-onnx-int8">
@@ -149,11 +150,11 @@
           </figure>
           <div class="caps">
             <p class="gl mono">During the call</p>
-            <div class="cap"><span class="t">00:00</span><div><h3>Starts when the call does</h3><p>Automatic meetings start recording when Teams, Zoom or a browser call opens the microphone. A small bar shows the timer and a stop button.</p></div></div>
-            <div class="cap"><span class="t">00:01</span><div><h3>Live transcript on your PC</h3><p>Parakeet v3 Ultra, Parakeet v3, Whisper, or a custom Hugging Face or ONNX model. With the quantized <a href="https://huggingface.co/Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx">Parakeet v3 Ultra int8</a> model it runs live on the CPU, no GPU needed. Each line says <code>You</code> or <code>Others</code> as you talk.</p></div></div>
-            <div class="cap"><span class="t">00:07</span><div><h3>Names, not "Speaker 2"</h3><p>Name a voice once and Meetily recognises that person in later meetings. On Teams for Windows it reads the active speaker.</p></div></div>
-            <div class="cap"><span class="t">00:12</span><div><h3>Mark what matters</h3><p><kbd>Ctrl M</kbd> bookmarks a decision; right-click tags a line as important. The summary gives both priority.</p></div></div>
-            <div class="cap"><span class="t">00:30</span><div><h3>Hidden from screen sharing, guarded audio</h3><p>Meetily stays out of Teams and Zoom screen sharing. It warns when a channel goes silent and saves checkpoints so a crash does not lose the meeting.</p></div></div>
+            <div class="cap"><span class="t">00:00</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>Starts when the call does</h3><p>Automatic meetings start recording when Teams, Zoom or a browser call opens the microphone. A small bar shows the timer and a stop button.</p></div><div class="mv mv-rec" aria-hidden="true"><span class="mv-pill"><i class="mv-dot"></i><b class="mv-timer"></b><i class="mv-sq"></i></span></div></div>
+            <div class="cap"><span class="t">00:01</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2" ry="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg>Live transcript on your PC</h3><p>Parakeet v3 Ultra, Parakeet v3, Whisper, or a custom Hugging Face or ONNX model. With the quantized <a href="https://huggingface.co/Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx">Parakeet v3 Ultra int8</a> model it runs live on the CPU, no GPU needed. Each line says <code>You</code> or <code>Others</code> as you talk.</p></div><div class="mv mv-tx" aria-hidden="true"><p style="--d:0"><b>You</b><i style="--w:72%"></i></p><p style="--d:1"><b>Others</b><i style="--w:54%"></i></p><p style="--d:2"><b>You</b><i style="--w:38%"></i></p></div></div>
+            <div class="cap"><span class="t">00:07</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 11 2 2 4-4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Names, not "Speaker 2"</h3><p>Name a voice once and Meetily recognises that person in later meetings. On Teams for Windows it reads the active speaker.</p></div><div class="mv mv-name" aria-hidden="true"><span class="mv-chip"><b>S</b><span><span class="a">Speaker 2</span><span class="z">Sara</span></span></span></div></div>
+            <div class="cap"><span class="t">00:12</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></svg>Mark what matters</h3><p><kbd>Ctrl M</kbd> bookmarks a decision; right-click tags a line as important. The summary gives both priority.</p></div><div class="mv mv-mark" aria-hidden="true"><kbd>Ctrl</kbd><kbd>M</kbd><span class="mv-bm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></span></div></div>
+            <div class="cap"><span class="t">00:30</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>Hidden from screen sharing, guarded audio</h3><p>Meetily stays out of Teams and Zoom screen sharing. It warns when a channel goes silent and saves checkpoints so a crash does not lose the meeting.</p></div><div class="mv mv-share" aria-hidden="true"><span class="mv-scr"><span class="mv-live"><i></i>Sharing</span><span class="mv-ghost"></span></span></div></div>
           </div>
         </div>
         <div class="group flip reveal">
@@ -165,9 +166,9 @@
           </figure>
           <div class="caps">
             <p class="gl mono">After the call</p>
-            <div class="cap"><span class="t">01:00</span><div><h3>Fix it afterwards</h3><p>Continue recording into a saved meeting, merge parts of one session, cut an off-topic part from transcript and audio, correct a misheard word once.</p></div></div>
-            <div class="cap"><span class="t">01:05</span><div><h3>Ask across meetings</h3><p>Ask a question about every meeting with Claude Code, Claude, Ollama, OpenAI, Groq or OpenRouter. Answers cite <code>[MM:SS]</code> moments you can play.</p></div></div>
-            <div class="cap"><span class="t">any</span><div><h3>Dictation in any app</h3><p><kbd>Ctrl Alt R</kbd> dictates with your meeting model and pastes at the cursor, after your glossary and snippets.</p></div></div>
+            <div class="cap"><span class="t">01:00</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>Fix it afterwards</h3><p>Continue recording into a saved meeting, merge parts of one session, cut an off-topic part from transcript and audio, correct a misheard word once.</p></div><div class="mv mv-wave" aria-hidden="true"><i class="" style="--h:10px"></i><i class="" style="--h:18px"></i><i class="" style="--h:26px"></i><i class="" style="--h:14px"></i><i class="" style="--h:30px"></i><i class="" style="--h:22px"></i><i class="cut" style="--h:12px"></i><i class="cut" style="--h:28px"></i><i class="cut" style="--h:20px"></i><i class="cut" style="--h:16px"></i><i class="" style="--h:24px"></i><i class="" style="--h:32px"></i><i class="" style="--h:18px"></i><i class="" style="--h:10px"></i><i class="" style="--h:22px"></i><i class="" style="--h:14px"></i></div></div>
+            <div class="cap"><span class="t">01:05</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M7 11h10"/><path d="M7 15h6"/><path d="M7 7h8"/></svg>Ask across meetings</h3><p>Ask a question about every meeting with Claude Code, Claude, Ollama, OpenAI, Groq or OpenRouter. Answers cite <code>[MM:SS]</code> moments you can play.</p></div><div class="mv mv-ask" aria-hidden="true"><span class="mv-q"><i></i></span><span class="mv-cites"><code>[12:04]</code><code>[31:40]</code></span></div></div>
+            <div class="cap"><span class="t">any</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></svg>Dictation in any app</h3><p><kbd>Ctrl Alt R</kbd> dictates with your meeting model and pastes at the cursor, after your glossary and snippets.</p></div><div class="mv mv-dict" aria-hidden="true"><span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>R</kbd></span><span class="mv-type"><i></i></span></div></div>
           </div>
         </div>
         <div class="group reveal">
@@ -180,7 +181,7 @@
           </figure>
           <div class="caps">
             <p class="gl mono">Where the notes go</p>
-            <div class="cap"><span class="t">01:10</span><div><h3>Notes where you work</h3><p>Summaries and action items go to Notion, an Obsidian vault with YAML frontmatter, or plain Markdown. A local MCP server lets Claude Code or Cursor read them.</p></div></div>
+            <div class="cap"><span class="t">01:10</span><div><h3><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>Notes where you work</h3><p>Summaries and action items go to Notion, an Obsidian vault with YAML frontmatter, or plain Markdown. A local MCP server lets Claude Code or Cursor read them.</p></div><div class="mv mv-notes" aria-hidden="true"><svg viewBox="0 0 136 88"><rect class="src" x="12" y="32" width="24" height="24" rx="6"/><path class="ln" d="M36 44 C70 44 70 20 100 20"/><path class="ln" d="M36 44 H100"/><path class="ln" d="M36 44 C70 44 70 68 100 68"/><path class="run" pathLength="100" d="M36 44 C70 44 70 20 100 20"/><path class="run" pathLength="100" d="M36 44 H100" style="--d:1"/><path class="run" pathLength="100" d="M36 44 C70 44 70 68 100 68" style="--d:2"/><use href="#lg-notion" x="104" y="12" width="16" height="16"/><use href="#lg-obsidian" x="104" y="36" width="16" height="16"/><use href="#lg-markdown" x="104" y="60" width="16" height="16"/></svg></div></div>
           </div>
         </div>
       </div>

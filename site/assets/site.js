@@ -196,6 +196,8 @@
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rio.unobserve(e.target); } });
     }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".reveal").forEach((el) => rio.observe(el));
+    const lio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("live", e.isIntersecting)), { threshold: 0.1 });
+    document.querySelectorAll(".caps").forEach((el) => lio.observe(el));
 
     // showcase window: rises and flattens with scroll
     const win = document.getElementById("window");
