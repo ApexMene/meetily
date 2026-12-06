@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install Meetily: guide and first run</title>
+  <meta name="description" content="Install Meetily on Windows, get past SmartScreen, download the speech model and record your first meeting.">
+  <meta name="theme-color" content="#f9f9fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1a1b1d" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://apexmene.github.io/meetily/install/">
+  <meta property="og:title" content="Install Meetily: guide and first run">
+  <meta property="og:description" content="Install Meetily on Windows, get past SmartScreen, download the speech model and record your first meeting.">
+  <meta property="og:image" content="https://apexmene.github.io/meetily/assets/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="../assets/img/icon-64.png">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="preload" href="../assets/fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../assets/img/icon-64.png" alt="" width="26" height="26">Meetily <small>fork by ApexMene</small></a>
+    <nav class="nav" aria-label="Main">
+      <a class="opt" href="../#features">Features</a>
+      <a href="../download/">Download</a>
+      <a class="opt" href="../install/" aria-current="page">Install</a>
+      <a class="gh" href="https://github.com/ApexMene/meetily" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="opt">GitHub</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="doc">
+  <div class="wrap">
+    <h1>Install and first run</h1>
+    <p class="lede">From the downloaded installer to your first transcribed meeting, on Windows 10 or 11. It takes a few minutes, most of them for the model download.</p>
+    <nav class="toc" aria-label="On this page">
+      <a href="#install">Install</a><a href="#smartscreen">SmartScreen</a><a href="#first-run">First run</a><a href="#first-meeting">First meeting</a><a href="#updates">Updates and removal</a>
+    </nav>
+
+    <h2 id="install">Install</h2>
+    <ol class="steps">
+      <li><div><strong>Download the installer.</strong> Get <code>meetily_&lt;version&gt;_x64-setup.exe</code> from the <a href="../download/">download page</a>.</div></li>
+      <li><div><strong>Open it.</strong> If Windows shows a blue SmartScreen window, see <a href="#smartscreen">the next section</a>.</div></li>
+      <li><div><strong>Follow the installer.</strong> It installs Meetily for your user and adds a Start menu entry. If the Microsoft Edge WebView2 runtime is missing, the installer adds it.</div></li>
+    </ol>
+
+    <h2 id="smartscreen">If SmartScreen stops the installer</h2>
+    <p>The fork's installer is not signed with a code-signing certificate yet, so Windows does not recognise the publisher on first launch.</p>
+    <ol class="steps">
+      <li><div>In the window that says <strong>Windows protected your PC</strong>, select <strong>More info</strong>.</div></li>
+      <li><div>Check that the file name starts with <code>meetily_</code>, then select <strong>Run anyway</strong>.</div></li>
+    </ol>
+    <div class="callout"><strong>Only run installers from this fork's GitHub releases.</strong> The download page links straight to them; the app's updater checks a signature on every update.</div>
+
+    <h2 id="first-run">First run</h2>
+    <ol class="steps">
+      <li><div><strong>Permissions.</strong> Meetily asks to use the microphone and to capture system audio. Both are needed to hear you and the other side of the call.</div></li>
+      <li><div><strong>Transcription engine.</strong> Meetily downloads the speech model to your PC, about 670 MB together with the summary model. After that, transcription works without a connection.</div></li>
+      <li><div><strong>Summaries.</strong> Keep the built-in local model, or pick a provider in <strong>Settings</strong>: Claude Code, Claude, Ollama, OpenAI, Groq or OpenRouter. Cloud providers receive the transcript text when you ask for a summary.</div></li>
+    </ol>
+
+    <h2 id="first-meeting">Your first meeting</h2>
+    <ol class="steps">
+      <li><div><strong>Pick the devices.</strong> In the Overview, choose your microphone and the system output you hear the call on.</div></li>
+      <li><div><strong>Start recording.</strong> Press Record, or turn on <strong>Settings → General → Automatic Meetings</strong> so recording starts when Teams, Zoom or a browser call opens the microphone.</div></li>
+      <li><div><strong>Mark moments.</strong> <kbd>Ctrl M</kbd> adds a bookmark; right-click a line to tag it important.</div></li>
+      <li><div><strong>Stop and summarise.</strong> When you stop, the transcript is saved and the summary is generated. Notes and action items can go to Notion, an Obsidian vault or a Markdown file.</div></li>
+    </ol>
+
+    <h2 id="updates">Updates and removal</h2>
+    <p>Meetily checks this fork's releases and offers each update in the app. To remove it, use <strong>Settings → Apps → Installed apps → Meetily → Uninstall</strong> in Windows.</p>
+    <p>Something not working? Open an issue on <a href="https://github.com/ApexMene/meetily/issues">GitHub</a> with the app version and what you saw. Leave meeting content out of it.</p>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Meetily here is an independent fork maintained by <a href="https://github.com/ApexMene">Gianluca Meneghetti (@ApexMene)</a>, with thanks to @LeoRock-13 and @AlessandroKuz. Built on <a href="https://github.com/Zackriya-Solutions/meetily">Zackriya-Solutions/meetily</a>; this is not the official meetily.ai site.</p>
+    <nav aria-label="Footer">
+      <a href="https://github.com/ApexMene/meetily">Source</a>
+      <a href="https://github.com/ApexMene/meetily/releases">Releases</a>
+      <a href="https://github.com/ApexMene/meetily/blob/custom/PRIVACY_POLICY.md">Privacy</a>
+      <a href="https://github.com/ApexMene/meetily/blob/custom/LICENSE.md">MIT license</a>
+    </nav>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

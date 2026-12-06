@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meetily: record the meeting, not the bot</title>
+  <meta name="description" content="Meetily records your meetings, transcribes them on your PC, recognises who spoke and writes the notes to Notion, Obsidian or Markdown. Nothing joins the call.">
+  <meta name="theme-color" content="#f9f9fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1a1b1d" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://apexmene.github.io/meetily/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Meetily: record the meeting, not the bot">
+  <meta property="og:description" content="Local transcription, speaker names and notes in Notion or Obsidian. Nothing joins the call.">
+  <meta property="og:url" content="https://apexmene.github.io/meetily/">
+  <meta property="og:image" content="https://apexmene.github.io/meetily/assets/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/img/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/img/icon-64.png" alt="" width="26" height="26">Meetily <small>fork by ApexMene</small></a>
+    <nav class="nav" aria-label="Main">
+      <a class="opt" href="#features">Features</a>
+      <a href="download/">Download</a>
+      <a class="opt" href="install/">Install</a>
+      <a class="gh" href="https://github.com/ApexMene/meetily" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="opt">GitHub</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div>
+        <h1 id="hero-title">Record the meeting.<br><span class="h1b">Not the <span class="strike">bot</span>.</span></h1>
+        <p class="lede">Meetily records the call and your microphone on your own PC, transcribes it there, works out who spoke, and sends the notes to Notion, Obsidian or Markdown.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="download/" data-latest-exe><span class="tally" aria-hidden="true"></span>Download for Windows</a>
+          <a class="btn btn-ghost" href="install/">Install guide</a>
+        </div>
+        <p class="meta"><span class="mono" data-latest-version>Latest release</span> · Windows 10/11 x64 · MIT license · open source</p>
+      </div>
+
+      <div class="stage" id="stage"><div class="stack" id="stack" aria-label="Example: one meeting as a live transcript, a summary and a Markdown note">
+        <div class="panel p1">
+          <div class="ph"><span class="l"><span class="tally" aria-hidden="true"></span>Recording <span class="sub">· mic + system</span></span><span class="r"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mono tc" id="tc">00:14:21</span></span></div>
+          <div class="people" aria-hidden="true">
+            <span class="pp" data-p="You"><b>Y</b>You<span class="vu"><i></i><i></i><i></i></span></span>
+            <span class="pp" data-p="Anna Rossi"><b>AR</b><span class="pn">Anna Rossi</span><span class="vu"><i></i><i></i><i></i></span></span>
+            <span class="pp" data-p="Others"><b>O</b>Others<span class="vu"><i></i><i></i><i></i></span></span>
+          </div>
+          <div class="lines" id="lines">
+                    <div class="ln" data-step><span class="t mono">14:02</span><span class="who named">You</span><span>Can we ship the Linux build this week?</span></div>
+          <div class="ln" data-step><span class="t mono">14:09</span><span class="who" id="spk"><mark>Anna Rossi</mark></span><span>Only if the .deb installs cleanly on Ubuntu 22.04.</span></div>
+          <div class="ln" data-step><span class="t mono">14:17</span><span class="who">Others</span><span>I can test it tomorrow morning.</span></div>
+          <div class="ln" data-step><span class="t mono">14:21</span><span class="who named">You + Others</span><span>Then Friday it is. <span class="bm"><kbd>Ctrl M</kbd> bookmarked</span></span></div>
+        </div></div>
+        <div class="panel p2">
+          <div class="ph"><span class="l">Summary · action items</span><span class="r">via Claude Code</span></div>
+          <div class="task"><span class="box" id="box1"></span><span>Test the .deb on Ubuntu 22.04</span><span class="own">Anna</span></div>
+          <div class="task"><span class="box"></span><span>Release on Friday with notes</span><span class="own">You</span></div>
+        </div>
+        <div class="panel p3">
+          <div class="ph"><span class="l mono">2026-12-04 Release sync.md</span><span class="r">Obsidian</span></div>
+          <div class="note">---
+<b>date:</b> 2026-12-04
+<b>speakers:</b> [You, Anna Rossi]
+<b>bookmarks:</b> ["14:21 Friday release"]
+---</div>
+        </div>
+        <p class="synthetic">Example meeting, synthetic data.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <section id="interface" class="showcase" aria-labelledby="ui-title">
+    <div class="wrap">
+      <div class="reveal head">
+        <h2 id="ui-title">The app as it ships</h2>
+        <p>Light and dark themes, a calendar of past meetings, and one list of action items from every summary.</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Screens">
+        <button role="tab" id="t-ov" aria-selected="true" aria-controls="s-ov">Overview</button>
+        <button role="tab" id="t-ca" aria-selected="false" aria-controls="s-ca" tabindex="-1">Calendar</button>
+        <button role="tab" id="t-ta" aria-selected="false" aria-controls="s-ta" tabindex="-1">Action items</button>
+      </div>
+      <div class="window" id="window">
+        <picture id="s-ov" role="tabpanel" aria-labelledby="t-ov">
+          <source media="(prefers-color-scheme: dark)" srcset="assets/img/overview-dark.webp">
+          <img src="assets/img/overview-light.webp" alt="Meetily Overview: meetings this week and month, a 14-day cadence chart, recent meetings and the capture panel with microphone, system audio and model" width="1440" height="860" loading="lazy">
+        </picture>
+        <picture id="s-ca" role="tabpanel" aria-labelledby="t-ca" hidden>
+          <img src="assets/img/calendar-dark.webp" alt="Meetily meetings calendar: a week view with meeting times and titles" width="1440" height="860" loading="lazy">
+        </picture>
+        <picture id="s-ta" role="tabpanel" aria-labelledby="t-ta" hidden>
+          <img src="assets/img/tasks-dark.webp" alt="Meetily action items: tasks grouped by meeting with owners and Sync to Notion buttons" width="1440" height="860" loading="lazy">
+        </picture>
+      </div>
+      <p class="caption">Screenshots of the Windows app with demo meetings.</p>
+    </div>
+  </section>
+
+  <section class="band" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <div class="reveal head">
+        <h2 id="why-title">Nothing joins the call</h2>
+        <p>Meetily records the computer's audio and your microphone directly. Speech-to-text and voice recognition run on your PC. Summaries use the AI provider you pick, local or cloud.</p>
+      </div>
+      <div class="reveal tablewrap">
+        <table class="compare">
+          <thead><tr><th scope="col"><span class="visually-hidden">Topic</span></th><th scope="col">Meetily</th><th scope="col">Cloud meeting bots</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Speech-to-text</th><td class="us">On your PC: Parakeet v3 Ultra, Whisper or your own ONNX model</td><td>On the vendor's servers</td></tr>
+            <tr><th scope="row">In the call</th><td class="us">Nothing joins: it records system audio and your mic</td><td>A bot joins every call</td></tr>
+            <tr><th scope="row">Who spoke</th><td class="us"><code>You</code> / <code>Others</code> live, the Teams active speaker, and voices you named once</td><td>Diarization after the call, in the cloud</td></tr>
+            <tr><th scope="row">After the meeting</th><td class="us">Continue recording, merge meetings, cut parts, fix lines and speakers</td><td>Usually not possible</td></tr>
+            <tr><th scope="row">Dictation</th><td class="us"><kbd>Ctrl Alt R</kbd> in any app, with your glossary and snippets</td><td>Not included</td></tr>
+            <tr><th scope="row">Notes</th><td class="us">Notion, an Obsidian vault or <code>.md</code> files</td><td>The vendor's workspace</td></tr>
+            <tr><th scope="row">AI tools</th><td class="us">Local read-only MCP server</td><td>Paid API or webhooks</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="feat-title">
+    <div class="wrap">
+      <div class="reveal head">
+        <h2 id="feat-title">What happens during and after a meeting</h2>
+        <p>Each feature is in the app today. The details are in the <a href="https://github.com/ApexMene/meetily#capabilities">README</a>.</p>
+      </div>
+      <div class="groups">
+        <div class="group reveal">
+          <figure class="shot">
+            <picture><source media="(prefers-color-scheme: dark)" srcset="assets/img/crop-capture-dark.webp"><img src="assets/img/crop-capture-light.webp" alt="The Capture panel: Record now, microphone Shure MV7, system audio from a Jabra headset, model parakeet-tdt-0.6b-v3-ultra-onnx-int8" width="322" height="268" loading="lazy"></picture>
+          </figure>
+          <div class="caps">
+            <p class="gl mono">During the call</p>
+            <div class="cap"><span class="t">00:00</span><div><h3>Starts when the call does</h3><p>Automatic meetings start recording when Teams, Zoom or a browser call opens the microphone. A small bar shows the timer and a stop button.</p></div></div>
+            <div class="cap"><span class="t">00:01</span><div><h3>Live transcript on your PC</h3><p>Parakeet v3 Ultra, Parakeet v3, Whisper, or a custom Hugging Face or ONNX model. Each line says <code>You</code> or <code>Others</code> as you talk.</p></div></div>
+            <div class="cap"><span class="t">00:07</span><div><h3>Names, not "Speaker 2"</h3><p>Name a voice once and Meetily recognises that person in later meetings. On Teams for Windows it reads the active speaker.</p></div></div>
+            <div class="cap"><span class="t">00:12</span><div><h3>Mark what matters</h3><p><kbd>Ctrl M</kbd> bookmarks a decision; right-click tags a line as important. The summary gives both priority.</p></div></div>
+            <div class="cap"><span class="t">00:30</span><div><h3>Hidden from screen sharing, guarded audio</h3><p>Meetily stays out of Teams and Zoom screen sharing. It warns when a channel goes silent and saves checkpoints so a crash does not lose the meeting.</p></div></div>
+          </div>
+        </div>
+        <div class="group flip reveal">
+          <figure class="shot">
+            <picture><source media="(prefers-color-scheme: dark)" srcset="assets/img/crop-meetings-dark.webp"><img src="assets/img/crop-meetings-light.webp" alt="Ask across all your meetings, above the list of recent meetings with dates and times" width="758" height="434" loading="lazy"></picture>
+          </figure>
+          <div class="caps">
+            <p class="gl mono">After the call</p>
+            <div class="cap"><span class="t">01:00</span><div><h3>Fix it afterwards</h3><p>Continue recording into a saved meeting, merge parts of one session, cut an off-topic part from transcript and audio, correct a misheard word once.</p></div></div>
+            <div class="cap"><span class="t">01:05</span><div><h3>Ask across meetings</h3><p>Ask a question about every meeting with Claude Code, Claude, Ollama, OpenAI, Groq or OpenRouter. Answers cite <code>[MM:SS]</code> moments you can play.</p></div></div>
+            <div class="cap"><span class="t">any</span><div><h3>Dictation in any app</h3><p><kbd>Ctrl Alt R</kbd> dictates with your meeting model and pastes at the cursor, after your glossary and snippets.</p></div></div>
+          </div>
+        </div>
+        <div class="group reveal">
+          <figure class="shot wide">
+            <img src="assets/img/crop-tasks-dark.webp" alt="Action items grouped by meeting, each with an owner and a Sync to Notion button, plus Export to Obsidian" width="1098" height="466" loading="lazy">
+          </figure>
+          <div class="caps">
+            <p class="gl mono">Where the notes go</p>
+            <div class="cap"><span class="t">01:10</span><div><h3>Notes where you work</h3><p>Summaries and action items go to Notion, an Obsidian vault with YAML frontmatter, or plain Markdown. A local MCP server lets Claude Code or Cursor read them.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-title">
+    <div class="wrap">
+      <div>
+        <h2 id="close-title">Record your next meeting with Meetily</h2>
+        <p>One installer for Windows 10 and 11. Updates arrive through the built-in updater. The first run downloads the transcription model.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="download/" data-latest-exe><span class="tally" aria-hidden="true"></span>Download for Windows</a>
+        <a class="btn btn-ghost" href="install/">Install guide</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Meetily here is an independent fork maintained by <a href="https://github.com/ApexMene">Gianluca Meneghetti (@ApexMene)</a>, with thanks to <a href="https://github.com/LeoRock-13">Leo (@LeoRock-13)</a> and <a href="https://github.com/AlessandroKuz">Kuz (@AlessandroKuz)</a>. Built on <a href="https://github.com/Zackriya-Solutions/meetily">Zackriya-Solutions/meetily</a>; this is not the official meetily.ai site.</p>
+    <nav aria-label="Footer">
+      <a href="https://github.com/ApexMene/meetily">Source</a>
+      <a href="https://github.com/ApexMene/meetily/releases">Releases</a>
+      <a href="https://github.com/ApexMene/meetily/blob/custom/PRIVACY_POLICY.md">Privacy</a>
+      <a href="https://github.com/ApexMene/meetily/blob/custom/LICENSE.md">MIT license</a>
+    </nav>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

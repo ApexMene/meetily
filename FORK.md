@@ -142,3 +142,10 @@ npx --yes @tauri-apps/cli@2.11.1 signer generate -w "$HOME/.tauri/meetily-fork.k
 - L'installer non ha firma Authenticode: Windows SmartScreen mostra un avviso
   (*Ulteriori informazioni → Esegui comunque*). Gli aggiornamenti successivi sono comunque
   verificati dalla firma minisign.
+
+## Sito (GitHub Pages)
+
+- Sorgente statica in `site/` (HTML/CSS/JS senza dipendenze), pubblicata su
+  https://apexmene.github.io/meetily/ dal workflow `.github/workflows/pages.yml`
+  a ogni push su `custom` che tocca `site/**`.
+- Il link di download legge l'ultima release del fork dall'API GitHub; fallback alla pagina Releases.
