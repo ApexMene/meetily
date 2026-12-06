@@ -1,6 +1,6 @@
 # Fork di Meetily — procedura di manutenzione e rilascio
 
-Questo fork (`LeoRock-13/meetily`) distribuisce una build Windows propria. L'app installata
+Questo fork (`LeoRock-13/meetily`) distribuisce una build Windows e Linux (AppImage, deb) propria. L'app installata
 riceve gli aggiornamenti **solo** dalle release di questo fork, firmate con la chiave del fork.
 
 ## Principio: non toccare i file upstream
@@ -11,7 +11,7 @@ non vanno in conflitto:
 | File | Scopo |
 |---|---|
 | `frontend/src-tauri/tauri.fork.conf.json` | Livello di config unito a `tauri.conf.json` in build (`--config`): versione, chiave pubblica e endpoint dell'updater, solo installer NSIS |
-| `.github/workflows/fork-release.yml` | Workflow di release solo Windows (riusa `build.yml` di upstream) |
+| `.github/workflows/fork-release.yml` | Workflow di release Windows + Linux (riusa `build.yml` di upstream; Linux su Ubuntu 22.04, niente rpm perché la versione `0.5.0-N` non è valida come Version RPM) |
 | `FORK.md` | Questo documento |
 
 `tauri.conf.json` resta identico a upstream. **Non** modificare lì pubkey, endpoint o versione.
@@ -59,6 +59,10 @@ non vanno in conflitto:
   durante una registrazione; se l'installazione automatica è attiva scarica la nuova versione in
   background e la installa solo quando Meetily resta inattivo (nascosto o senza focus) per 10 minuti
   consecutivi, non sta registrando e nessuna riunione è in elaborazione. Codice in `frontend/src/components/ForkUpdates.tsx`.
+- **Calendario** (Settings > General > Calendar, spento di default): legge i meeting da feed `.ics`
+  e/o dalle card Notion con Type = MEETING; una registrazione senza nome prende il titolo del meeting
+  in corso e l'agente Notion riceve l'evento (partecipanti, agenda, URL della card da compilare).
+  Dettagli in [docs/fork/calendar.md](docs/fork/calendar.md). Codice in `frontend/src-tauri/src/calendar/`.
 
 Durante un merge da upstream, cercare `Fork:` per ritrovare tutti gli agganci.
 
@@ -99,10 +103,11 @@ Formato: `<versione upstream>-<build del fork>`, solo numeri. Esempi: `0.5.0-1`,
    ```
 3. Aggiorna `version` in `frontend/src-tauri/tauri.fork.conf.json` (es. upstream passa a 0.5.1 → `0.5.1-1`).
 4. `git commit` + `git push origin custom`.
-5. GitHub → **Actions → Fork Release (Windows) → Run workflow** sul branch `custom`.
+5. GitHub → **Actions → Fork Release (Windows + Linux) → Run workflow** sul branch `custom`.
    La build dura indicativamente 40–60 minuti.
-6. Al termine c'è una **release in bozza** con `meetily_<versione>_x64-setup.exe`, `.sig` e `latest.json`.
-   Il workflow ha già verificato la firma con la chiave pubblica del fork.
+6. Al termine c'è una **release in bozza** con `meetily_<versione>_x64-setup.exe`, `meetily_<versione>_amd64.AppImage`,
+   il `.deb`, i `.sig` e `latest.json`. Il workflow ha già verificato le firme (installer e AppImage) con la
+   chiave pubblica del fork. Su Linux si aggiorna da sola solo l'AppImage; il `.deb` si reinstalla.
 7. Scarica e prova l'installer.
 8. **Publish release**. Da quel momento le app installate vedono l'aggiornamento
    (`releases/latest` ignora le bozze).

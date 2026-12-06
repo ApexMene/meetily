@@ -2,7 +2,8 @@
 
 // Fork: settings for automatic meetings (General tab) and the work after the meeting
 // (Transcription tab). Backed by automation_settings_* (meeting_automation),
-// post_meeting_settings_* (post_meeting) and latin_filter_* (custom_models::latin_filter).
+// post_meeting_settings_* (post_meeting), latin_filter_* (custom_models::latin_filter) and
+// calendar_* (calendar).
 // Every feature is off until turned on here; changes are saved immediately.
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -192,6 +193,102 @@ export function MeetingAutomationSettings() {
       <Row title="Start with Windows" help="Starts hidden, with the icon next to the clock.">
         <Switch checked={settings.startWithWindows} onCheckedChange={(v) => save({ startWithWindows: v })} />
       </Row>
+    </div>
+  );
+}
+
+interface CalendarConfig {
+  enabled: boolean;
+  ics: string[];
+  notion: boolean;
+  notionDatabase: string;
+  notionTypeProperty: string;
+  notionTypeValue: string;
+  notionDateProperty: string;
+  nameRecordings: boolean;
+  matchMinutes: number;
+}
+interface CalendarEvent { id: string; title: string; start: string; end: string; attendees: string[]; source: string; url?: string | null }
+interface CalendarStatus { refreshed: string | null; errors: string[] }
+interface CalendarUpcoming { enabled: boolean; events: CalendarEvent[]; status: CalendarStatus }
+
+/** General tab: meetings from .ics feeds and/or Notion meeting cards (calendar module). */
+export function CalendarSettings() {
+  const { settings, save } = useSettings<CalendarConfig>('calendar_settings_get', 'calendar_settings_set');
+  const [ics, setIcs] = useState('');
+  const [database, setDatabase] = useState('');
+  const [upcoming, setUpcoming] = useState<CalendarUpcoming | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => {
+    invoke<CalendarUpcoming>('calendar_upcoming', { limit: 3 }).then(setUpcoming).catch(() => setUpcoming(null));
+  }, []);
+  useEffect(() => {
+    if (settings) { setIcs(settings.ics.join('\n')); setDatabase(settings.notionDatabase); }
+  }, [settings]);
+  useEffect(() => { load(); }, [load, settings]);
+  if (!settings) return null;
+
+  const refresh = async () => {
+    setBusy(true);
+    try { await invoke('calendar_refresh'); } catch (e) { toast.error('Refresh failed', { description: String(e) }); }
+    setBusy(false);
+    load();
+  };
+  const saveIcs = () => {
+    const list = ics.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (list.join('\n') !== settings.ics.join('\n')) save({ ics: list });
+  };
+  const time = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <div className={CARD + ' mt-6'}>
+      <h3 className="text-lg font-semibold text-foreground mb-4">Calendar</h3>
+      <Row title="Use my calendar"
+        help="Recordings take the name of the meeting happening now, and the Notion agent fills that meeting's card with its attendees and agenda. Refreshed every 10 minutes; works offline with the last copy.">
+        <Switch checked={settings.enabled} onCheckedChange={(v) => save({ enabled: v })} />
+      </Row>
+      {settings.enabled && <>
+        <Row title="Calendar feeds (.ics)"
+          help="One per line: the secret iCal address of Google Calendar or Outlook, or the path of an .ics file.">
+          <textarea value={ics} onChange={(e) => setIcs(e.target.value)} onBlur={saveIcs} rows={3} spellCheck={false}
+            placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
+            className="w-80 rounded-md border border-input bg-background px-3 py-2 text-xs font-mono" />
+        </Row>
+        <Row title="Meeting cards in Notion"
+          help={<>Pages with <code>{settings.notionTypeProperty}</code> = <code>{settings.notionTypeValue}</code>, timed by <code>{settings.notionDateProperty}</code>. Needs <code>NOTION_TOKEN</code> in the Notion agent's <code>.env</code> and the database shared with that integration.</>}>
+          <Switch checked={settings.notion} onCheckedChange={(v) => save({ notion: v })} />
+        </Row>
+        {settings.notion && (
+          <Row title="Notion database" help="Database or data source link/id. Empty = NOTION_TASKS_DB of the agent's .env.">
+            <Input value={database} onChange={(e) => setDatabase(e.target.value)}
+              onBlur={() => { if (database.trim() !== settings.notionDatabase) save({ notionDatabase: database.trim() }); }}
+              placeholder="from .env" className="w-80 font-mono text-xs" />
+          </Row>
+        )}
+        <Row title="Name recordings after the meeting" help="Only recordings started without a name.">
+          <Switch checked={settings.nameRecordings} onCheckedChange={(v) => save({ nameRecordings: v })} />
+        </Row>
+        <Row title="Next meetings"
+          help={upcoming?.status.refreshed ? `Updated ${new Date(upcoming.status.refreshed).toLocaleTimeString()}` : 'Not read yet'}>
+          <Button variant="outline" size="sm" onClick={refresh} disabled={busy}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}
+          </Button>
+        </Row>
+        {upcoming?.status.errors.map((error) => (
+          <div key={error} className="text-sm text-destructive">{error}</div>
+        ))}
+        <ul className="space-y-1">
+          {upcoming?.events.map((event) => (
+            <li key={event.id} className="flex items-baseline gap-3 text-sm">
+              <span className="w-36 shrink-0 text-muted-foreground tabular-nums">{time(event.start)}</span>
+              <span className="truncate text-foreground">{event.title || '(no title)'}</span>
+              {event.attendees.length > 0 && <span className="shrink-0 text-xs text-muted-foreground">{event.attendees.length} people</span>}
+              {event.url && <span className="shrink-0 text-xs text-muted-foreground">Notion</span>}
+            </li>
+          ))}
+          {upcoming && upcoming.events.length === 0 && <li className="text-sm text-muted-foreground">No meetings in the next two weeks.</li>}
+        </ul>
+      </>}
     </div>
   );
 }

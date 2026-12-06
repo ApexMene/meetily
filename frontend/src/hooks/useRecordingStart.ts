@@ -58,7 +58,14 @@ export function useRecordingStart(
   const { setStatus } = useRecordingState();
 
   // Generate meeting title with timestamp
-  const generateMeetingTitle = useCallback(() => {
+  const generateMeetingTitle = useCallback(async (): Promise<string> => {
+    // Fork: the calendar meeting happening now names the recording (calendar module)
+    try {
+      const fromCalendar = await invoke<string | null>('calendar_name_now');
+      if (fromCalendar && fromCalendar.trim()) return fromCalendar.trim();
+    } catch (error) {
+      console.warn('Calendar title unavailable:', error);
+    }
     const now = new Date();
     const day = String(now.getDate()).padStart(2, '0');
     const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -151,7 +158,7 @@ export function useRecordingStart(
       console.log('Selected transcription model ready - setting up meeting title and state');
 
       clearContinueTarget(); // Fork: manual start always creates a new meeting
-      const randomTitle = generateMeetingTitle();
+      const randomTitle = await generateMeetingTitle();
       setMeetingTitle(randomTitle);
 
       // Set STARTING status before initiating backend recording
@@ -247,7 +254,7 @@ export function useRecordingStart(
           try {
             // Fork: reuse target meeting title when continuing an existing meeting
             const continueTarget = getContinueTarget();
-            const generatedMeetingTitle = continueTarget ? continueTarget.title : generateMeetingTitle();
+            const generatedMeetingTitle = continueTarget ? continueTarget.title : await generateMeetingTitle();
 
             // Set STARTING status before initiating backend recording
             setStatus(RecordingStatus.STARTING, 'Initializing recording...');
@@ -347,7 +354,7 @@ export function useRecordingStart(
       try {
         clearContinueTarget(); // Fork: sidebar start always creates a new meeting
         // Generate meeting title
-        const generatedMeetingTitle = generateMeetingTitle();
+        const generatedMeetingTitle = await generateMeetingTitle();
 
         // Set STARTING status before initiating backend recording
         setStatus(RecordingStatus.STARTING, 'Initializing recording...');

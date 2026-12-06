@@ -55,6 +55,7 @@ pub mod dictation; // Fork: dictation in any app (Ctrl+Alt+R)
 pub mod privacy; // Fork: hide the windows from screen sharing
 pub mod meeting_edit; // Fork: merge meetings, remove parts of a meeting
 pub mod notion_agent; // Fork: recap and tasks in Notion (via Claude Code)
+pub mod calendar; // Fork: meetings from .ics feeds and Notion cards (names, agent context)
 pub mod post_meeting; // Fork: re-transcription, clean-up and Notion after the meeting
 mod teams_speaker; // Fork: Teams active speaker (optional, off by default)
 mod voiceprint; // Fork: speaker voiceprints (embeddings of the remote voices)
@@ -804,6 +805,7 @@ pub fn run() {
             post_meeting::start(_app.handle().clone());
             health::start(_app.handle().clone());
             meeting_automation::start(_app.handle().clone());
+            calendar::start(_app.handle().clone());
             recording_guard::recovery::start(_app.handle().clone());
             // Fork: paint Windows 11 title bar caption with exact Meetily Dark Linear #151618 on startup
             if let Some(window) = _app.get_webview_window("main") {
@@ -846,6 +848,11 @@ pub fn run() {
             recording_guard::recording_guard_settings_set,
             meeting_automation::automation_settings_get,
             meeting_automation::automation_settings_set,
+            calendar::calendar_settings_get,
+            calendar::calendar_settings_set,
+            calendar::calendar_upcoming,
+            calendar::calendar_refresh,
+            calendar::calendar_name_now,
             meeting_automation::bar::meeting_bar_open,
             meeting_automation::bar::meeting_bar_stop,
             meeting_automation::bar::meeting_bar_close,

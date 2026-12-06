@@ -21,12 +21,16 @@ You work alone: do not ask questions or for confirmation.
 2. **Context.** Read the Projects with Status in (In progress, To Do, Backlog, Replan, On Hold) and the open
    tasks (Status not Done/Archived, Type=TASK, any age): you need them to link projects and to find
    duplicates (see "Duplicates").
-3. **Meeting card.** Search Tasks for a Type=MEETING page whose `Notion Calendar` start is within ±45 minutes
-   of the META `start_utc` (compare in UTC).
+3. **Meeting card.** If META has `calendar_event.notion_card_url` (and `test_mode` = false), that is the card:
+   fetch it and use it, no search. Otherwise search Tasks for a Type=MEETING page whose `Notion Calendar`
+   start is within ±45 minutes of the META `start_utc` (compare in UTC); when META has `calendar_event`,
+   prefer the page whose name matches its `title`.
    - Found (and `test_mode` = false): fill in that page, set Status=Done, Type=MEETING SUMMARY.
    - Not found (or `test_mode` = true): the event is not in Notion, so CREATE it in Tasks with Type=MEETING
      and Areas=Work (plus the other properties below), and write the recap there.
-4. **Write the recap** (format below).
+4. **Write the recap** (format below). When META has `calendar_event`, its `title` is the meeting's real name,
+   its `attendees` the invited people (use them to resolve speaker names and owners, never to invent who
+   spoke) and its `agenda` the planned topics: say in the recap which agenda points were not discussed.
 5. **Create the tasks** (rules below), then add their mentions to the "Tasks created" section.
 6. **Answer** with the final output (format at the end).
 

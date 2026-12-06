@@ -743,6 +743,8 @@ pub async fn start_recording_with_devices_and_meeting<R: Runtime>(
     let mut manager = RecordingManager::new();
 
     // Always ensure a meeting name is set so incremental saver initializes
+    // Fork: without a name, the title of the calendar meeting happening now
+    let meeting_name = meeting_name.or_else(|| crate::calendar::name_for_new_recording(&app));
     let effective_meeting_name = meeting_name.clone().unwrap_or_else(|| {
         let now = chrono::Local::now();
         format!(

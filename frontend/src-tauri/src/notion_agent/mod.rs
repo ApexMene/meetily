@@ -140,6 +140,11 @@ fn load_env(base: &Path) -> HashMap<String, String> {
     std::fs::read_to_string(base.join(".env")).map(|text| parse_env(&text)).unwrap_or_default()
 }
 
+/// Fork: the agent's `.env` values for other fork modules (the calendar reads NOTION_TOKEN).
+pub fn env_values<R: Runtime>(app: &AppHandle<R>) -> HashMap<String, String> {
+    base_dir(app).map(|base| load_env(&base)).unwrap_or_default()
+}
+
 fn parse_env(text: &str) -> HashMap<String, String> {
     text.lines()
         .map(str::trim)
@@ -244,7 +249,12 @@ pub async fn write_recap<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool
     let config = settings(app);
     let base = base_dir(app).ok_or("app data directory unavailable")?;
     let env = load_env(&base);
-    let input = load_meeting(pool, meeting_id, config.test_mode, env_value(&env, "TIMEZONE")).await?;
+    let mut input = load_meeting(pool, meeting_id, config.test_mode, env_value(&env, "TIMEZONE")).await?;
+    // Fork: the calendar event the recording belongs to (title, attendees, agenda, Notion card)
+    let recording_start = input.saved - ChronoDuration::milliseconds((input.seconds * 1000.0) as i64);
+    if let Some(event) = crate::calendar::event_for(app, recording_start, input.saved) {
+        input.meta["calendar_event"] = crate::calendar::meta(&event);
+    }
     if config.since.is_some_and(|since| input.saved < since) {
         return Ok(Outcome::skipped("recorded before the Notion agent was turned on"));
     }
