@@ -162,9 +162,12 @@
     const ptr = pointer(layer);
     const rec = recorder(layer, "dm-cap", [["You", "Y"], ["Others", "O"]]);
     director(frame, async (gate) => {
-      await gate(); ptr.show(); await ptr.to(49.7, 28.4, 1);
+      const btn = frame.querySelector(".ui-recbtn");
+      const a = frame.getBoundingClientRect(), b = btn.getBoundingClientRect();
+      const bx = ((b.left + b.width / 2 - a.left) / a.width) * 100, by = ((b.top + b.height / 2 - a.top) / a.height) * 100;
+      await gate(); ptr.show(); await ptr.to(bx, by, 1);
       await ptr.click();
-      await rec.open(49.7, 28.4);
+      await rec.open(bx, by);
       ptr.to(88, 96, 0.7);
       await rec.say(gate, "00:01", "You", "Can you share the Q4 numbers before Friday?", 3);
       await rec.say(gate, "00:05", "Others", "Sure, I'll send the deck after this call.", 3);

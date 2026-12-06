@@ -38,12 +38,12 @@
     <div class="wrap">
       <div>
         <h1 id="hero-title">Record the meeting.<br><span class="h1b">Not the <span class="strike">bot</span>.</span></h1>
-        <p class="lede">Meetily records the call and your microphone on your own PC, transcribes it there, works out who spoke, and sends the notes to Notion, Obsidian or Markdown.</p>
+        <p class="lede">Meetily records the call and your microphone on your own PC and transcribes it live on the CPU, no GPU needed, with the quantized Parakeet v3 Ultra int8 model. It works out who spoke and sends the notes to Notion, Obsidian or Markdown.</p>
         <div class="actions">
           <a class="btn btn-primary" href="download/" data-latest-exe><span class="tally" aria-hidden="true"></span>Download for Windows</a>
           <a class="btn btn-ghost" href="install/">Install guide</a>
         </div>
-        <p class="meta"><span class="mono" data-latest-version>Latest release</span> · Windows 10/11 x64 · MIT license · open source</p>
+        <p class="meta"><span class="mono" data-latest-version>Latest release</span> · Windows 10/11 x64 · no GPU needed with Parakeet v3 Ultra int8 · MIT license · open source</p>
       </div>
 
       <div class="stage" id="stage"><div class="stack" id="stack" aria-label="Example: one meeting as a live transcript, a summary and a Markdown note">
@@ -115,15 +115,16 @@
         <table class="compare">
           <thead><tr><th scope="col"><span class="visually-hidden">Topic</span></th><th scope="col">Meetily</th><th scope="col">Cloud meeting bots</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Speech-to-text</th><td class="us">On your PC: Parakeet v3 Ultra, Whisper or your own ONNX model</td><td>On the vendor's servers</td></tr>
+            <tr><th scope="row">Speech-to-text</th><td class="us">On your PC: <a class="ref" href="https://huggingface.co/moondream/parakeet-ultra">Parakeet v3 Ultra</a>, <a class="ref" href="https://github.com/ggml-org/whisper.cpp">Whisper</a> or your own <a class="ref" href="https://onnx.ai/">ONNX</a> model</td><td>On the vendor's servers</td></tr>
             <tr><th scope="row">In the call</th><td class="us">Nothing joins: it records system audio and your mic</td><td>A bot joins every call</td></tr>
-            <tr><th scope="row">Who spoke</th><td class="us"><code>You</code> / <code>Others</code> live, the Teams active speaker, and voices you named once</td><td>Diarization after the call, in the cloud</td></tr>
+            <tr><th scope="row">Who spoke</th><td class="us"><code>You</code> / <code>Others</code> live, the <a class="ref" href="https://www.microsoft.com/microsoft-teams">Teams</a> active speaker, and voices you named once</td><td>Diarization after the call, in the cloud</td></tr>
             <tr><th scope="row">After the meeting</th><td class="us">Continue recording, merge meetings, cut parts, fix lines and speakers</td><td>Usually not possible</td></tr>
             <tr><th scope="row">Dictation</th><td class="us"><kbd>Ctrl Alt R</kbd> in any app, with your glossary and snippets</td><td>Not included</td></tr>
-            <tr><th scope="row">Notes</th><td class="us">Notion, an Obsidian vault or <code>.md</code> files</td><td>The vendor's workspace</td></tr>
-            <tr><th scope="row">AI tools</th><td class="us">Local read-only MCP server</td><td>Paid API or webhooks</td></tr>
+            <tr><th scope="row">Notes</th><td class="us"><a class="ref" href="https://www.notion.com/">Notion</a>, an <a class="ref" href="https://obsidian.md/">Obsidian</a> vault or <code>.md</code> files</td><td>The vendor's workspace</td></tr>
+            <tr><th scope="row">AI tools</th><td class="us">Local read-only <a class="ref" href="https://modelcontextprotocol.io/">MCP server</a></td><td>Paid API or webhooks</td></tr>
           </tbody>
         </table>
+        <p class="compare-src">Parakeet v3 Ultra is <a href="https://huggingface.co/moondream/parakeet-ultra">moondream/parakeet-ultra</a>, post-trained from <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3">NVIDIA parakeet-tdt-0.6b-v3</a>. Meetily runs the quantized int8 ONNX build, <a href="https://huggingface.co/Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx">Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx</a>, live on the CPU with no GPU. All three are CC BY 4.0.</p>
       </div>
     </div>
   </section>
@@ -137,12 +138,18 @@
       <div class="groups">
         <div class="group reveal">
           <figure class="shot">
-            <div class="dm-frame"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/img/crop-capture-dark.webp"><img src="assets/img/crop-capture-light.webp" alt="The Capture panel: Record now, microphone Shure MV7, system audio from a Jabra headset, model parakeet-tdt-0.6b-v3-ultra-onnx-int8" width="322" height="268" loading="lazy"></picture></div>
+            <div class="dm-frame"><div class="ui ui-cap" role="img" aria-label="The Capture panel: Record now, microphone Shure MV7, system audio from a Jabra headset, model parakeet-tdt-0.6b-v3-ultra-onnx-int8">
+              <div class="ui-h"><b>Capture</b><span class="ui-ready"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><i></i>Ready</span></div>
+              <div class="ui-recbtn"><i></i>Record now</div>
+              <div class="ui-row"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>Mic</span><em>Shure MV7 USB Microphone</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+              <div class="ui-row"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5ZM16 9a5 5 0 0 1 0 6"/></svg>System</span><em>Headset Earphone (Jabra Evol…</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+              <div class="ui-row"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>Model</span><em>parakeet-tdt-0.6b-v3-ultra-onnx-int8</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
+            </div></div>
           </figure>
           <div class="caps">
             <p class="gl mono">During the call</p>
             <div class="cap"><span class="t">00:00</span><div><h3>Starts when the call does</h3><p>Automatic meetings start recording when Teams, Zoom or a browser call opens the microphone. A small bar shows the timer and a stop button.</p></div></div>
-            <div class="cap"><span class="t">00:01</span><div><h3>Live transcript on your PC</h3><p>Parakeet v3 Ultra, Parakeet v3, Whisper, or a custom Hugging Face or ONNX model. Each line says <code>You</code> or <code>Others</code> as you talk.</p></div></div>
+            <div class="cap"><span class="t">00:01</span><div><h3>Live transcript on your PC</h3><p>Parakeet v3 Ultra, Parakeet v3, Whisper, or a custom Hugging Face or ONNX model. With the quantized <a href="https://huggingface.co/Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx">Parakeet v3 Ultra int8</a> model it runs live on the CPU, no GPU needed. Each line says <code>You</code> or <code>Others</code> as you talk.</p></div></div>
             <div class="cap"><span class="t">00:07</span><div><h3>Names, not "Speaker 2"</h3><p>Name a voice once and Meetily recognises that person in later meetings. On Teams for Windows it reads the active speaker.</p></div></div>
             <div class="cap"><span class="t">00:12</span><div><h3>Mark what matters</h3><p><kbd>Ctrl M</kbd> bookmarks a decision; right-click tags a line as important. The summary gives both priority.</p></div></div>
             <div class="cap"><span class="t">00:30</span><div><h3>Hidden from screen sharing, guarded audio</h3><p>Meetily stays out of Teams and Zoom screen sharing. It warns when a channel goes silent and saves checkpoints so a crash does not lose the meeting.</p></div></div>
@@ -150,7 +157,10 @@
         </div>
         <div class="group flip reveal">
           <figure class="shot">
-            <picture><source media="(prefers-color-scheme: dark)" srcset="assets/img/crop-meetings-dark.webp"><img src="assets/img/crop-meetings-light.webp" alt="Ask across all your meetings, above the list of recent meetings with dates and times" width="758" height="434" loading="lazy"></picture>
+            <div class="ui ui-meet" role="img" aria-label="Ask across all your meetings, above the list of recent meetings with dates and times">
+              <div class="ui-ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Ask across all your meetings (e.g. what did we decide about deploy with Alessandro?)</span></div>
+              <div class="ui-card"><div class="ui-ch"><b>Recent meetings <small>8 of 11</small></b><span class="ui-seg"><b>List</b><span>Calendar</span></span></div><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg><span>Q4 Product Architecture &amp; Parakeet ASR Review</span><time>Dec 2 10:30</time></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg><span>Design Systems Sync - Linear Dark &amp; Light Tokens</span><time>Dec 2 14:15</time></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg><span>Enterprise Security &amp; On-Premise Deployment</span><time>Dec 1 11:00</time></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg><span>Weekly Engineering Standup</span><time>Dec 1 09:30</time></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg><span>Notion &amp; Obsidian Knowledge Graph Integration</span><time>Nov 30 15:00</time></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg><span>Customer Onboarding Feedback Session</span><time>Nov 29 16:00</time></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg><span>Voiceprint ONNX Diarization Benchmarks</span><time>Nov 28 11:15</time></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg><span>Sprint 14 Planning &amp; Release Checklist</span><time>Nov 27 10:00</time></li></ul></div>
+            </div>
           </figure>
           <div class="caps">
             <p class="gl mono">After the call</p>
@@ -161,7 +171,11 @@
         </div>
         <div class="group reveal">
           <figure class="shot wide">
-            <img src="assets/img/crop-tasks-dark.webp" alt="Action items grouped by meeting, each with an owner and a Sync to Notion button, plus Export to Obsidian" width="1098" height="466" loading="lazy">
+            <div class="ui ui-tasks" role="img" aria-label="Action items grouped by meeting, each with an owner and a Sync to Notion button, plus Export to Obsidian">
+              <div class="ui-th"><div><b>Action items <small>4 open</small></b><p>Tasks from your meeting summaries, ready for Notion or Obsidian</p></div><span class="ui-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Export to Obsidian</span><span class="ui-btn ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span></div>
+              <span class="ui-seg"><b>Open</b><span>Completed</span><span>All</span></span>
+              <div class="ui-card"><div class="ui-ch"><b>Q4 Product Architecture &amp; Parakeet ASR Review <small>Dec 2</small></b><span class="ui-btn sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 21.7a.5.5 0 0 0 .9 0l6.5-19a.5.5 0 0 0-.6-.6l-19 6.5a.5.5 0 0 0 0 .9l7.9 3.2a2 2 0 0 1 1.1 1.1z"/><path d="m21.9 2.1-10.9 10.9"/></svg>Sync to Notion</span></div><ul><li><i class="ui-cb"></i><span>Benchmark Parakeet v3 Ultra int8 latency on 60-minute Teams calls</span><em>Marco</em></li><li><i class="ui-cb"></i><span>Publish Windows NSIS release v0.5.0 with updated screenshots and release notes</span><em>Gianluca</em></li></ul></div><div class="ui-card"><div class="ui-ch"><b>Enterprise Security &amp; On-Premise Deployment <small>Dec 1</small></b><span class="ui-btn sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 21.7a.5.5 0 0 0 .9 0l6.5-19a.5.5 0 0 0-.6-.6l-19 6.5a.5.5 0 0 0 0 .9l7.9 3.2a2 2 0 0 1 1.1 1.1z"/><path d="m21.9 2.1-10.9 10.9"/></svg>Sync to Notion</span></div><ul><li><i class="ui-cb"></i><span>Document zero-cloud SQLite + local MCP server setup for security audit</span><em>Gianluca</em></li></ul></div><div class="ui-card"><div class="ui-ch"><b>Notion &amp; Obsidian Knowledge Graph Integration <small>Nov 30</small></b><span class="ui-btn sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 21.7a.5.5 0 0 0 .9 0l6.5-19a.5.5 0 0 0-.6-.6l-19 6.5a.5.5 0 0 0 0 .9l7.9 3.2a2 2 0 0 1 1.1 1.1z"/><path d="m21.9 2.1-10.9 10.9"/></svg>Sync to Notion</span></div><ul><li><i class="ui-cb"></i><span>Enable Obsidian Vault Auto-Save with YAML frontmatter for daily notes</span><em>Sara</em></li></ul></div>
+            </div>
           </figure>
           <div class="caps">
             <p class="gl mono">Where the notes go</p>

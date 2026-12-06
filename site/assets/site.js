@@ -16,17 +16,24 @@
   const tablist = document.querySelector('[role="tablist"]');
   if (tablist) {
     const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+    const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+    // Hidden screens are lazy: fetch them before the first switch so it never shows an empty frame.
+    panels.forEach((p) => p.querySelector("img")?.setAttribute("loading", "eager"));
+    let swap = 0;
     const select = (tab, focus) => {
-      tabs.forEach((t) => {
-        const on = t === tab;
-        t.setAttribute("aria-selected", String(on));
-        t.tabIndex = on ? 0 : -1;
-        const panel = document.getElementById(t.getAttribute("aria-controls"));
-        if (on && panel.hidden && !reduce) {
-          panel.hidden = false; panel.classList.add("leaving");
-          requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.remove("leaving")));
-        } else panel.hidden = !on;
-      });
+      const next = panels[tabs.indexOf(tab)];
+      const prev = panels.filter((p) => !p.hidden && p !== next);
+      tabs.forEach((t) => { const on = t === tab; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+      clearTimeout(swap);
+      panels.forEach((p) => p.classList.remove("entering", "leaving"));
+      if (!next.hidden) { prev.forEach((p) => (p.hidden = true)); }
+      else if (reduce) { panels.forEach((p) => (p.hidden = p !== next)); }
+      else {
+        // Crossfade: the new screen fades in on top; the old one hides once it is covered.
+        next.hidden = false; next.classList.add("entering", "leaving");
+        requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove("leaving")));
+        swap = setTimeout(() => { next.classList.remove("entering"); prev.forEach((p) => (p.hidden = true)); }, 400);
+      }
       if (focus) tab.focus();
     };
     tabs.forEach((t, i) => {
@@ -203,6 +210,8 @@
         win.style.setProperty("--rx", `${(1 - e) * 14}deg`);
         win.style.setProperty("--sc", (0.94 + e * 0.06).toFixed(4));
         win.style.setProperty("--op", (0.6 + e * 0.4).toFixed(3));
+        // Once flat, drop the 3D transform so the screenshot renders at full sharpness.
+        win.classList.toggle("settled", e > 0.995);
       };
       update();
       window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
