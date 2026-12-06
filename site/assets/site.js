@@ -130,11 +130,19 @@
       const x = document.createElement("span");
       const words = text.split(" ").map((s, i) => { const sp = document.createElement("span"); sp.className = "w"; sp.textContent = s; x.append(sp); if (i < text.split(" ").length - 1) x.append(" "); return sp; });
       ln.append(t, w, x);
-      const old = linesBox.querySelector(".ln:not(.gone)");
-      old.style.setProperty("--h", `${old.offsetHeight}px`);
-      old.classList.add("gone");
-      at(650, () => old.remove());
       linesBox.append(ln);
+      // drop the oldest lines only once the box is full, so it never shows a gap or a cut line
+      const live = () => [...linesBox.querySelectorAll(".ln:not(.gone)")];
+      let used = live().reduce((s, l) => s + l.offsetHeight, 0);
+      const room = linesBox.clientHeight || Infinity;
+      const cap = matchMedia("(max-width: 960px)").matches ? 5 : 99; // mobile box grows with content
+      while ((used > room || live().length > cap) && live().length > 1) {
+        const old = live()[0];
+        used -= old.offsetHeight;
+        old.style.setProperty("--h", `${old.offsetHeight}px`);
+        old.classList.add("gone");
+        at(650, () => old.remove());
+      }
       requestAnimationFrame(() => ln.classList.add("in"));
       const end = typeWords(x, words, 300, who);
       at(end + 2600 + Math.random() * 1400, addLine);
