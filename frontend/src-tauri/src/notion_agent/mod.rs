@@ -118,6 +118,8 @@ USER_ALIASES=
 # Notion data sources (collection://...) and the Work area page URL
 NOTION_TASKS_DB=
 NOTION_PROJECTS_DB=
+NOTION_PEOPLE_DB=
+NOTION_DECISIONS_DB=
 NOTION_WORK_AREA=
 # Your time zone, e.g. Europe/Rome (default: the computer's UTC offset)
 TIMEZONE=
@@ -235,6 +237,8 @@ pub struct Outcome {
     pub tasks_created: Option<i64>,
     pub tasks_existing: Option<i64>,
     pub unassigned: Option<i64>,
+    pub people_updated: Option<i64>,
+    pub decisions_created: Option<i64>,
     pub note: Option<String>,
 }
 
@@ -433,10 +437,12 @@ mod tests {
 
     #[test]
     fn parses_ok_outcome() {
-        let answer = "Done.\n{\"status\":\"ok\",\"summary_url\":\"https://x\",\"tasks_created\":3,\"tasks_existing\":1,\"unassigned\":0,\"note\":\"\"}";
+        let answer = "Done.\n{\"status\":\"ok\",\"summary_url\":\"https://x\",\"tasks_created\":3,\"tasks_existing\":1,\"unassigned\":0,\"people_updated\":2,\"decisions_created\":1,\"note\":\"\"}";
         let outcome = parse_outcome(answer).unwrap();
         assert_eq!(outcome.status, "ok");
         assert_eq!(outcome.tasks_created, Some(3));
+        assert_eq!(outcome.people_updated, Some(2));
+        assert_eq!(outcome.decisions_created, Some(1));
     }
 
     #[test]
@@ -465,11 +471,25 @@ mod tests {
     #[test]
     fn default_prompt_keeps_the_task_guardrails() {
         // The rules the task creation depends on must survive prompt edits.
-        for needle in ["Evidence (mandatory)", "No quote, no task", "MEETING DATE", "Fill the date only when the deadline is explicit", "do NOT guess", "MEETING SUMMARY"] {
+        for needle in [
+            "Evidence (mandatory)",
+            "No quote, no task",
+            "MEETING DATE",
+            "Fill the date only when the deadline is explicit",
+            "do NOT guess",
+            "MEETING SUMMARY",
+            "Granola Recipes",
+            "People CRM rules",
+            "Decisions DB rules",
+            "`P0`",
+        ] {
             assert!(DEFAULT_PROMPT.contains(needle), "prompt lost: {}", needle);
         }
+        assert!(!DEFAULT_PROMPT.contains('\u{2014}'), "prompt must not contain em-dash");
         // Every placeholder is one the .env template documents or a fixed one.
-        let env = parse_env("USER_NAME=a\nUSER_ALIASES=b\nNOTION_TASKS_DB=c\nNOTION_PROJECTS_DB=d\nNOTION_WORK_AREA=e\nSYNC_SOURCE=f\nTASK_EXAMPLE=g\nNAME_FIXES=h\n");
+        let env = parse_env(
+            "USER_NAME=a\nUSER_ALIASES=b\nNOTION_TASKS_DB=c\nNOTION_PROJECTS_DB=d\nNOTION_PEOPLE_DB=p\nNOTION_DECISIONS_DB=q\nNOTION_WORK_AREA=e\nSYNC_SOURCE=f\nTASK_EXAMPLE=g\nNAME_FIXES=h\n",
+        );
         assert!(!fill_placeholders(DEFAULT_PROMPT, &env).contains("{{"));
     }
 
