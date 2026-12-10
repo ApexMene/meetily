@@ -240,6 +240,11 @@ pub fn start_transcription_task<R: Runtime>(
                     let chunk_timestamp = chunk.timestamp;
                     let chunk_sample_rate = chunk.sample_rate;
                     let chunk_duration = chunk.data.len() as f64 / chunk.sample_rate as f64;
+                    let chunk_rms = if chunk.data.is_empty() {
+                        0.0
+                    } else {
+                        (chunk.data.iter().map(|&s| s * s).sum::<f32>() / chunk.data.len() as f32).sqrt()
+                    };
                     let live_source = crate::speakers::live_dominant(
                         chunk_timestamp,
                         chunk_timestamp + chunk_duration,
@@ -261,7 +266,13 @@ pub fn start_transcription_task<R: Runtime>(
                                     stats.confidence_count += 1;
                                 }
 
-                                if should_emit_transcript(&transcript) {
+                                if should_emit_transcript(&transcript)
+                                    && !super::hallucination_filter::is_likely_hallucination(
+                                        &transcript,
+                                        Some(chunk_rms),
+                                        confidence_opt,
+                                    )
+                                {
                                     if SPEECH_DETECTED_EMITTED
                                         .compare_exchange(
                                             false,
