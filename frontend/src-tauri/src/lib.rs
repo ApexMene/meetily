@@ -58,6 +58,7 @@ pub mod notion_agent; // Fork: recap and tasks in Notion (via Claude Code)
 pub mod calendar; // Fork: meetings from .ics feeds and Notion cards (names, agent context)
 pub mod post_meeting; // Fork: re-transcription, clean-up and Notion after the meeting
 mod teams_speaker; // Fork: Teams active speaker (optional, off by default)
+mod smart_audio; // Fork: Smart audio, microphone follows the Teams mute button
 mod voiceprint; // Fork: speaker voiceprints (embeddings of the remote voices)
 mod fork_updates; // Fork: proxy for the updater
 mod speakers; // Fork: microphone/system timeline (speakers.json)
@@ -799,6 +800,7 @@ pub fn run() {
             // Fork: optional features, all off until turned on in Settings.
             custom_models::latin_filter::apply(_app.handle());
             teams_speaker::init(_app.handle());
+            smart_audio::init(_app.handle());
             glossary::init(_app.handle());
             privacy::init(_app.handle());
             dictation::init(_app.handle());
@@ -873,6 +875,8 @@ pub fn run() {
             custom_models::second_opinion::second_opinion_install,
             teams_speaker::teams_speaker_get,
             teams_speaker::teams_speaker_set_enabled,
+            smart_audio::smart_audio_get,
+            smart_audio::smart_audio_set,
             voiceprint::voiceprint_settings_get,
             voiceprint::voiceprint_set_enabled,
             voiceprint::voiceprint_set_settings,

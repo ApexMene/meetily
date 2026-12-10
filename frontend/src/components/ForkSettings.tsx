@@ -396,6 +396,21 @@ export function GlossarySettings() {
 }
 
 /** Recording tab: warn when the meeting audio or the microphone goes silent during a recording. */
+/** Recording tab: leave the user's microphone out while they are muted in Teams (smart_audio). */
+export function TeamsMuteSettings() {
+  const { settings, save } = useSettings<{ enabled: boolean }>('smart_audio_get', 'smart_audio_set');
+  if (!settings) return null;
+  return (
+    <div className={CARD + ' mt-6'}>
+      <h3 className="text-lg font-semibold text-foreground mb-4">Microphone</h3>
+      <Row title="Don't record me when muted in Teams"
+        help="While you are muted in a Teams call, Meetily records silence in place of your microphone, so people talking around you stay out of the transcript. The others in the call are still recorded. Unmute and you are recorded again. Teams and Windows are not changed. If Meetily cannot read the Teams mute button, your microphone is recorded.">
+        <Switch checked={settings.enabled} onCheckedChange={(v) => save({ enabled: v })} />
+      </Row>
+    </div>
+  );
+}
+
 export function RecordingGuardSettings() {
   const { settings, save } = useSettings<RecordingGuard>('recording_guard_settings_get', 'recording_guard_settings_set');
   const [seconds, setSeconds] = useState('');

@@ -1007,6 +1007,7 @@ impl AudioPipeline {
     ) -> Result<Self> {
         crate::speakers::start(sample_rate); // Fork: microphone/system timeline of this recording
         crate::teams_speaker::start(); // Fork: optional Teams active speaker reader (never blocks)
+        crate::smart_audio::start(); // Fork: Smart audio, follows the Teams mute button (never blocks)
 
         // Log device characteristics for adaptive buffering
         info!("🎛️ AudioPipeline initializing with device characteristics:");
@@ -1087,7 +1088,12 @@ impl AudioPipeline {
                 wait,
                 self.receiver.recv()
             ).await {
-                Ok(Some(chunk)) => {
+                Ok(Some(mut chunk)) => {
+                    // Fork: Smart audio. Muted in Teams = your microphone becomes silence here, so
+                    // the recording, the transcript and the speaker timeline all leave you out.
+                    if chunk.device_type == DeviceType::Microphone && chunk.chunk_id < u64::MAX - 10 && crate::smart_audio::mic_excluded() {
+                        chunk.data.iter_mut().for_each(|s| *s = 0.0);
+                    }
                     // PERFORMANCE: Check for flush signal (special chunk with ID >= u64::MAX - 10)
                     // Multiple flush signals may be sent to ensure processing
                     if chunk.chunk_id >= u64::MAX - 10 {

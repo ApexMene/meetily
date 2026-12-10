@@ -363,6 +363,7 @@ impl RecordingSaver {
         // Give time for final chunks
         tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
 
+        crate::smart_audio::stop(); // Fork: Smart audio ends with the recording
         // Fork: microphone/system timeline next to the transcript
         if let Some(folder) = &self.meeting_folder {
             crate::speakers::save(folder);
