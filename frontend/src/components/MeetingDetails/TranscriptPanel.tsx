@@ -2,6 +2,7 @@
 
 import { Transcript, TranscriptSegmentData } from '@/types';
 import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptView';
+import { AskTranscriptBar } from '@/components/AskTranscriptBar';
 import { TranscriptButtonGroup } from './TranscriptButtonGroup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, Search, X } from 'lucide-react';
@@ -304,6 +305,11 @@ export function TranscriptPanel({
               </div>
             )}
           </div>
+        )}
+
+        {/* Ask AI about this meeting */}
+        {!isRecording && !trimming && convertedSegments.length > 0 && (
+          <AskTranscriptBar segments={convertedSegments} mode="post" />
         )}
 
         {/* Compact Linear inline audio player when local recording exists */}

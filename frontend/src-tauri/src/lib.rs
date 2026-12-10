@@ -1027,6 +1027,7 @@ pub fn run() {
             api::api_get_meetings,
             api::api_search_transcripts,
             ask_meetings::api_ask_meetings,
+            ask_meetings::api_ask_transcript,
             ask_meetings::api_list_action_items,
             ask_meetings::api_sync_meeting_to_notion,
             set_window_chrome_theme,

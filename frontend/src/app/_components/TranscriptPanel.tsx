@@ -1,4 +1,5 @@
 import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptView';
+import { AskTranscriptBar } from '@/components/AskTranscriptBar';
 import { PermissionWarning } from '@/components/PermissionWarning';
 import { HomeDashboard } from './HomeDashboard';
 import { Button } from '@/components/ui/button';
@@ -186,8 +187,9 @@ export function TranscriptPanel({
       </div>
 
       {/* Transcript content */}
-      <div className="flex-1 px-6 pt-6 pb-28">
-        <div className="mx-auto w-full max-w-[740px]">
+      <div className="flex-1 px-6 pt-4 pb-28">
+        <div className="mx-auto w-full max-w-[740px] space-y-4">
+          <AskTranscriptBar segments={segments} mode="live" />
           <VirtualizedTranscriptView
             segments={segments}
             isRecording={isRecording}

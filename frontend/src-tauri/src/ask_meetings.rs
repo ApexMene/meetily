@@ -218,6 +218,77 @@ pub async fn api_ask_meetings<R: Runtime>(
     })
 }
 
+/// Fork: Ask AI directly against the current transcript (live recording OR post-call)
+/// without requiring the meeting to be persisted yet. Also powers 1-click "Catch-up last N min".
+#[tauri::command]
+pub async fn api_ask_transcript<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    question: String,
+    transcript_context: String,
+) -> Result<AskMeetingsResponse, String> {
+    let trimmed = question.trim();
+    if trimmed.is_empty() {
+        return Err("Please enter a question.".to_string());
+    }
+    let ctx = transcript_context.trim();
+    if ctx.is_empty() {
+        return Err("No transcript lines available yet.".to_string());
+    }
+
+    let pool = state.db_manager.pool();
+    let setting = SettingsRepository::get_model_config(pool)
+        .await
+        .map_err(|e| format!("Failed to read model settings: {}", e))?
+        .ok_or_else(|| "No AI model configured. Set one in Settings -> Summary.".to_string())?;
+
+    let provider_str = setting.provider.clone();
+    let model_name = setting.model.clone();
+    let provider = LLMProvider::from_str(&provider_str)?;
+    let api_key = SettingsRepository::get_api_key(pool, &provider_str)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let custom_openai = if provider == LLMProvider::CustomOpenAI {
+        SettingsRepository::get_custom_openai_config(pool).await.ok().flatten()
+    } else {
+        None
+    };
+
+    let system_prompt = "You are Meetily's live meeting assistant. Answer concisely and accurately using ONLY the provided transcript lines. Reply in the same language as the question and cite [MM:SS] timestamps when relevant.";
+    let bounded_ctx: String = ctx.chars().take(24_000).collect();
+    let user_prompt = format!("Question:\n{}\n\nTranscript:\n{}\n\nConcise answer:", trimmed, bounded_ctx);
+
+    let client = Client::new();
+    let app_data_dir = app.path().app_data_dir().ok();
+    let effective_model = custom_openai.as_ref().map(|c| c.model.as_str()).unwrap_or(model_name.as_str());
+
+    let completion = generate_summary(
+        &client,
+        &provider,
+        effective_model,
+        &api_key,
+        system_prompt,
+        &user_prompt,
+        setting.ollama_endpoint.as_deref(),
+        custom_openai.as_ref().map(|c| c.endpoint.as_str()),
+        custom_openai.as_ref().and_then(|c| c.max_tokens.map(|v| v as u32)),
+        custom_openai.as_ref().and_then(|c| c.temperature),
+        custom_openai.as_ref().and_then(|c| c.top_p),
+        app_data_dir.as_ref(),
+        None,
+    )
+    .await?;
+
+    Ok(AskMeetingsResponse {
+        answer: completion.content.trim().to_string(),
+        citations: Vec::new(),
+        provider: provider_str,
+        model: effective_model.to_string(),
+    })
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActionItem {
     pub id: String,
