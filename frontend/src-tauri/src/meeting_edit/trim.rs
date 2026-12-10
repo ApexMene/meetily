@@ -209,6 +209,93 @@ pub async fn meeting_edit_trim<R: Runtime>(
     Ok(removed)
 }
 
+/// Exports a 5-30s (up to 120s) audio clip from a meeting's recording into `<meeting_folder>/clips/`.
+#[tauri::command]
+pub async fn meeting_export_audio_clip<R: Runtime>(
+    _app: AppHandle<R>,
+    state: tauri::State<'_, AppState>,
+    meeting_id: String,
+    start_sec: f64,
+    end_sec: f64,
+    format: Option<String>,
+) -> Result<String, String> {
+    let start = start_sec.max(0.0);
+    let end = end_sec.max(start + 1.0).min(start + 120.0);
+    let ext = match format.as_deref().unwrap_or("mp3").to_ascii_lowercase().as_str() {
+        "wav" => "wav",
+        _ => "mp3",
+    };
+
+    let pool = state.db_manager.pool();
+    let folder: Option<String> = sqlx::query_scalar("SELECT folder_path FROM meetings WHERE id = ?")
+        .bind(&meeting_id)
+        .fetch_optional(pool)
+        .await
+        .map_err(|e| e.to_string())?
+        .flatten();
+    let folder = PathBuf::from(folder.ok_or("This meeting has no recording folder")?);
+    let audio = audio_file(&folder).ok_or("Audio file not found for this meeting")?;
+    let ffmpeg = crate::audio::ffmpeg::find_ffmpeg_path().ok_or("FFmpeg not found")?;
+
+    let clips_dir = folder.join("clips");
+    std::fs::create_dir_all(&clips_dir).map_err(|e| format!("Cannot create clips folder: {}", e))?;
+    let out_path = clips_dir.join(format!("clip_{}s_{}s.{}", start.floor() as u64, end.ceil() as u64, ext));
+
+    let mut cmd = Command::new(ffmpeg);
+    cmd.args([
+        "-y",
+        "-ss",
+        &format!("{:.3}", start),
+        "-to",
+        &format!("{:.3}", end),
+        "-i",
+    ])
+    .arg(&audio);
+    if ext == "mp3" {
+        cmd.args(["-c:a", "libmp3lame", "-b:a", "192k"]);
+    } else {
+        cmd.args(["-c:a", "pcm_s16le"]);
+    }
+    cmd.arg(&out_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    let output = cmd.output().map_err(|e| format!("Failed to run FFmpeg: {}", e))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("FFmpeg clip export failed: {}", stderr.trim()));
+    }
+    Ok(out_path.to_string_lossy().into_owned())
+}
+
+/// Returns IDs of meetings whose max transcript audio_end_time is shorter than `max_duration_secs`
+/// (including empty/accidental recordings with 0 segments).
+#[tauri::command]
+pub async fn meeting_list_short_ids<R: Runtime>(
+    _app: AppHandle<R>,
+    state: tauri::State<'_, AppState>,
+    max_duration_secs: Option<f64>,
+) -> Result<Vec<String>, String> {
+    let cutoff = max_duration_secs.unwrap_or(120.0);
+    let pool = state.db_manager.pool();
+    let rows: Vec<String> = sqlx::query_scalar(
+        "SELECT m.id FROM meetings m \
+         LEFT JOIN transcripts t ON t.meeting_id = m.id \
+         GROUP BY m.id \
+         HAVING COALESCE(MAX(t.audio_end_time), 0.0) < ?"
+    )
+    .bind(cutoff)
+    .fetch_all(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+    Ok(rows)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

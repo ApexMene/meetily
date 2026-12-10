@@ -274,8 +274,43 @@ const Sidebar: React.FC = () => {
   }, [expandedFolders, searchTranscripts]);
 
   // Combine search results with sidebar items
+  const [hideShortCalls, setHideShortCalls] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem('meetily.sidebar.hide_short_calls') === 'true';
+  });
+  const [shortMeetingIds, setShortMeetingIds] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    if (!hideShortCalls) return;
+    if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return;
+    invoke<string[]>('meeting_list_short_ids', { maxDurationSecs: 120 })
+      .then((ids) => setShortMeetingIds(new Set(ids || [])))
+      .catch(() => {});
+  }, [hideShortCalls, meetings]);
+
+  const toggleHideShortCalls = useCallback(() => {
+    setHideShortCalls((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('meetily.sidebar.hide_short_calls', next ? 'true' : 'false');
+      }
+      return next;
+    });
+  }, []);
+
   const filteredSidebarItems = useMemo(() => {
-    if (!searchQuery.trim()) return sidebarItems;
+    const applyShortFilter = (items: SidebarItem[]): SidebarItem[] => {
+      if (!hideShortCalls || shortMeetingIds.size === 0) return items;
+      return items.map((folder) => {
+        if (folder.type !== 'folder' || !folder.children) return folder;
+        return {
+          ...folder,
+          children: folder.children.filter((c) => !shortMeetingIds.has(c.id)),
+        };
+      });
+    };
+
+    if (!searchQuery.trim()) return applyShortFilter(sidebarItems);
 
     // If we have search results, highlight matching meetings
     if (searchResults.length > 0) {
@@ -333,7 +368,7 @@ const Sidebar: React.FC = () => {
         })
         .filter((item): item is SidebarItem => item !== undefined); // Type-safe filter
     }
-  }, [sidebarItems, searchQuery, searchResults, expandedFolders]);
+  }, [sidebarItems, searchQuery, searchResults, expandedFolders, hideShortCalls, shortMeetingIds]);
 
 
   const handleDelete = async (itemId: string) => {
@@ -920,13 +955,29 @@ const Sidebar: React.FC = () => {
                 {filteredSidebarItems.filter(item => item.type === 'folder').map(item => (
                   <div key={item.id} className="flex items-center justify-between px-2.5">
                     <span className="text-[11.5px] font-medium text-muted-foreground">Meetings</span>
-                    {searchQuery && item.id === 'meetings' && isSearching ? (
-                      <span className="text-[11px] font-mono text-muted-foreground">Searching…</span>
-                    ) : (
-                      <span className="text-[11px] font-mono tabular-nums text-muted-foreground/80">
-                        {item.children?.length ?? 0}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {item.id === 'meetings' && (
+                        <button
+                          type="button"
+                          onClick={toggleHideShortCalls}
+                          title={hideShortCalls ? 'Mostra anche call brevi (<2 min)' : 'Nascondi call brevi (<2 min)'}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors ${
+                            hideShortCalls
+                              ? 'border-foreground/40 bg-raised text-foreground'
+                              : 'border-transparent text-muted-foreground/70 hover:text-foreground hover:bg-raised/60'
+                          }`}
+                        >
+                          {hideShortCalls ? 'No <2m' : '<2m'}
+                        </button>
+                      )}
+                      {searchQuery && item.id === 'meetings' && isSearching ? (
+                        <span className="text-[11px] font-mono text-muted-foreground">Searching…</span>
+                      ) : (
+                        <span className="text-[11px] font-mono tabular-nums text-muted-foreground/80">
+                          {item.children?.length ?? 0}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

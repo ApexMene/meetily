@@ -901,6 +901,8 @@ pub fn run() {
             // Fork: merge meetings, remove parts of a meeting, continue a meeting
             meeting_edit::merge::meeting_edit_merge,
             meeting_edit::trim::meeting_edit_trim,
+            meeting_edit::trim::meeting_export_audio_clip,
+            meeting_edit::trim::meeting_list_short_ids,
             meeting_edit::text::meeting_edit_transcript_text,
             meeting_edit::text::meeting_edit_speaker,
             meeting_edit::append::meeting_edit_append,

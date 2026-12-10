@@ -4,7 +4,7 @@ import { Transcript, TranscriptSegmentData } from '@/types';
 import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptView';
 import { TranscriptButtonGroup } from './TranscriptButtonGroup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, Search, X } from 'lucide-react';
+import { Pause, Play, Search, X, Scissors } from 'lucide-react';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
 import { clearImportant, hasImportant, replaceWords, tagImportant } from '@/lib/transcriptTags';
@@ -127,7 +127,30 @@ export function TranscriptPanel({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [exportingClip, setExportingClip] = useState(false);
+  const [clipMenuOpen, setClipMenuOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const handleExportClip = useCallback(async (lengthSec: number, format: 'mp3' | 'wav') => {
+    if (!meetingId || exportingClip) return;
+    setExportingClip(true);
+    setClipMenuOpen(false);
+    try {
+      const startSec = Math.max(0, currentTime);
+      const endSec = duration > 0 ? Math.min(duration, startSec + lengthSec) : startSec + lengthSec;
+      const savedPath = await invoke<string>('meeting_export_audio_clip', {
+        meetingId,
+        startSec,
+        endSec,
+        format,
+      });
+      toast.success(`Clip ${lengthSec}s (.${format}) salvata`, { description: savedPath });
+    } catch (err) {
+      toast.error('Export clip fallito', { description: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setExportingClip(false);
+    }
+  }, [meetingId, exportingClip, currentTime, duration]);
 
   // Locate local meeting audio file inside meetingFolderPath (Tauri runtime only)
   useEffect(() => {
@@ -371,6 +394,48 @@ export function TranscriptPanel({
             >
               {playbackRate}x
             </button>
+            {meetingId && (
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  disabled={exportingClip}
+                  onClick={() => setClipMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-muted-foreground hover:text-foreground hover:bg-raised disabled:opacity-40 transition-colors"
+                  title="Esporta clip audio (5-30s) da questo secondo"
+                >
+                  <Scissors className="w-3 h-3" strokeWidth={1.6} />
+                  <span>Clip</span>
+                </button>
+                {clipMenuOpen && (
+                  <div className="absolute right-0 top-7 z-30 w-44 rounded-md border border-border bg-card shadow-md p-1.5 space-y-1 text-[11px]">
+                    <div className="px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      Da {formatClock(currentTime)}
+                    </div>
+                    {([5, 15, 30] as const).map((len) => (
+                      <div key={len} className="flex items-center justify-between gap-1 px-1">
+                        <span className="text-foreground/90">{len}s</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleExportClip(len, 'mp3')}
+                            className="px-1.5 py-0.5 rounded border border-border hover:bg-raised text-[10px]"
+                          >
+                            .mp3
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleExportClip(len, 'wav')}
+                            className="px-1.5 py-0.5 rounded border border-border hover:bg-raised text-[10px]"
+                          >
+                            .wav
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
