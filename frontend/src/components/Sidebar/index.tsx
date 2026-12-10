@@ -2,7 +2,16 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronDown, ChevronRight, CheckSquare, FileText, Settings, PanelLeftClose, PanelLeftOpen, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, Sun, Moon } from 'lucide-react';
+import { ChevronDown, ChevronRight, CheckSquare, FileText, Settings, PanelLeftClose, PanelLeftOpen, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, Sun, Moon, Star, Archive, Tag } from 'lucide-react';
+import {
+  loadMeetingMeta,
+  toggleMeetingStar,
+  toggleMeetingArchive,
+  toggleMeetingTag,
+  collectAllTags,
+  MEETING_META_EVENT,
+  type MeetingMetaStore,
+} from '@/lib/meetingMeta';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter, usePathname } from 'next/navigation';
 import { useSidebar } from './SidebarProvider';
@@ -67,6 +76,20 @@ const Sidebar: React.FC = () => {
 
   // Get recording state from RecordingStateContext (single source of truth)
   const { isRecording, isPaused, activeDuration } = useRecordingState();
+  const [meetingMeta, setMeetingMeta] = useState<MeetingMetaStore>(() => loadMeetingMeta());
+  const [starredOnly, setStarredOnly] = useState(false);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const [tagMenuMeetingId, setTagMenuMeetingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sync = () => setMeetingMeta(loadMeetingMeta());
+    window.addEventListener(MEETING_META_EVENT, sync);
+    return () => window.removeEventListener(MEETING_META_EVENT, sync);
+  }, []);
+
+  const allTags = useMemo(() => collectAllTags(meetingMeta), [meetingMeta]);
+  const archivedCount = useMemo(() => Object.keys(meetingMeta.archived).length, [meetingMeta.archived]);
 
   const formattedLiveTimer = (() => {
     if (activeDuration == null || activeDuration < 0) return '';
@@ -273,67 +296,45 @@ const Sidebar: React.FC = () => {
     }
   }, [expandedFolders, searchTranscripts]);
 
-  // Combine search results with sidebar items
+  // Combine search results with sidebar items + Starred/Tag/Archive filters & pin-to-top
   const filteredSidebarItems = useMemo(() => {
-    if (!searchQuery.trim()) return sidebarItems;
+    const q = searchQuery.trim().toLowerCase();
+    const matchedMeetingIds = searchResults.length > 0 ? new Set(searchResults.map(r => r.id)) : null;
 
-    // If we have search results, highlight matching meetings
-    if (searchResults.length > 0) {
-      // Get the IDs of meetings that matched in transcripts
-      const matchedMeetingIds = new Set(searchResults.map(result => result.id));
+    const filterAndSortChildren = (children: SidebarItem[]) => {
+      const kept = children.filter(item => {
+        const isMeeting = item.id.includes('-') && !item.id.startsWith('intro-call');
+        if (isMeeting) {
+          const isArch = !!meetingMeta.archived[item.id];
+          if (showArchived ? !isArch : isArch) return false;
+          if (starredOnly && !meetingMeta.starred[item.id]) return false;
+          if (selectedTag && !(meetingMeta.tags[item.id] || []).includes(selectedTag)) return false;
+        }
+        if (!q) return true;
+        if (matchedMeetingIds && matchedMeetingIds.has(item.id)) return true;
+        if (item.title.toLowerCase().includes(q)) return true;
+        if ((meetingMeta.tags[item.id] || []).some(t => t.toLowerCase().includes(q))) return true;
+        return false;
+      });
+      // Pin starred meetings to top while preserving relative recency order
+      return [...kept].sort((a, b) => {
+        const sa = meetingMeta.starred[a.id] ? 1 : 0;
+        const sb = meetingMeta.starred[b.id] ? 1 : 0;
+        return sb - sa;
+      });
+    };
 
-      return sidebarItems
-        .map(folder => {
-          // Always include folders in the results
-          if (folder.type === 'folder') {
-            if (!folder.children) return folder;
-
-            // Filter children based on search results or title match
-            const filteredChildren = folder.children.filter(item => {
-              // Include if the meeting ID is in our search results
-              if (matchedMeetingIds.has(item.id)) return true;
-
-              // Or if the title matches the search query
-              return item.title.toLowerCase().includes(searchQuery.toLowerCase());
-            });
-
-            return {
-              ...folder,
-              children: filteredChildren
-            };
-          }
-
-          // For non-folder items, check if they match the search
-          return (matchedMeetingIds.has(folder.id) ||
-            folder.title.toLowerCase().includes(searchQuery.toLowerCase()))
-            ? folder : undefined;
-        })
-        .filter((item): item is SidebarItem => item !== undefined); // Type-safe filter
-    } else {
-      // Fall back to title-only filtering if no transcript results
-      return sidebarItems
-        .map(folder => {
-          // Always include folders in the results
-          if (folder.type === 'folder') {
-            if (!folder.children) return folder;
-
-            // Filter children based on search query
-            const filteredChildren = folder.children.filter(item =>
-              item.title.toLowerCase().includes(searchQuery.toLowerCase())
-            );
-
-            return {
-              ...folder,
-              children: filteredChildren
-            };
-          }
-
-          // For non-folder items, check if they match the search
-          return folder.title.toLowerCase().includes(searchQuery.toLowerCase()) ? folder : undefined;
-        })
-        .filter((item): item is SidebarItem => item !== undefined); // Type-safe filter
-    }
-  }, [sidebarItems, searchQuery, searchResults, expandedFolders]);
+    return sidebarItems
+      .map(folder => {
+        if (folder.type === 'folder') {
+          if (!folder.children) return folder;
+          return { ...folder, children: filterAndSortChildren(folder.children) };
+        }
+        if (!q) return folder;
+        return (matchedMeetingIds?.has(folder.id) || folder.title.toLowerCase().includes(q)) ? folder : undefined;
+      })
+      .filter((item): item is SidebarItem => item !== undefined);
+  }, [sidebarItems, searchQuery, searchResults, expandedFolders, meetingMeta, starredOnly, selectedTag, showArchived]);
 
 
   const handleDelete = async (itemId: string) => {
@@ -690,11 +691,59 @@ const Sidebar: React.FC = () => {
             </>
           ) : (
             <div className="flex flex-col w-full min-w-0">
-              <div className="flex items-center gap-2 w-full min-w-0">
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-opacity ${isActive ? 'bg-foreground opacity-100' : 'bg-muted-foreground opacity-0 group-hover:opacity-40'}`} />
+              <div className="flex items-center gap-1.5 w-full min-w-0">
+                {isMeetingItem && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMeetingMeta(toggleMeetingStar(item.id));
+                    }}
+                    className={`shrink-0 p-0.5 rounded transition-opacity ${
+                      meetingMeta.starred[item.id]
+                        ? 'text-amber-500 opacity-100'
+                        : 'text-muted-foreground opacity-0 group-hover:opacity-60 hover:!opacity-100'
+                    }`}
+                    aria-label={meetingMeta.starred[item.id] ? 'Unstar meeting' : 'Star meeting'}
+                    title={meetingMeta.starred[item.id] ? 'Remove from favorites' : 'Pin to favorites'}
+                  >
+                    <Star
+                      className="w-3 h-3"
+                      strokeWidth={1.75}
+                      fill={meetingMeta.starred[item.id] ? 'currentColor' : 'none'}
+                    />
+                  </button>
+                )}
+                {!isMeetingItem && (
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-opacity ${isActive ? 'bg-foreground opacity-100' : 'bg-muted-foreground opacity-0 group-hover:opacity-40'}`} />
+                )}
                 <span className="flex-1 truncate">{item.title}</span>
                 {isMeetingItem && (
                   <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setTagMenuMeetingId(prev => prev === item.id ? null : item.id);
+                      }}
+                      className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors"
+                      aria-label="Tag meeting"
+                      title="Tags"
+                    >
+                      <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMeetingMeta(toggleMeetingArchive(item.id));
+                      }}
+                      className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors"
+                      aria-label={meetingMeta.archived[item.id] ? 'Unarchive meeting' : 'Archive meeting'}
+                      title={meetingMeta.archived[item.id] ? 'Restore from archive' : 'Archive'}
+                    >
+                      <Archive className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </button>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -720,6 +769,50 @@ const Sidebar: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {/* Project tags */}
+              {isMeetingItem && (meetingMeta.tags[item.id]?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1 ml-5">
+                  {meetingMeta.tags[item.id].map(tag => (
+                    <span
+                      key={tag}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTag(prev => prev === tag ? null : tag);
+                      }}
+                      className="px-1.5 py-0 text-[10px] leading-4 rounded bg-background/80 border border-border text-muted-foreground hover:text-foreground"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Inline quick tag picker */}
+              {isMeetingItem && tagMenuMeetingId === item.id && (
+                <div
+                  className="mt-1.5 ml-5 p-1.5 rounded-md bg-popover border border-border flex flex-wrap gap-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {allTags.map(tag => {
+                    const active = (meetingMeta.tags[item.id] || []).includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setMeetingMeta(toggleMeetingTag(item.id, tag))}
+                        className={`px-1.5 py-0.5 text-[10.5px] rounded border transition-colors ${
+                          active
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-background text-muted-foreground border-border hover:text-foreground'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Show transcript match snippet if available */}
               {hasTranscriptMatch && (
@@ -829,6 +922,51 @@ const Sidebar: React.FC = () => {
                   </InputGroupAddon>
                 )}
               </InputGroup>
+            </div>
+
+            {/* Compact filter strip: Starred / Project tags / Archived */}
+            <div className="flex items-center gap-1 flex-wrap pt-0.5">
+              <button
+                type="button"
+                onClick={() => setStarredOnly(v => !v)}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] border transition-colors ${
+                  starredOnly
+                    ? 'bg-amber-500/15 text-amber-500 border-amber-500/30'
+                    : 'bg-background/60 text-muted-foreground border-border hover:text-foreground'
+                }`}
+                title="Filter favorite meetings"
+              >
+                <Star className="w-2.5 h-2.5" fill={starredOnly ? 'currentColor' : 'none'} />
+                <span>Starred</span>
+              </button>
+
+              {selectedTag && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTag(null)}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] bg-primary text-primary-foreground border border-primary"
+                  title="Clear tag filter"
+                >
+                  <span>{selectedTag}</span>
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              )}
+
+              {archivedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowArchived(v => !v)}
+                  className={`ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] border transition-colors ${
+                    showArchived
+                      ? 'bg-raised text-foreground border-foreground/20'
+                      : 'bg-background/60 text-muted-foreground border-border hover:text-foreground'
+                  }`}
+                  title={showArchived ? 'Show active meetings' : 'Show archived meetings'}
+                >
+                  <Archive className="w-2.5 h-2.5" />
+                  <span>{archivedCount}</span>
+                </button>
+              )}
             </div>
           </div>
         )}
