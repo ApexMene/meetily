@@ -2,17 +2,24 @@ import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptVie
 import { PermissionWarning } from '@/components/PermissionWarning';
 import { HomeDashboard } from './HomeDashboard';
 import { Button } from '@/components/ui/button';
-import { Bookmark, Copy, GlobeIcon } from 'lucide-react';
+import { Bookmark, Copy, GlobeIcon, Search, X } from 'lucide-react';
 import { useTranscripts } from '@/contexts/TranscriptContext';
 import { useConfig } from '@/contexts/ConfigContext';
 import { useRecordingState } from '@/contexts/RecordingStateContext';
 import { usePermissionCheck } from '@/hooks/usePermissionCheck';
 import { ModalType } from '@/hooks/useModalState';
 import { useIsLinux } from '@/hooks/usePlatform';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { clearImportant, hasImportant, replaceWords, tagImportant } from '@/lib/transcriptTags';
 import { invoke } from '@tauri-apps/api/core';
+import {
+  addTranscriptNote,
+  deleteTranscriptNote,
+  loadTranscriptNotes,
+  TRANSCRIPT_NOTES_EVENT,
+  type TranscriptNote,
+} from '@/lib/transcriptNotes';
 
 interface TranscriptPanelProps {
   isProcessingStop: boolean;
@@ -34,6 +41,23 @@ export function TranscriptPanel({
   const { isRecording, isPaused, isStartingRecording } = useRecordingState();
   const { checkPermissions, isChecking, hasSystemAudio, hasMicrophone } = usePermissionCheck();
   const isLinux = useIsLinux();
+  const [liveSearch, setLiveSearch] = useState('');
+  const [liveNotes, setLiveNotes] = useState<TranscriptNote[]>(() => loadTranscriptNotes('__live__'));
+
+  useEffect(() => {
+    const sync = () => setLiveNotes(loadTranscriptNotes('__live__'));
+    window.addEventListener(TRANSCRIPT_NOTES_EVENT, sync);
+    return () => window.removeEventListener(TRANSCRIPT_NOTES_EVENT, sync);
+  }, []);
+
+  const handleAddLiveNote = useCallback((segmentId: string, timestamp: number, text: string, quote?: string) => {
+    setLiveNotes(addTranscriptNote('__live__', { segmentId, timestamp, text, quote }));
+    toast.success('Note added');
+  }, []);
+
+  const handleDeleteLiveNote = useCallback((noteId: string) => {
+    setLiveNotes(deleteTranscriptNote('__live__', noteId));
+  }, []);
 
   const handleAddBookmark = useCallback(() => {
     const last = transcripts[transcripts.length - 1];
@@ -68,15 +92,24 @@ export function TranscriptPanel({
     toast.success('Tagged as important', { description: 'The summary will give it priority' });
   }, [transcripts, updateTranscriptText]);
 
-  // Fork: fix a word in the live line and teach it, so the next lines come out right.
+  // Fork: fix a word across all matching live lines and teach it to the glossary.
   const handleCorrect = useCallback((id: string, wrong: string, right: string, line: string) => {
-    updateTranscriptText(id, replaceWords(line, wrong, right));
+    let fixedCount = 0;
+    for (const t of transcripts) {
+      const updated = replaceWords(t.text, wrong, right);
+      if (updated !== t.text || t.id === id) {
+        updateTranscriptText(t.id, t.id === id ? replaceWords(line, wrong, right) : updated);
+        fixedCount += 1;
+      }
+    }
     invoke('glossary_learn', { wrong, right, line })
-      .then(() => toast.success(`Learned: ${wrong} → ${right}`, { description: 'Applied to the next lines when the topic matches' }))
+      .then(() => toast.success(`Learned: ${wrong} → ${right}`, {
+        description: `Fixed ${fixedCount} ${fixedCount === 1 ? 'line' : 'lines'} & saved to glossary`,
+      }))
       .catch((e) => toast.error('Could not learn the correction', { description: String(e) }));
-  }, [updateTranscriptText]);
+  }, [transcripts, updateTranscriptText]);
 
-  // Global Ctrl+M / Cmd+M live bookmark shortcut while recording
+  // Global Ctrl+M / Ctrl+Shift+M live bookmark shortcut while recording
   useEffect(() => {
     if (!isRecording) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -101,6 +134,12 @@ export function TranscriptPanel({
     })),
     [transcripts]
   );
+
+  const filteredLiveSegments = useMemo(() => {
+    const q = liveSearch.trim().toLowerCase();
+    if (!q) return segments;
+    return segments.filter(s => s.text.toLowerCase().includes(q));
+  }, [segments, liveSearch]);
 
   const showLiveSession = isRecording || isProcessingStop || isStopping || segments.length > 0;
 
@@ -143,6 +182,33 @@ export function TranscriptPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {segments.length > 0 && (
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 pointer-events-none" strokeWidth={1.5} />
+              <input
+                type="text"
+                value={liveSearch}
+                onChange={(e) => setLiveSearch(e.target.value)}
+                placeholder="Search live..."
+                className="h-8 w-44 sm:w-52 pl-8 pr-14 rounded-md bg-card border border-border text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-foreground/30 transition-colors"
+              />
+              {liveSearch.trim().length > 0 && (
+                <div className="absolute right-1.5 flex items-center gap-1">
+                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                    {filteredLiveSegments.length}/{segments.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLiveSearch('')}
+                    className="p-0.5 rounded text-muted-foreground hover:text-foreground"
+                    title="Clear live search"
+                  >
+                    <X className="w-3 h-3" strokeWidth={1.5} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {isRecording && (
             <Button
               variant="outline"
@@ -189,15 +255,19 @@ export function TranscriptPanel({
       <div className="flex-1 px-6 pt-6 pb-28">
         <div className="mx-auto w-full max-w-[740px]">
           <VirtualizedTranscriptView
-            segments={segments}
+            segments={filteredLiveSegments}
             isRecording={isRecording}
             isPaused={isPaused}
             isProcessing={isProcessingStop}
             isStopping={isStopping}
-            enableStreaming={isRecording}
+            enableStreaming={isRecording && !liveSearch.trim()}
             showConfidence={true}
+            searchQuery={liveSearch}
             onToggleImportant={handleToggleImportant}
             onCorrect={handleCorrect}
+            notes={liveNotes}
+            onAddNote={handleAddLiveNote}
+            onDeleteNote={handleDeleteLiveNote}
           />
         </div>
       </div>
