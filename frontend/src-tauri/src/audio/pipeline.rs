@@ -370,11 +370,21 @@ impl AudioMixerRingBuffer {
 
 /// Simple audio mixer without aggressive ducking
 /// Combines mic + system audio with basic clipping prevention
-struct ProfessionalAudioMixer;
+struct ProfessionalAudioMixer {
+    noise_floor_rms: f32,
+    hangover_windows: u8,
+}
 
 impl ProfessionalAudioMixer {
+    const MIN_GATE_THRESHOLD: f32 = 0.012;
+    const NOISE_FLOOR_MULTIPLIER: f32 = 2.4;
+    const HANGOVER_WINDOWS: u8 = 4;
+
     fn new(_sample_rate: u32) -> Self {
-        Self
+        Self {
+            noise_floor_rms: 0.004,
+            hangover_windows: 0,
+        }
     }
 
     fn mix_window(&mut self, mic_window: &[f32], sys_window: &[f32]) -> Vec<f32> {
@@ -382,19 +392,41 @@ impl ProfessionalAudioMixer {
         let max_len = mic_window.len().max(sys_window.len());
         let mut mixed = Vec::with_capacity(max_len);
 
+        // Adaptive mic noise gate: mute raw mic white noise before summing with system audio
+        let mic_rms = if mic_window.is_empty() {
+            0.0
+        } else {
+            (mic_window.iter().map(|&s| s * s).sum::<f32>() / mic_window.len() as f32).sqrt()
+        };
+        let gate_threshold = (self.noise_floor_rms * Self::NOISE_FLOOR_MULTIPLIER)
+            .max(Self::MIN_GATE_THRESHOLD);
+        let mic_open = if mic_rms > gate_threshold {
+            self.hangover_windows = Self::HANGOVER_WINDOWS;
+            true
+        } else {
+            self.noise_floor_rms = (self.noise_floor_rms * 0.95 + mic_rms * 0.05).clamp(0.001, 0.04);
+            if self.hangover_windows > 0 {
+                self.hangover_windows -= 1;
+                true
+            } else {
+                false
+            }
+        };
+
         // Professional mixing with soft scaling to prevent distortion
         // Uses proportional scaling instead of hard clamping to avoid artifacts
         for i in 0..max_len {
-            let mic = mic_window.get(i).copied().unwrap_or(0.0);
+            let mic = if mic_open {
+                mic_window.get(i).copied().unwrap_or(0.0)
+            } else {
+                0.0
+            };
             let sys = sys_window.get(i).copied().unwrap_or(0.0);
 
-            // Pre-scale system audio to 70% to leave headroom
-            // This prevents constant soft scaling which can cause pumping artifacts
-            // Mic is normalized to -23 LUFS (already optimal), system needs reduction
             let sys_scaled = sys * 1.0;
             let _mic_scaled = mic * 0.8;  // Reserved for future mic scaling
 
-            // Sum without ducking - mic stays at full volume, system slightly reduced
+            // Sum without ducking - mic stays at full volume when gate is open, muted on hiss
             let sum = mic + sys_scaled;
 
             // CRITICAL FIX: Soft scaling prevents distortion artifacts

@@ -36,6 +36,15 @@ export function AudioLevelMeter({
     return 'bg-destructive';
   };
 
+  // Discreet mic health warnings: clipping or flat continuous background hiss
+  const isClipping = normalizedPeak >= 0.96;
+  const isHighNoiseFloor =
+    !isClipping &&
+    isActive &&
+    normalizedRms >= 0.08 &&
+    normalizedPeak > 0 &&
+    normalizedPeak / Math.max(normalizedRms, 0.001) < 1.35;
+
   const rmsColor = getLevelColor(logRms);
   const peakColor = getLevelColor(logPeak);
 
@@ -97,9 +106,27 @@ export function AudioLevelMeter({
         </div>
       </div>
 
-      {/* Level percentage display */}
-      <div className={`${sizes.text} text-muted-foreground font-mono min-w-[3rem] text-right`}>
-        {rmsPercent}%
+      {/* Level percentage display + discreet clipping/noise warning */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {isClipping && (
+          <span
+            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-destructive/15 text-destructive border border-destructive/30"
+            title="Microfono in clipping: abbassa leggermente il guadagno"
+          >
+            Clip
+          </span>
+        )}
+        {isHighNoiseFloor && (
+          <span
+            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+            title="Rumore bianco continuo rilevato sul microfono"
+          >
+            Rumore
+          </span>
+        )}
+        <div className={`${sizes.text} text-muted-foreground font-mono min-w-[3rem] text-right`}>
+          {rmsPercent}%
+        </div>
       </div>
     </div>
   );
