@@ -240,10 +240,11 @@ pub fn start_transcription_task<R: Runtime>(
                     let chunk_timestamp = chunk.timestamp;
                     let chunk_sample_rate = chunk.sample_rate;
                     let chunk_duration = chunk.data.len() as f64 / chunk.sample_rate as f64;
-                    let live_source = crate::speakers::live_dominant(
-                        chunk_timestamp,
-                        chunk_timestamp + chunk_duration,
-                    );
+                    // Dual-track attribution: use the isolated channel's DeviceType directly
+                    let live_source = match chunk.device_type {
+                        crate::audio::recording_state::DeviceType::Microphone => Some(crate::speakers::Source::Mic),
+                        crate::audio::recording_state::DeviceType::System => Some(crate::speakers::Source::System),
+                    };
                     let voiceprint_audio = if live_source == Some(crate::speakers::Source::System) {
                         Some(chunk.data.clone())
                     } else {
