@@ -1,10 +1,13 @@
 'use client';
 
-// Fork: after-meeting progress in the sidebar (src-tauri/src/post_meeting/progress.rs).
-// Shows the step running now, the minute of the recording it reached and the time left.
+// Fork: post-meeting state machine & multi-stage progress in the sidebar
+// (src-tauri/src/post_meeting/progress.rs). Supports single/dual transcription display
+// and 1-click "Skip -> Haiku" to jump straight to Haiku cleanup + Notion recap.
 
 import React, { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { Check, SkipForward } from 'lucide-react';
+import { toast } from 'sonner';
 
 type Step = 'preparing' | 'transcribing' | 'secondOpinion' | 'cleanup' | 'recap';
 
@@ -31,26 +34,32 @@ const LABELS: Record<Step, string> = {
   preparing: 'Preparing audio',
   transcribing: 'Main model',
   secondOpinion: 'Second model',
-  cleanup: 'Merge and clean-up',
+  cleanup: 'Haiku clean-up',
   recap: 'Recap in Notion',
 };
 
-const POLL_MS = 3000;
+const SHORT_LABELS: Record<Step, string> = {
+  preparing: 'Prep',
+  transcribing: '1. Main',
+  secondOpinion: '2. Dual',
+  cleanup: 'Haiku',
+  recap: 'Notion',
+};
+
+const POLL_MS = 2500;
 
 function minutes(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
 
-/** Time left in the current step, from the pace so far. Null until there is enough to measure. */
 function timeLeft(p: Progress): string | null {
   if (p.total <= 0 || p.done < 2) return null;
   const elapsed = (Date.now() - new Date(p.stepStarted).getTime()) / 1000;
   const left = (elapsed / p.done) * (p.total - p.done);
   if (!isFinite(left) || left < 0) return null;
-  return left < 60 ? 'under a minute left' : `about ${Math.round(left / 60)} min left`;
+  return left < 60 ? '<1m left' : `~${Math.round(left / 60)}m left`;
 }
 
-/** Model names can be long folder names: keep the readable part. */
 function shortModel(model: string | null): string | null {
   if (!model) return null;
   return model.replace(/^custom-/, '').replace(/^parakeet:/, '');
@@ -58,12 +67,19 @@ function shortModel(model: string | null): string | null {
 
 export function ProgressCard() {
   const [status, setStatus] = useState<Status | null>(null);
+  const [skipping, setSkipping] = useState(false);
 
   useEffect(() => {
     let alive = true;
     const load = () =>
       invoke<Status>('post_meeting_progress').then(
-        (s) => alive && setStatus(s),
+        (s) => {
+          if (!alive) return;
+          setStatus(s);
+          if (!s.current || (s.current.step !== 'preparing' && s.current.step !== 'transcribing' && s.current.step !== 'secondOpinion')) {
+            setSkipping(false);
+          }
+        },
         () => alive && setStatus(null),
       );
     load();
@@ -91,6 +107,7 @@ export function ProgressCard() {
   }
 
   const fraction = p.total > 0 ? Math.min(1, p.done / p.total) : null;
+  const pct = fraction != null ? Math.round(fraction * 100) : null;
   const where =
     p.audioSeconds != null && p.audioTotalSeconds
       ? `${minutes(p.audioSeconds)} / ${minutes(p.audioTotalSeconds)}`
@@ -99,40 +116,112 @@ export function ProgressCard() {
         : null;
   const left = timeLeft(p);
   const steps = status.steps.length ? status.steps : [p.step];
-  const index = steps.indexOf(p.step === 'preparing' ? 'transcribing' : p.step);
+  const currentStepKey: Step = p.step === 'preparing' ? 'transcribing' : p.step;
+  const index = steps.indexOf(currentStepKey);
   const others = status.queued - 1;
+  const isDual = steps.includes('secondOpinion');
+  const canSkipToHaiku = p.step === 'preparing' || p.step === 'transcribing' || p.step === 'secondOpinion';
+
+  const handleSkip = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (skipping) return;
+    setSkipping(true);
+    try {
+      await invoke('post_meeting_skip_to_cleanup');
+      toast.info('Skipping re-transcription → Haiku & Notion');
+    } catch (err) {
+      setSkipping(false);
+      toast.error('Could not skip step', { description: String(err) });
+    }
+  };
 
   return (
-    <button
+    <div
       onClick={open}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') open(); }}
       title="Open post-meeting jobs"
-      className="w-full mb-1.5 px-2.5 py-2 text-left rounded-lg border border-border bg-card hover:bg-raised/70 transition-colors"
+      className="w-full mb-1.5 px-2.5 py-2 text-left rounded-lg border border-border bg-card hover:bg-raised/70 transition-colors cursor-pointer"
     >
-      <div className="flex items-baseline justify-between gap-2">
+      {/* Header: Current state + Dual/Single badge + Step counter */}
+      <div className="flex items-center justify-between gap-1.5">
         <span className="text-xs font-medium text-foreground truncate">{LABELS[p.step]}</span>
-        {index >= 0 && (
-          <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums flex-shrink-0">
-            {index + 1}/{steps.length}
+        <div className="flex items-center gap-1 flex-shrink-0">
+          <span className="px-1 py-0 text-[9.5px] font-mono rounded bg-raised text-muted-foreground border border-border">
+            {isDual ? '2x' : '1x'}
           </span>
-        )}
+          {index >= 0 && (
+            <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums">
+              {index + 1}/{steps.length}
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* State-machine visual stepper */}
+      <div className="flex items-center gap-1 mt-1.5">
+        {steps.map((s, i) => {
+          const done = index > i;
+          const active = index === i;
+          return (
+            <div
+              key={s}
+              className={`flex-1 flex items-center justify-center gap-0.5 px-1 py-0.5 rounded text-[9.5px] font-medium truncate border ${
+                done
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                  : active
+                    ? 'bg-primary/15 text-foreground border-foreground/30'
+                    : 'bg-background/60 text-muted-foreground/70 border-border'
+              }`}
+              title={LABELS[s]}
+            >
+              {done && <Check className="w-2.5 h-2.5 shrink-0" strokeWidth={2.5} />}
+              <span className="truncate">{SHORT_LABELS[s]}</span>
+            </div>
+          );
+        })}
+      </div>
+
       {shortModel(p.model) && (
-        <div className="text-[11px] font-mono text-muted-foreground truncate mt-0.5" title={p.model ?? undefined}>
+        <div className="text-[10.5px] font-mono text-muted-foreground truncate mt-1" title={p.model ?? undefined}>
           {shortModel(p.model)}
         </div>
       )}
-      <div className="mt-2 h-1 rounded-full bg-raised overflow-hidden">
+
+      {/* Progress bar */}
+      <div className="mt-1.5 h-1.5 w-full rounded-full bg-raised overflow-hidden">
         {fraction != null ? (
-          <div className="h-full bg-foreground transition-[width] duration-500" style={{ width: `${Math.max(4, fraction * 100)}%` }} />
+          <div
+            className="h-full bg-foreground transition-[width] duration-300"
+            style={{ width: `${Math.max(4, Math.round(fraction * 100))}%` }}
+          />
         ) : (
-          <div className="h-full w-1/3 bg-foreground/60" />
+          <div className="h-full w-1/3 bg-foreground/70 animate-pulse rounded-full" />
         )}
       </div>
-      <div className="mt-1.5 flex justify-between gap-2 text-[10.5px] font-mono text-muted-foreground tabular-nums">
-        <span>{where ?? 'working'}</span>
-        {left && <span>{left}</span>}
+
+      {/* Footer: metrics + Skip -> Haiku button */}
+      <div className="flex items-center justify-between gap-1.5 mt-1.5">
+        <span className="text-[10.5px] font-mono tabular-nums text-muted-foreground truncate">
+          {pct != null ? `${pct}%` : ''}
+          {where ? `${pct != null ? ' · ' : ''}${where}` : ''}
+          {left ? ` · ${left}` : ''}
+          {others > 0 ? ` · +${others}` : ''}
+        </span>
+        {canSkipToHaiku && (
+          <button
+            type="button"
+            disabled={skipping}
+            onClick={handleSkip}
+            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-background border border-border text-foreground hover:bg-raised disabled:opacity-50 shrink-0 transition-colors"
+            title="Salta trascrizione locale e passa subito a pulizia Haiku + Notion"
+          >
+            <SkipForward className="w-2.5 h-2.5" strokeWidth={2} />
+            <span>{skipping ? 'Skipping…' : 'Skip → Haiku'}</span>
+          </button>
+        )}
       </div>
-      {others > 0 && <div className="mt-1 text-[10.5px] text-muted-foreground">+{others} queued</div>}
-    </button>
+    </div>
   );
 }
