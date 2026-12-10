@@ -42,6 +42,49 @@
 .delay-100 { animation-delay: 80ms; }
 .delay-150 { animation-delay: 120ms; }
 
+/* Subtle live recording indicator (sidebar) */
+@keyframes rec-breathe {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 hsl(var(--rec) / 0.45);
+  }
+  50% {
+    opacity: 0.65;
+    box-shadow: 0 0 0 4px hsl(var(--rec) / 0);
+  }
+}
+
+@keyframes rec-eq-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.rec-dot-live {
+  animation: rec-breathe 2.1s ease-in-out infinite;
+}
+
+.rec-eq-bar {
+  transform-origin: bottom;
+  animation: rec-eq-bar 1.05s ease-in-out infinite;
+}
+
+.rec-eq-bar-2 {
+  animation-duration: 0.85s;
+  animation-delay: 180ms;
+}
+
+.rec-eq-bar-3 {
+  animation-duration: 1.25s;
+  animation-delay: 340ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot-live,
+  .rec-eq-bar {
+    animation: none;
+  }
+}
+
 @layer base {
   /* Light: Crisp Linear Neutral Graphite (zero beige/bone tint) */
   :root {

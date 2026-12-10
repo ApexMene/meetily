@@ -491,7 +491,7 @@ const Sidebar: React.FC = () => {
                   }`}
                 >
                   {isRecording ? (
-                    <span className="w-2.5 h-2.5 rounded-full bg-rec" />
+                    <span className={`w-2.5 h-2.5 rounded-full bg-rec ${!isPaused ? 'rec-dot-live' : 'opacity-60'}`} />
                   ) : (
                     <Mic className="w-4 h-4" strokeWidth={1.5} />
                   )}
@@ -794,13 +794,22 @@ const Sidebar: React.FC = () => {
             >
               {isRecording ? (
                 <>
-                  <span className={`w-2 h-2 rounded-full bg-rec ${!isPaused ? 'animate-pulse' : ''}`} />
-                  <span>{pathname !== '/' ? 'Return to live' : isPaused ? 'Recording paused' : 'Recording live'}</span>
-                  {formattedLiveTimer && (
-                    <span className="ml-auto text-[11.5px] font-mono tabular-nums opacity-90">
-                      {formattedLiveTimer}
-                    </span>
-                  )}
+                  <span className={`w-2 h-2 rounded-full bg-rec flex-shrink-0 ${!isPaused ? 'rec-dot-live' : 'opacity-60'}`} />
+                  <span className="truncate">{pathname !== '/' ? 'Return to live' : isPaused ? 'Recording paused' : 'Recording live'}</span>
+                  <span className="ml-auto flex items-center gap-1.5 flex-shrink-0">
+                    {!isPaused && (
+                      <span className="inline-flex items-end gap-[2px] h-3 opacity-80" aria-hidden="true">
+                        <span className="w-[2px] h-full rounded-full bg-rec rec-eq-bar" />
+                        <span className="w-[2px] h-full rounded-full bg-rec rec-eq-bar rec-eq-bar-2" />
+                        <span className="w-[2px] h-full rounded-full bg-rec rec-eq-bar rec-eq-bar-3" />
+                      </span>
+                    )}
+                    {formattedLiveTimer && (
+                      <span className="text-[11.5px] font-mono tabular-nums opacity-90">
+                        {formattedLiveTimer}
+                      </span>
+                    )}
+                  </span>
                 </>
               ) : (
                 <>
