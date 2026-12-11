@@ -11,6 +11,12 @@ import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
 import { Activity, ArrowRight, Copy, Download, FolderOpen, Loader2, Trash2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import {
+  getPreCallBriefLeadMinutes,
+  isPreCallBriefEnabled,
+  setPreCallBriefEnabled,
+  setPreCallBriefLeadMinutes,
+} from '@/lib/precallBrief';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -219,6 +225,12 @@ export function CalendarSettings() {
   const [database, setDatabase] = useState('');
   const [upcoming, setUpcoming] = useState<CalendarUpcoming | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preCallEnabled, setPreCallEnabledState] = useState(false);
+  const [preCallLead, setPreCallLeadState] = useState(10);
+  useEffect(() => {
+    setPreCallEnabledState(isPreCallBriefEnabled());
+    setPreCallLeadState(getPreCallBriefLeadMinutes());
+  }, []);
   const load = useCallback(() => {
     invoke<CalendarUpcoming>('calendar_upcoming', { limit: 3 }).then(setUpcoming).catch(() => setUpcoming(null));
   }, []);
@@ -267,6 +279,40 @@ export function CalendarSettings() {
         )}
         <Row title="Name recordings after the meeting" help="Only recordings started without a name.">
           <Switch checked={settings.nameRecordings} onCheckedChange={(v) => save({ nameRecordings: v })} />
+        </Row>
+        <Row
+          title="Pre-call brief automatico (opzionale)"
+          help="Mostra in Overview l'ultima call correlata e gli action item aperti pochi minuti prima dell'inizio di un evento in calendario."
+        >
+          <div className="flex items-center gap-3">
+            {preCallEnabled && (
+              <Select
+                value={String(preCallLead)}
+                onValueChange={(v) => {
+                  const n = Number(v);
+                  setPreCallLeadState(n);
+                  setPreCallBriefLeadMinutes(n);
+                }}
+              >
+                <SelectTrigger className="w-24 h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="5">5 min prima</SelectItem>
+                  <SelectItem value="10">10 min prima</SelectItem>
+                  <SelectItem value="15">15 min prima</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+            <Switch
+              checked={preCallEnabled}
+              onCheckedChange={(v) => {
+                setPreCallEnabledState(v);
+                setPreCallBriefEnabled(v);
+                toast.success(v ? 'Pre-call brief attivato' : 'Pre-call brief disattivato');
+              }}
+            />
+          </div>
         </Row>
         <Row title="Next meetings"
           help={upcoming?.status.refreshed ? `Updated ${new Date(upcoming.status.refreshed).toLocaleTimeString()}` : 'Not read yet'}>

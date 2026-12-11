@@ -42,6 +42,7 @@ pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meetin
         return true;
     };
     backup_live_transcript(pool, meeting_id, Path::new(&folder)).await;
+    let _ = super::progress::take_skip_to_cleanup();
 
     let model = chosen_model(&settings.model).await;
     // The second model is only useful when Claude merges the two readings.
@@ -95,15 +96,22 @@ pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meetin
             return true;
         }
         Err(error) => {
-            let error = error.to_string();
-            // A recording cancels the work, a manual re-transcription blocks it: redo it later.
-            if crate::audio::recording_commands::is_recording().await || error.contains("already in progress") {
-                log::info!("post-meeting: re-transcription of {} postponed ({}), will retry", meeting_id, error);
-                return false;
+            if super::progress::take_skip_to_cleanup() {
+                log::info!(
+                    "post-meeting: re-transcription of {} skipped by user, proceeding directly to Haiku cleanup & Notion recap",
+                    meeting_id
+                );
+            } else {
+                let error = error.to_string();
+                // A recording cancels the work, a manual re-transcription blocks it: redo it later.
+                if crate::audio::recording_commands::is_recording().await || error.contains("already in progress") {
+                    log::info!("post-meeting: re-transcription of {} postponed ({}), will retry", meeting_id, error);
+                    return false;
+                }
+                // Cancelled by the user, or failed: the live transcript stays.
+                log::warn!("post-meeting: re-transcription of {} not done, live transcript kept: {}", meeting_id, error);
+                return true;
             }
-            // Cancelled by the user, or failed: the live transcript stays.
-            log::warn!("post-meeting: re-transcription of {} not done, live transcript kept: {}", meeting_id, error);
-            return true;
         }
     }
     if settings.retranscribe == Retranscribe::Full {

@@ -11,6 +11,7 @@ import { useConfig } from '@/contexts/ConfigContext';
 import { useImportDialog } from '@/contexts/ImportDialogContext';
 import { openCommandPalette } from '@/components/CommandPalette';
 import { AskMeetingsCard } from '@/components/AskMeetingsCard';
+import { PreCallBriefBanner } from '@/components/PreCallBriefBanner';
 import { MeetingsCalendarView } from '@/components/MeetingsCalendarView';
 import {
   AudioDevice,
@@ -207,6 +208,15 @@ export function HomeDashboard({ onStartRecording, isStarting, isDisabled }: Home
               </button>
             </>
           }
+        />
+
+        <PreCallBriefBanner
+          meetings={meetings}
+          onOpenMeeting={(m) => {
+            setCurrentMeeting({ id: m.id, title: m.title });
+            router.push(`/meeting-details?id=${m.id}`);
+          }}
+          onStartRecording={onStartRecording}
         />
 
         {/* Metric strip: 3 clean Linear stat cells + 14-day activity cadence */}

@@ -370,11 +370,21 @@ impl AudioMixerRingBuffer {
 
 /// Simple audio mixer without aggressive ducking
 /// Combines mic + system audio with basic clipping prevention
-struct ProfessionalAudioMixer;
+struct ProfessionalAudioMixer {
+    noise_floor_rms: f32,
+    hangover_windows: u8,
+}
 
 impl ProfessionalAudioMixer {
+    const MIN_GATE_THRESHOLD: f32 = 0.012;
+    const NOISE_FLOOR_MULTIPLIER: f32 = 2.4;
+    const HANGOVER_WINDOWS: u8 = 4;
+
     fn new(_sample_rate: u32) -> Self {
-        Self
+        Self {
+            noise_floor_rms: 0.004,
+            hangover_windows: 0,
+        }
     }
 
     fn mix_window(&mut self, mic_window: &[f32], sys_window: &[f32]) -> Vec<f32> {
@@ -382,19 +392,41 @@ impl ProfessionalAudioMixer {
         let max_len = mic_window.len().max(sys_window.len());
         let mut mixed = Vec::with_capacity(max_len);
 
+        // Adaptive mic noise gate: mute raw mic white noise before summing with system audio
+        let mic_rms = if mic_window.is_empty() {
+            0.0
+        } else {
+            (mic_window.iter().map(|&s| s * s).sum::<f32>() / mic_window.len() as f32).sqrt()
+        };
+        let gate_threshold = (self.noise_floor_rms * Self::NOISE_FLOOR_MULTIPLIER)
+            .max(Self::MIN_GATE_THRESHOLD);
+        let mic_open = if mic_rms > gate_threshold {
+            self.hangover_windows = Self::HANGOVER_WINDOWS;
+            true
+        } else {
+            self.noise_floor_rms = (self.noise_floor_rms * 0.95 + mic_rms * 0.05).clamp(0.001, 0.04);
+            if self.hangover_windows > 0 {
+                self.hangover_windows -= 1;
+                true
+            } else {
+                false
+            }
+        };
+
         // Professional mixing with soft scaling to prevent distortion
         // Uses proportional scaling instead of hard clamping to avoid artifacts
         for i in 0..max_len {
-            let mic = mic_window.get(i).copied().unwrap_or(0.0);
+            let mic = if mic_open {
+                mic_window.get(i).copied().unwrap_or(0.0)
+            } else {
+                0.0
+            };
             let sys = sys_window.get(i).copied().unwrap_or(0.0);
 
-            // Pre-scale system audio to 70% to leave headroom
-            // This prevents constant soft scaling which can cause pumping artifacts
-            // Mic is normalized to -23 LUFS (already optimal), system needs reduction
             let sys_scaled = sys * 1.0;
             let _mic_scaled = mic * 0.8;  // Reserved for future mic scaling
 
-            // Sum without ducking - mic stays at full volume, system slightly reduced
+            // Sum without ducking - mic stays at full volume when gate is open, muted on hiss
             let sum = mic + sys_scaled;
 
             // CRITICAL FIX: Soft scaling prevents distortion artifacts
@@ -981,7 +1013,9 @@ pub struct AudioPipeline {
     receiver: mpsc::UnboundedReceiver<AudioChunk>,
     transcription_sender: mpsc::UnboundedSender<AudioChunk>,
     state: Arc<RecordingState>,
-    vad_processor: ContinuousVadProcessor,
+    /// Independent VAD processors per channel so mic white noise never degrades system speech
+    mic_vad_processor: ContinuousVadProcessor,
+    sys_vad_processor: ContinuousVadProcessor,
     sample_rate: u32,
     chunk_id_counter: u64,
     last_summary_time: std::time::Instant,
@@ -1043,10 +1077,12 @@ impl AudioPipeline {
         // indefinitely and withheld live transcript emission, so live and batch
         // deliberately diverge. Bounded live segments under continuous speech
         // are tracked in #756.
-        let vad_processor =
+        let mic_vad_processor =
+            ContinuousVadProcessor::new(sample_rate, VAD_REDEMPTION_TIME_MS)?;
+        let sys_vad_processor =
             ContinuousVadProcessor::new(sample_rate, VAD_REDEMPTION_TIME_MS)?;
         info!(
-            "VAD-driven pipeline: segments dispatched per speech burst (redemption_time={}ms)",
+            "Dual-track VAD pipeline: separate Mic & System VAD channels (redemption_time={}ms)",
             VAD_REDEMPTION_TIME_MS
         );
 
@@ -1061,7 +1097,8 @@ impl AudioPipeline {
             receiver,
             transcription_sender,
             state,
-            vad_processor,
+            mic_vad_processor,
+            sys_vad_processor,
             sample_rate,
             chunk_id_counter: 0,
             last_summary_time: std::time::Instant::now(),
@@ -1139,48 +1176,53 @@ impl AudioPipeline {
         }
     }
 
+    fn dispatch_vad_segments(
+        &mut self,
+        segments: Vec<super::vad::SpeechSegment>,
+        device_type: DeviceType,
+    ) {
+        for segment in segments {
+            let duration_ms = segment.end_timestamp_ms - segment.start_timestamp_ms;
+            if segment.samples.len() >= 800 {
+                self.log_stats.record_segment(duration_ms);
+                let transcription_chunk = AudioChunk {
+                    data: segment.samples,
+                    sample_rate: 16000,
+                    timestamp: segment.start_timestamp_ms / 1000.0,
+                    chunk_id: self.chunk_id_counter,
+                    device_type: device_type.clone(),
+                };
+                if self.transcription_sender.send(transcription_chunk).is_err() {
+                    self.log_stats.send_failures += 1;
+                } else {
+                    self.chunk_id_counter += 1;
+                }
+            } else {
+                self.log_stats.short += 1;
+            }
+        }
+    }
+
     fn emit_mixed_window(&mut self, mic_window: &[f32], sys_window: &[f32], timestamp: f64) {
         crate::speakers::record(mic_window, sys_window); // Fork: who speaks, before mixing
-        // Simple mixing without aggressive ducking
-        let mixed_clean = self.mixer.mix_window(&mic_window, &sys_window);
 
-        // NO POST-GAIN NEEDED: Microphone already normalized by EBU R128 to -23 LUFS
-        // This is broadcast-standard loudness (Netflix/YouTube/Spotify level)
-        // System audio at natural levels
-        // Previous 2x gain was causing excessive limiting/distortion
-        let mixed_with_gain = mixed_clean;
-
-        // STEP 3: Send mixed audio for transcription (VAD + Whisper)
-        match self.vad_processor.process_audio(&mixed_with_gain) {
-            Ok(speech_segments) => {
-                for segment in speech_segments {
-                    let duration_ms = segment.end_timestamp_ms - segment.start_timestamp_ms;
-                    if segment.samples.len() >= 800 {
-                        self.log_stats.record_segment(duration_ms);
-                        let transcription_chunk = AudioChunk {
-                            data: segment.samples,
-                            sample_rate: 16000,
-                            timestamp: segment.start_timestamp_ms / 1000.0,
-                            chunk_id: self.chunk_id_counter,
-                            device_type: DeviceType::Microphone,
-                        };
-                        if self.transcription_sender.send(transcription_chunk).is_err() {
-                            self.log_stats.send_failures += 1;
-                        } else {
-                            self.chunk_id_counter += 1;
-                        }
-                    } else {
-                        self.log_stats.short += 1;
-                    }
-                }
-            }
+        // STEP 3: Dual-track VAD + transcription on isolated Mic and System channels BEFORE mixing.
+        // Prevents raw microphone white noise from contaminating remote speakers and preserves
+        // exact Mic ("You") vs System ("Others") attribution even during crosstalk.
+        match self.mic_vad_processor.process_audio(mic_window) {
+            Ok(segments) => self.dispatch_vad_segments(segments, DeviceType::Microphone),
+            Err(error) => self.log_stats.record_vad_failure(VadOperation::Process, &error),
+        }
+        match self.sys_vad_processor.process_audio(sys_window) {
+            Ok(segments) => self.dispatch_vad_segments(segments, DeviceType::System),
             Err(error) => self.log_stats.record_vad_failure(VadOperation::Process, &error),
         }
 
-        // STEP 4: Send mixed audio for recording (WAV file)
+        // STEP 4: Mix for recording playback (WAV/MP4 file)
+        let mixed_with_gain = self.mixer.mix_window(mic_window, sys_window);
         if let Some(ref sender) = self.recording_sender_for_mixed {
             let recording_chunk = AudioChunk {
-                data: mixed_with_gain.clone(),
+                data: mixed_with_gain,
                 sample_rate: self.sample_rate,
                 timestamp,
                 chunk_id: self.chunk_id_counter,
@@ -1193,29 +1235,12 @@ impl AudioPipeline {
     fn flush_remaining_audio(&mut self) -> Result<()> {
         #[cfg(target_os = "linux")]
         self.mix_ready(true, 0.0);
-        match self.vad_processor.flush() {
-            Ok(final_segments) => {
-                for segment in final_segments {
-                    let duration_ms = segment.end_timestamp_ms - segment.start_timestamp_ms;
-                    if segment.samples.len() >= 800 {
-                        self.log_stats.record_segment(duration_ms);
-                        let transcription_chunk = AudioChunk {
-                            data: segment.samples,
-                            sample_rate: 16000,
-                            timestamp: segment.start_timestamp_ms / 1000.0,
-                            chunk_id: self.chunk_id_counter,
-                            device_type: DeviceType::Microphone,
-                        };
-                        if self.transcription_sender.send(transcription_chunk).is_err() {
-                            self.log_stats.send_failures += 1;
-                        } else {
-                            self.chunk_id_counter += 1;
-                        }
-                    } else {
-                        self.log_stats.short += 1;
-                    }
-                }
-            }
+        match self.mic_vad_processor.flush() {
+            Ok(final_segments) => self.dispatch_vad_segments(final_segments, DeviceType::Microphone),
+            Err(error) => self.log_stats.record_vad_failure(VadOperation::Flush, &error),
+        }
+        match self.sys_vad_processor.flush() {
+            Ok(final_segments) => self.dispatch_vad_segments(final_segments, DeviceType::System),
             Err(error) => self.log_stats.record_vad_failure(VadOperation::Flush, &error),
         }
         Ok(())

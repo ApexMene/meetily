@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Analytics from '@/lib/analytics';
 import { invoke } from '@tauri-apps/api/core';
@@ -41,6 +41,10 @@ interface SidebarContextType {
   setCurrentMeeting: (meeting: CurrentMeeting | null) => void;
   sidebarItems: SidebarItem[];
   isCollapsed: boolean;
+  sidebarWidth: number;
+  setSidebarWidth: (width: number) => void;
+  isResizingSidebar: boolean;
+  setIsResizingSidebar: (resizing: boolean) => void;
   doodlePath: string | null;
   doodleDate: string | null;
   toggleCollapse: () => void;
@@ -81,6 +85,20 @@ export const useSidebar = () => {
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
   const [currentMeeting, setCurrentMeeting] = useState<CurrentMeeting | null>({ id: 'intro-call', title: '+ New Call' });
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const [sidebarWidth, setSidebarWidthState] = useState<number>(() => {
+    if (typeof window === 'undefined') return 256;
+    const saved = Number(window.localStorage.getItem('meetily.sidebar.width'));
+    return Number.isFinite(saved) && saved >= 200 && saved <= 420 ? saved : 256;
+  });
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+
+  const setSidebarWidth = useCallback((width: number) => {
+    const clamped = Math.max(200, Math.min(420, Math.round(width)));
+    setSidebarWidthState(clamped);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('meetily.sidebar.width', String(clamped));
+    }
+  }, []);
   const [doodlePath, setDoodlePath] = useState<string | null>(null);
   const [doodleDate, setDoodleDate] = useState<string | null>(null);
   const [meetings, setMeetings] = useState<CurrentMeeting[]>([]);
@@ -344,6 +362,10 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
       setCurrentMeeting,
       sidebarItems,
       isCollapsed,
+      sidebarWidth,
+      setSidebarWidth,
+      isResizingSidebar,
+      setIsResizingSidebar,
       doodlePath,
       doodleDate,
       toggleCollapse,

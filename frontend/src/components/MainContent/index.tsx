@@ -21,7 +21,7 @@ function formatLiveDuration(seconds: number | null): string {
 }
 
 const MainContent: React.FC<MainContentProps> = ({ children }) => {
-  const { isCollapsed } = useSidebar();
+  const { isCollapsed, sidebarWidth, isResizingSidebar } = useSidebar();
   const { isRecording, isPaused, activeDuration } = useRecordingState();
   const pathname = usePathname();
   const router = useRouter();
@@ -30,8 +30,9 @@ const MainContent: React.FC<MainContentProps> = ({ children }) => {
 
   return (
     <main
-      className={`h-screen flex flex-col flex-1 min-w-0 overflow-hidden transition-[margin] duration-200 ${
-        isCollapsed ? 'ml-16' : 'ml-64'
+      style={{ marginLeft: isCollapsed ? 64 : sidebarWidth }}
+      className={`h-screen flex flex-col flex-1 min-w-0 overflow-hidden ${
+        isResizingSidebar ? '' : 'transition-[margin] duration-200'
       }`}
     >
       {showLiveBanner && (

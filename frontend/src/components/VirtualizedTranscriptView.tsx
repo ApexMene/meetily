@@ -9,10 +9,12 @@ import { ConfidenceIndicator } from "./ConfidenceIndicator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { RecordingStatusBar } from "./RecordingStatusBar";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bookmark, Copy, PenLine, Star, StarOff, UserRound } from "lucide-react";
+import { Bookmark, Copy, PenLine, Star, StarOff, UserRound, StickyNote, X, Flag } from "lucide-react";
 import { hasImportant, splitForDisplay } from "@/lib/transcriptTags";
 import { TranscriptSegmentData } from "@/types";
 import { speakerLabel as labelOf, SpeakerSource } from "@/lib/speakers"; // Fork
+import type { TranscriptNote } from "@/lib/transcriptNotes";
+import { detectCommitment } from "@/lib/commitments";
 
 export interface VirtualizedTranscriptViewProps {
     /** Transcript segments to display */
@@ -53,6 +55,14 @@ export interface VirtualizedTranscriptViewProps {
     onSpeakerClick?: (id: string) => void;
     /** Fork: scroll to this line and highlight it; a new nonce repeats the jump. */
     jumpTo?: { id: string; nonce: number } | null;
+    /** Fork: contextual notes attached to segments (right-click -> Add note). */
+    notes?: TranscriptNote[];
+    onAddNote?: (segmentId: string, timestamp: number, text: string, quote?: string) => void;
+    onDeleteNote?: (noteId: string) => void;
+    /** Fork: live audio playback position (seconds) to highlight the active segment. */
+    activePlaybackTime?: number;
+    /** Fork: highlight detected commitments / deadlines inline. */
+    highlightCommitments?: boolean;
 }
 
 // Threshold for enabling virtualization (below this, use simple rendering)
@@ -96,12 +106,13 @@ function renderTaggedText(text: string, query?: string) {
 }
 
 /** Small right-click menu, positioned at the pointer and kept inside the window. */
-function SegmentMenu({ x, y, important, selection, speakerLabel, onTag, onCopy, onCorrect, onSetSpeaker, onClose }: {
+function SegmentMenu({ x, y, important, selection, speakerLabel, onTag, onCopy, onCorrect, onSetSpeaker, onAddNote, onClose }: {
     x: number; y: number; important: boolean; selection: string; speakerLabel: string;
     onTag?: () => void; onCopy: () => void;
-    onCorrect?: (right: string) => void; onSetSpeaker?: (name: string) => void; onClose: () => void;
+    onCorrect?: (right: string) => void; onSetSpeaker?: (name: string) => void;
+    onAddNote?: (noteText: string) => void; onClose: () => void;
 }) {
-    const [mode, setMode] = useState<'menu' | 'correct' | 'speaker'>('menu');
+    const [mode, setMode] = useState<'menu' | 'correct' | 'speaker' | 'note'>('menu');
     const [value, setValue] = useState('');
     useEffect(() => {
         const close = () => onClose();
@@ -119,9 +130,9 @@ function SegmentMenu({ x, y, important, selection, speakerLabel, onTag, onCopy, 
     }, [onClose]);
     // Words short enough to be a correction, not a whole sentence.
     const canCorrect = !!onCorrect && selection.length > 0 && selection.length <= 60 && selection.split(/\s+/).length <= 4;
-    const rows = 1 + (onTag ? 1 : 0) + (canCorrect ? 1 : 0) + (onSetSpeaker ? 1 : 0);
-    const W = mode === 'menu' ? 232 : 264;
-    const H = mode === 'menu' ? rows * 32 + 10 : 84;
+    const rows = 1 + (onTag ? 1 : 0) + (onAddNote ? 1 : 0) + (canCorrect ? 1 : 0) + (onSetSpeaker ? 1 : 0);
+    const W = mode === 'menu' ? 236 : 276;
+    const H = mode === 'menu' ? rows * 32 + 10 : 92;
     const left = Math.max(8, Math.min(x, window.innerWidth - W - 8));
     const top = Math.max(8, Math.min(y, window.innerHeight - H - 8));
     const item = "w-full h-8 px-2.5 flex items-center gap-2 rounded text-[13px] text-foreground hover:bg-raised transition-colors text-left";
@@ -131,6 +142,7 @@ function SegmentMenu({ x, y, important, selection, speakerLabel, onTag, onCopy, 
         const v = value.trim();
         if (mode === 'correct' && v && v !== selection) onCorrect?.(v);
         if (mode === 'speaker') onSetSpeaker?.(v);
+        if (mode === 'note' && v) onAddNote?.(v);
         onClose();
     };
     return createPortal(
@@ -147,6 +159,11 @@ function SegmentMenu({ x, y, important, selection, speakerLabel, onTag, onCopy, 
                             {important
                                 ? <><StarOff className={icon} strokeWidth={1.5} />Remove important tag</>
                                 : <><Star className={icon} strokeWidth={1.5} />{selection ? 'Tag selection as important' : 'Tag as important'}</>}
+                        </button>
+                    )}
+                    {onAddNote && (
+                        <button type="button" role="menuitem" className={item} onClick={() => { setValue(''); setMode('note'); }}>
+                            <StickyNote className={icon} strokeWidth={1.5} />{selection ? `Add note on “${short(selection)}”…` : 'Add note here…'}
                         </button>
                     )}
                     {canCorrect && (
@@ -166,13 +183,17 @@ function SegmentMenu({ x, y, important, selection, speakerLabel, onTag, onCopy, 
             ) : (
                 <form className="p-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
                     <label className="block text-[11px] text-muted-foreground mb-1.5">
-                        {mode === 'correct' ? <>Right word for “{short(selection)}”, learned for next time</> : <>Who said this line? Now: {speakerLabel}</>}
+                        {mode === 'correct'
+                            ? <>Right word for “{short(selection)}”, learned for next time</>
+                            : mode === 'note'
+                                ? <>{selection ? `Note on “${short(selection)}”` : 'Add contextual note (Enter to save)'}</>
+                                : <>Who said this line? Now: {speakerLabel}</>}
                     </label>
                     <input
                         autoFocus
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
-                        placeholder={mode === 'speaker' ? 'Name Surname (empty = automatic)' : ''}
+                        placeholder={mode === 'speaker' ? 'Name Surname (empty = automatic)' : mode === 'note' ? 'Write your note…' : ''}
                         spellCheck={false}
                         className="w-full h-8 rounded-md border border-border bg-background px-2 text-[13px] text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
                     />
@@ -216,6 +237,11 @@ const TranscriptSegment = memo(function TranscriptSegment({
     onSetSpeaker,
     onSpeakerClick,
     highlighted,
+    segmentNotes,
+    onAddNote,
+    onDeleteNote,
+    isActivePlayback,
+    highlightCommitments,
 }: {
     id: string;
     timestamp: number;
@@ -232,12 +258,18 @@ const TranscriptSegment = memo(function TranscriptSegment({
     onSetSpeaker?: (id: string, name: string) => void;
     onSpeakerClick?: (id: string) => void;
     highlighted?: boolean;
+    segmentNotes?: TranscriptNote[];
+    onAddNote?: (segmentId: string, timestamp: number, text: string, quote?: string) => void;
+    onDeleteNote?: (noteId: string) => void;
+    isActivePlayback?: boolean;
+    highlightCommitments?: boolean;
 }) {
     const [menu, setMenu] = useState<{ x: number; y: number; selection: string } | null>(null);
     const closeMenu = useCallback(() => setMenu(null), []);
     const important = hasImportant(text);
     const lineImportant = splitForDisplay(text).line;
     const isBookmark = text.trim().startsWith('[BOOKMARK]');
+    const commitmentHit = !isBookmark && highlightCommitments !== false ? detectCommitment(text) : null;
     const rawDisplayText = isBookmark
         ? text.trim().replace(/^\[BOOKMARK\]\s*/i, '') || 'Key moment marked'
         : (cleanStopWords(text) || (text.trim() === '' ? '[Silence]' : text));
@@ -245,7 +277,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
     const speakerLabel = labelOf(speaker, speakerName); // Fork: also "You + Others"
 
     const onContextMenu = (e: React.MouseEvent) => {
-        if ((!onToggleImportant && !onCorrect && !onSetSpeaker) || isStreaming) return;
+        if ((!onToggleImportant && !onCorrect && !onSetSpeaker && !onAddNote) || isStreaming) return;
         e.preventDefault();
         const sel = window.getSelection();
         const selection = sel && e.currentTarget.contains(sel.anchorNode) ? sel.toString().trim() : '';
@@ -278,8 +310,12 @@ const TranscriptSegment = memo(function TranscriptSegment({
         <div
             id={`segment-${id}`}
             onContextMenu={onContextMenu}
-            className={`group py-2 px-2 -mx-2 rounded-lg transition-colors duration-500 border-l-2 ${
-                lineImportant ? 'border-l-rec bg-rec/[0.04] hover:bg-rec/[0.07]' : 'border-l-transparent hover:bg-raised/40'
+            className={`group py-2 px-2 -mx-2 rounded-lg transition-colors duration-300 border-l-2 ${
+                isActivePlayback
+                    ? 'border-l-sky-500 bg-sky-500/[0.08]'
+                    : lineImportant
+                        ? 'border-l-rec bg-rec/[0.04] hover:bg-rec/[0.07]'
+                        : 'border-l-transparent hover:bg-raised/40'
             } ${highlighted ? '!bg-raised' : ''}`}
         >
             {menu && (
@@ -291,6 +327,7 @@ const TranscriptSegment = memo(function TranscriptSegment({
                     speakerLabel={speakerLabel}
                     onClose={closeMenu}
                     onTag={onToggleImportant ? () => onToggleImportant(id, menu.selection || undefined) : undefined}
+                    onAddNote={onAddNote ? (noteText) => onAddNote(id, timestamp, noteText, menu.selection || undefined) : undefined}
                     onCorrect={onCorrect ? (right) => onCorrect(id, menu.selection, right, text) : undefined}
                     onSetSpeaker={onSetSpeaker ? (name) => onSetSpeaker(id, name) : undefined}
                     onCopy={() => void navigator.clipboard.writeText(menu.selection || rawDisplayText.replace(/\[IMPORTANT:\s*([^\]]+)\]/gi, '$1'))}
@@ -353,12 +390,50 @@ const TranscriptSegment = memo(function TranscriptSegment({
                             <Star className="w-3 h-3 fill-current" strokeWidth={1.5} />Important
                         </span>
                     )}
+                    {commitmentHit && (
+                        <span
+                            title={`Commitment / deadline detected: "${commitmentHit}"`}
+                            className="inline-flex items-center gap-1 mr-2 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 align-middle"
+                        >
+                            <Flag className="w-2.5 h-2.5" strokeWidth={1.75} />Action
+                        </span>
+                    )}
                     {isStreaming ? (
                         <div className="bg-card border border-border rounded-lg px-3 py-2">
                             <p className="text-[14.5px] text-foreground leading-[1.65]">{content}</p>
                         </div>
                     ) : (
                         <p className="text-[14.5px] text-foreground/90 leading-[1.65]">{content}</p>
+                    )}
+                    {segmentNotes && segmentNotes.length > 0 && (
+                        <div className="mt-1.5 space-y-1">
+                            {segmentNotes.map((n) => (
+                                <div
+                                    key={n.id}
+                                    className="flex items-start gap-2 px-2.5 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-xs text-foreground"
+                                >
+                                    <StickyNote className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" strokeWidth={1.75} />
+                                    <div className="flex-1 min-w-0">
+                                        {n.quote && (
+                                            <div className="text-[11px] text-muted-foreground italic truncate mb-0.5">
+                                                “{n.quote}”
+                                            </div>
+                                        )}
+                                        <p className="leading-snug">{n.text}</p>
+                                    </div>
+                                    {onDeleteNote && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onDeleteNote(n.id)}
+                                            className="p-0.5 rounded text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                                            title="Delete note"
+                                        >
+                                            <X className="w-3 h-3" strokeWidth={1.5} />
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
                     )}
                 </div>
             </div>
@@ -387,6 +462,11 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
     onSetSpeaker,
     onSpeakerClick,
     jumpTo,
+    notes,
+    onAddNote,
+    onDeleteNote,
+    activePlaybackTime,
+    highlightCommitments = true,
 }) => {
     // Create scroll ref first - shared between virtualizer and auto-scroll hook
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -597,6 +677,15 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         onSetSpeaker={onSetSpeaker}
                                         onSpeakerClick={onSpeakerClick}
                                         highlighted={highlightId === segment.id}
+                                        segmentNotes={notes?.filter((n) => n.segmentId === segment.id)}
+                                        onAddNote={onAddNote}
+                                        onDeleteNote={onDeleteNote}
+                                        isActivePlayback={
+                                            activePlaybackTime !== undefined &&
+                                            segment.timestamp <= activePlaybackTime + 0.15 &&
+                                            (segment.endTime ?? segment.timestamp + 3) >= activePlaybackTime
+                                        }
+                                        highlightCommitments={highlightCommitments}
                                     />
                                 </div>
                             );
@@ -662,6 +751,15 @@ export const VirtualizedTranscriptView: React.FC<VirtualizedTranscriptViewProps>
                                         onSetSpeaker={onSetSpeaker}
                                         onSpeakerClick={onSpeakerClick}
                                         highlighted={highlightId === segment.id}
+                                        segmentNotes={notes?.filter((n) => n.segmentId === segment.id)}
+                                        onAddNote={onAddNote}
+                                        onDeleteNote={onDeleteNote}
+                                        isActivePlayback={
+                                            activePlaybackTime !== undefined &&
+                                            segment.timestamp <= activePlaybackTime + 0.15 &&
+                                            (segment.endTime ?? segment.timestamp + 3) >= activePlaybackTime
+                                        }
+                                        highlightCommitments={highlightCommitments}
                                     />
                                 </motion.div>
                             );

@@ -252,7 +252,7 @@ pub struct BufferStats {
     pub silence_inserted_ms: f64,
 }
 
-/// Professional audio mixer with RMS-based ducking
+/// Professional audio mixer with adaptive mic noise gate and RMS-based ducking
 struct AudioMixer {
     /// Mic ducking factor (0.0 - 1.0)
     mic_ducking: f32,
@@ -260,57 +260,86 @@ struct AudioMixer {
     /// System audio ducking factor (0.0 - 1.0)
     system_ducking: f32,
 
-    /// Enable RMS-based adaptive ducking
+    /// Enable RMS-based adaptive ducking and mic noise gate
     adaptive_ducking: bool,
+
+    /// Adaptive estimate of the microphone background noise floor (RMS)
+    noise_floor_rms: f32,
+
+    /// Remaining 50ms hangover windows to keep mic gate open after speech stops
+    hangover_windows: u8,
+
+    /// Count of clipping windows observed on mic (peak >= 0.98)
+    clipping_windows: u64,
 }
 
 impl AudioMixer {
+    /// Minimum RMS threshold to open the mic noise gate
+    const MIN_GATE_THRESHOLD: f32 = 0.012;
+    /// Multiplier above estimated noise floor required to treat mic as speech
+    const NOISE_FLOOR_MULTIPLIER: f32 = 2.4;
+    /// Hangover windows (4 * 50ms = 200ms) so word endings are never clipped
+    const HANGOVER_WINDOWS: u8 = 4;
+
     fn new(adaptive_ducking: bool) -> Self {
         Self {
-            mic_ducking: 1.0,      // Full volume by default
-            system_ducking: 0.60,   // System audio at 40% when mic is active
+            mic_ducking: 1.0,      // Full volume when mic gate is open
+            system_ducking: 0.60,  // System audio at 60% when mic has speech
             adaptive_ducking,
+            noise_floor_rms: 0.004,
+            hangover_windows: 0,
+            clipping_windows: 0,
         }
     }
 
-    /// Mix mic and system audio with professional ducking
+    /// Mix mic and system audio with adaptive mic noise gate + ducking.
     ///
     /// Strategy:
-    /// - When mic is active (speech detected), duck system audio
-    /// - When mic is silent, allow full system audio
-    /// - Use RMS to detect speech activity
+    /// - Estimate the mic background noise floor continuously when below gate threshold
+    /// - Gate mic to silence (0.0) when only background white noise is present so it
+    ///   never degrades system audio transcription of other speakers
+    /// - Keep a 200ms hangover after speech ends to preserve word tails
+    /// - Duck system audio only when mic speech is genuinely active
     fn mix(&mut self, mic: &[f32], system: &[f32]) -> Vec<f32> {
         assert_eq!(mic.len(), system.len(), "Mic and system audio must have same length");
 
         let mut result = Vec::with_capacity(mic.len());
 
         if self.adaptive_ducking {
-            // Calculate RMS for mic to detect speech
             let mic_rms = calculate_rms(mic);
+            let mic_peak = mic.iter().fold(0.0_f32, |acc, &s| acc.max(s.abs()));
+            if mic_peak >= 0.98 {
+                self.clipping_windows += 1;
+            }
 
-            // Speech detection threshold (calibrated for meetings)
-            const SPEECH_THRESHOLD: f32 = 0.01;
+            let gate_threshold = (self.noise_floor_rms * Self::NOISE_FLOOR_MULTIPLIER)
+                .max(Self::MIN_GATE_THRESHOLD);
 
-            let is_speech = mic_rms > SPEECH_THRESHOLD;
-
-            // Adjust ducking based on speech detection
-            let system_gain = if is_speech {
-                self.system_ducking  // Duck system audio when mic has speech
+            let is_speech = if mic_rms > gate_threshold {
+                self.hangover_windows = Self::HANGOVER_WINDOWS;
+                true
             } else {
-                1.0  // Full system audio when mic is silent
+                // Slowly adapt noise floor estimate to steady background hiss
+                self.noise_floor_rms = (self.noise_floor_rms * 0.95 + mic_rms * 0.05).clamp(0.001, 0.04);
+                if self.hangover_windows > 0 {
+                    self.hangover_windows -= 1;
+                    true
+                } else {
+                    false
+                }
             };
 
-            // Mix with ducking
+            let mic_gain = if is_speech { self.mic_ducking } else { 0.0 };
+            let system_gain = if is_speech { self.system_ducking } else { 1.0 };
+
             for (m, s) in mic.iter().zip(system.iter()) {
-                let mixed = (m * self.mic_ducking) + (s * system_gain);
-                // Prevent clipping
+                let mixed = (m * mic_gain) + (s * system_gain);
                 result.push(mixed.clamp(-1.0, 1.0));
             }
         } else {
-            // Simple mixing without ducking
+            // Simple mixing without ducking/gating
             for (m, s) in mic.iter().zip(system.iter()) {
                 let mixed = m + s;
-                // Prevent clipping
                 result.push(mixed.clamp(-1.0, 1.0));
             }
         }
@@ -509,5 +538,35 @@ mod tests {
         for sample in mixed {
             assert!(sample <= 1.0 && sample >= -1.0);
         }
+    }
+
+    #[test]
+    fn test_mic_noise_gate_blocks_hiss_and_preserves_system() {
+        let mut mixer = AudioMixer::new(true);
+        // Low-level mic white noise (RMS ~0.005) while system audio has clear speech (0.4)
+        let mic_hiss = vec![0.005, -0.005, 0.005, -0.005];
+        let system_speech = vec![0.4, -0.4, 0.4, -0.4];
+
+        let mixed = mixer.mix(&mic_hiss, &system_speech);
+        // Mic noise should be gated to 0.0, leaving system audio 100% untouched
+        for (out, &sys) in mixed.iter().zip(system_speech.iter()) {
+            assert!((out - sys).abs() < 1e-6, "Expected clean system sample {}, got {}", sys, out);
+        }
+    }
+
+    #[test]
+    fn test_mic_noise_gate_opens_on_speech_with_hangover() {
+        let mut mixer = AudioMixer::new(true);
+        let mic_speech = vec![0.2, -0.2, 0.2, -0.2];
+        let system_speech = vec![0.5, -0.5, 0.5, -0.5];
+
+        // Speech opens gate and ducks system to 0.60
+        let mixed = mixer.mix(&mic_speech, &system_speech);
+        assert!((mixed[0] - (0.2 + 0.5 * 0.60)).abs() < 1e-5);
+
+        // Next quiet window stays open due to 200ms hangover (word tail preservation)
+        let mic_tail = vec![0.003, -0.003, 0.003, -0.003];
+        let mixed_tail = mixer.mix(&mic_tail, &system_speech);
+        assert!((mixed_tail[0] - (0.003 + 0.5 * 0.60)).abs() < 1e-5);
     }
 }

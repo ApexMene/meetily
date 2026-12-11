@@ -6,6 +6,7 @@
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -40,6 +41,23 @@ pub struct Progress {
 }
 
 static CURRENT: Mutex<Option<Progress>> = Mutex::new(None);
+static SKIP_TO_CLEANUP: AtomicBool = AtomicBool::new(false);
+
+/// User requested to skip the current local re-transcription pass and jump straight to Haiku cleanup + Notion recap.
+pub fn request_skip_to_cleanup() {
+    SKIP_TO_CLEANUP.store(true, Ordering::SeqCst);
+    crate::audio::retranscription::cancel_retranscription();
+}
+
+pub fn take_skip_to_cleanup() -> bool {
+    SKIP_TO_CLEANUP.swap(false, Ordering::SeqCst)
+}
+
+#[tauri::command]
+pub async fn post_meeting_skip_to_cleanup() -> Result<(), String> {
+    request_skip_to_cleanup();
+    Ok(())
+}
 
 fn with<T>(f: impl FnOnce(&mut Option<Progress>) -> T) -> T {
     let mut guard = CURRENT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());

@@ -23,7 +23,7 @@ export function About() {
 
     const handleContactClick = async () => {
         try {
-            await invoke('open_external_url', { url: 'https://meetily.zackriya.com/#about' });
+            await invoke('open_external_url', { url: 'https://apexmene.github.io/meetily/' });
         } catch (error) {
             console.error('Failed to open link:', error);
         }
@@ -137,10 +137,27 @@ export function About() {
                 </button>
             </div>
 
+            {/* Contributors */}
+            <div className="bg-raised/60 rounded p-3 space-y-1.5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contributors</h3>
+                <div className="flex flex-wrap gap-2 text-xs text-foreground">
+                    <span className="px-2 py-0.5 rounded bg-background border border-border">Gianluca Meneghetti</span>
+                    <span className="px-2 py-0.5 rounded bg-background border border-border">Alessandro Kuz</span>
+                    <span className="px-2 py-0.5 rounded bg-background border border-border">Leonardo Rocca</span>
+                </div>
+            </div>
+
             {/* Footer - Compact */}
-            <div className="pt-2 border-t border-border text-center">
+            <div className="pt-2 border-t border-border text-center space-y-1">
+                <button
+                    type="button"
+                    onClick={handleContactClick}
+                    className="text-xs text-foreground hover:underline"
+                >
+                    apexmene.github.io/meetily
+                </button>
                 <p className="text-xs text-muted-foreground/70">
-                    Built by Zackriya Solutions
+                    Meetily Fork — based on Zackriya Solutions Meetily
                 </p>
             </div>
             <AnalyticsConsentSwitch />

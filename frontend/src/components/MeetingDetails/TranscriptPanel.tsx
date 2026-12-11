@@ -2,9 +2,10 @@
 
 import { Transcript, TranscriptSegmentData } from '@/types';
 import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptView';
+import { AskTranscriptBar } from '@/components/AskTranscriptBar';
 import { TranscriptButtonGroup } from './TranscriptButtonGroup';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, Search, X } from 'lucide-react';
+import { FastForward, Pause, Play, Search, Scissors, X } from 'lucide-react';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
 import { clearImportant, hasImportant, replaceWords, tagImportant } from '@/lib/transcriptTags';
@@ -12,6 +13,14 @@ import { readDir } from '@tauri-apps/plugin-fs';
 import { SpeakersPopover } from './SpeakersPopover'; // Fork: name the voices
 import { TrimSegments } from '@/components/MeetingEdit/TrimSegments'; // Fork: remove parts of a meeting
 import { speakerLabel } from '@/lib/speakers'; // Fork: jump between a speaker's lines
+import { MeetingTimeline } from './MeetingTimeline';
+import {
+  addTranscriptNote,
+  deleteTranscriptNote,
+  loadTranscriptNotes,
+  TRANSCRIPT_NOTES_EVENT,
+  type TranscriptNote,
+} from '@/lib/transcriptNotes';
 
 const AUDIO_EXTENSIONS = ['.mp4', '.m4a', '.wav', '.mp3', '.ogg', '.webm'];
 const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
@@ -127,7 +136,51 @@ export function TranscriptPanel({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [skipSilence, setSkipSilence] = useState(false);
+  const [notes, setNotes] = useState<TranscriptNote[]>(() => (meetingId ? loadTranscriptNotes(meetingId) : []));
+  const [exportingClip, setExportingClip] = useState(false);
+  const [clipMenuOpen, setClipMenuOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const handleExportClip = useCallback(async (lengthSec: number, format: 'mp3' | 'wav') => {
+    if (!meetingId || exportingClip) return;
+    setExportingClip(true);
+    setClipMenuOpen(false);
+    try {
+      const startSec = Math.max(0, currentTime);
+      const endSec = duration > 0 ? Math.min(duration, startSec + lengthSec) : startSec + lengthSec;
+      const savedPath = await invoke<string>('meeting_export_audio_clip', {
+        meetingId,
+        startSec,
+        endSec,
+        format,
+      });
+      toast.success(`Clip ${lengthSec}s (.${format}) salvata`, { description: savedPath });
+    } catch (err) {
+      toast.error('Export clip fallito', { description: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setExportingClip(false);
+    }
+  }, [meetingId, exportingClip, currentTime, duration]);
+
+  useEffect(() => {
+    if (!meetingId) { setNotes([]); return; }
+    setNotes(loadTranscriptNotes(meetingId));
+    const sync = () => setNotes(loadTranscriptNotes(meetingId));
+    window.addEventListener(TRANSCRIPT_NOTES_EVENT, sync);
+    return () => window.removeEventListener(TRANSCRIPT_NOTES_EVENT, sync);
+  }, [meetingId]);
+
+  const handleAddNote = useCallback((segmentId: string, timestamp: number, text: string, quote?: string) => {
+    if (!meetingId) return;
+    setNotes(addTranscriptNote(meetingId, { segmentId, timestamp, text, quote }));
+    toast.success('Note saved');
+  }, [meetingId]);
+
+  const handleDeleteNote = useCallback((noteId: string) => {
+    if (!meetingId) return;
+    setNotes(deleteTranscriptNote(meetingId, noteId));
+  }, [meetingId]);
 
   // Locate local meeting audio file inside meetingFolderPath (Tauri runtime only)
   useEffect(() => {
@@ -306,6 +359,11 @@ export function TranscriptPanel({
           </div>
         )}
 
+        {/* Ask AI about this meeting */}
+        {!isRecording && !trimming && convertedSegments.length > 0 && (
+          <AskTranscriptBar segments={convertedSegments} mode="post" />
+        )}
+
         {/* Compact Linear inline audio player when local recording exists */}
         {!isRecording && !trimming && audioSrc && (
           <div className="flex items-center gap-2.5 h-8 px-2.5 rounded-md bg-background border border-border">
@@ -316,7 +374,22 @@ export function TranscriptPanel({
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
               onEnded={() => setIsPlaying(false)}
-              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onTimeUpdate={(e) => {
+                const now = e.currentTarget.currentTime;
+                setCurrentTime(now);
+                // Smart Silence Skip: if inside a >1.5s gap between segments, jump to next segment
+                if (skipSilence && !e.currentTarget.paused && convertedSegments.length > 1) {
+                  const inSeg = convertedSegments.some(
+                    (s) => s.timestamp <= now + 0.1 && (s.endTime ?? s.timestamp + 2.5) >= now
+                  );
+                  if (!inSeg) {
+                    const nextSeg = convertedSegments.find((s) => s.timestamp > now + 1.5);
+                    if (nextSeg) {
+                      e.currentTarget.currentTime = Math.max(0, nextSeg.timestamp - 0.15);
+                    }
+                  }
+                }
+              }}
               onLoadedMetadata={(e) => {
                 setDuration(e.currentTarget.duration);
                 try {
@@ -371,7 +444,81 @@ export function TranscriptPanel({
             >
               {playbackRate}x
             </button>
+            <button
+              type="button"
+              onClick={() => setSkipSilence((v) => !v)}
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors shrink-0 ${
+                skipSilence
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-raised'
+              }`}
+              title="Smart Silence Skip (salta silenzi >1.5s)"
+            >
+              <FastForward className="w-3 h-3" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Skip</span>
+            </button>
+            {meetingId && (
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  disabled={exportingClip}
+                  onClick={() => setClipMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-muted-foreground hover:text-foreground hover:bg-raised disabled:opacity-40 transition-colors"
+                  title="Esporta clip audio (5-30s) da questo secondo"
+                >
+                  <Scissors className="w-3 h-3" strokeWidth={1.6} />
+                  <span>Clip</span>
+                </button>
+                {clipMenuOpen && (
+                  <div className="absolute right-0 top-7 z-30 w-44 rounded-md border border-border bg-card shadow-md p-1.5 space-y-1 text-[11px]">
+                    <div className="px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      Da {formatClock(currentTime)}
+                    </div>
+                    {([5, 15, 30] as const).map((len) => (
+                      <div key={len} className="flex items-center justify-between gap-1 px-1">
+                        <span className="text-foreground/90">{len}s</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleExportClip(len, 'mp3')}
+                            className="px-1.5 py-0.5 rounded border border-border hover:bg-raised text-[10px]"
+                          >
+                            .mp3
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleExportClip(len, 'wav')}
+                            className="px-1.5 py-0.5 rounded border border-border hover:bg-raised text-[10px]"
+                          >
+                            .wav
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
+        )}
+
+        {/* Interactive speaker + notes + bookmarks audio timeline */}
+        {!isRecording && !trimming && convertedSegments.length > 0 && (
+          <MeetingTimeline
+            segments={convertedSegments}
+            notes={notes}
+            duration={duration}
+            currentTime={currentTime}
+            onSeek={(sec) => {
+              setCurrentTime(sec);
+              if (audioRef.current && audioSrc) {
+                audioRef.current.currentTime = Math.max(0, sec);
+                void audioRef.current.play().catch(() => {});
+              } else {
+                jumpToTime(sec);
+              }
+            }}
+          />
         )}
       </div>
 
@@ -410,6 +557,10 @@ export function TranscriptPanel({
             onSetSpeaker={meetingId ? handleSetSpeaker : undefined}
             onSpeakerClick={handleSpeakerClick}
             jumpTo={jumpTo}
+            notes={notes}
+            onAddNote={meetingId ? handleAddNote : undefined}
+            onDeleteNote={meetingId ? handleDeleteNote : undefined}
+            activePlaybackTime={isPlaying ? currentTime : undefined}
           />
         </div>
       )}
