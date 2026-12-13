@@ -14,6 +14,7 @@
     <a href="https://github.com/ApexMene/meetily/releases"><strong>Download</strong></a> |
     <a href="#interface"><strong>Interface</strong></a> |
     <a href="#capabilities"><strong>Capabilities</strong></a> |
+    <a href="#asr-cpu-benchmarks"><strong>Benchmarks</strong></a> |
     <a href="#3-notion-obsidian-and-mcp"><strong>Notion &amp; Obsidian</strong></a> |
     <a href="mcp-server/README.md"><strong>Local MCP</strong></a> |
     <a href="DESIGN.md"><strong>Design System</strong></a>
@@ -151,6 +152,79 @@ flowchart LR
   G --> I["Claude Code | Antigravity | Cursor"]:::surface
 ```
 
+
+---
+
+## ASR CPU Benchmarks
+
+CPU-only evaluation of local ONNX speech models on **Italian meetings with English technical and financial terminology** and **IT↔EN code-switching** (21.2 min human-subtitled YouTube + 6.0 min real Teams calls + bilingual switch test).
+
+> **Test Rig:** 13th Gen Intel Core i5-1335U (6C/12T, AVX2 + AVX-VNNI) · 7.6 GB RAM (WSL2 / Linux 6.18.58) · CPU-only · ONNX Runtime 1.32.0 · `jiwer 4.0` · sequential isolated runs.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/fork/charts/asr-wer-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/fork/charts/asr-wer-light.svg" />
+    <img alt="ASR Word Error Rate Benchmark (Lower is better)" src="docs/fork/charts/asr-wer-light.svg" width="760" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/fork/charts/asr-speed-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/fork/charts/asr-speed-light.svg" />
+    <img alt="ASR CPU Throughput Benchmark (Higher is faster)" src="docs/fork/charts/asr-speed-light.svg" width="760" />
+  </picture>
+</p>
+
+### Leaderboard (CPU-Only)
+
+| # | Model | Precision · Size | License | WER (Verbatim) | EN/Tech Recall | Speed (`1/RTF`) | 1h Call | CPU % | Peak RAM | IT↔EN Switch |
+| :-: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | **Cohere Transcribe 2.0 Nano** | ONNX int8 · 723 MB | Apache 2.0 | **3.41%** | **100%** (14/14) | **9.0x RT** (`0.111`) | **6.6 min** | 70.6% | 1.70 GB | **Pass** (`<\|unklang\|>`) |
+| **2** | **Parakeet Ultra v3** *(Post-call 25s)* | ONNX int8 · 637 MB | CC-BY-4.0 | **5.10%** | 93% (13/14) | **6.9x RT** (`0.144`) | **8.6 min** | 60.7% | 1.81 GB | **Pass** |
+| **3** | **FastConformer IT** *(Legacy 2nd-opinion)* | ONNX fp32 · 457 MB | CC-BY-4.0 | **11.08%** | 64% (9/14) | **26.3x RT** (`0.038`) | **2.3 min** | 57.3% | 1.28 GB | **Fail** |
+| **4** | **Parakeet Ultra v3** *(Live 3.5s chunks)* | ONNX int8 · 637 MB | CC-BY-4.0 | **18.23%** | 86% (12/14) | **5.8x RT** (`0.173`) | — | 92.5% | 1.41 GB | Partial |
+| **5** | **Nemotron 3.5 Streaming 0.6B** *(Live 560ms)* | ONNX int4 · 757 MB | OpenMDW | **71.21%\*** | — | **1.06x RT** (`0.942`) | — | **98.8%** | 1.68 GB | **Fail** |
+
+<sub>\*Apples-to-apples 4.0 min AI + Finance subset: Cohere Nano <b>2.73%</b> · Parakeet Post-call <b>4.92%</b> · FastConformer IT <b>14.39%</b> · Parakeet Live <b>25.45%</b> · Nemotron 3.5 int4 <b>71.21%</b>.</sub>
+
+### Recommended 3-Stage Hybrid Pipeline
+
+```mermaid
+flowchart LR
+  classDef capture fill:#151618,stroke:#e5484d,stroke-width:1.5px,color:#e6e7eb
+  classDef engine fill:#1f2023,stroke:#52525b,stroke-width:1px,color:#e6e7eb
+  classDef win fill:#151618,stroke:#4ea7fc,stroke-width:1.5px,color:#f4f4f6
+  classDef surface fill:#1a1b1d,stroke:#28292d,stroke-width:1px,color:#e6e7eb
+
+  A["Mic + System Audio"]:::capture --> B["1. Live: Parakeet Ultra int8\n(TTFW < 1s | 5.8x RT)"]:::engine
+  A --> C["2a. Post-call A: Parakeet Ultra int8\n(Transducer TDT | 6.9x RT)"]:::engine
+  A --> D["2b. Post-call B: Cohere Nano int8\n(Encoder-Decoder | 9.0x RT)"]:::win
+  C --> E["3. Claude Haiku 4.5 Fusion\n(~$0.04 / 30m call)"]:::surface
+  D --> E
+  E --> F["Final Clean Transcript\n(IT + EN terms & code-switching)"]:::win
+```
+
+- **Post-call**: **Cohere Transcribe 2.0 Nano (ONNX int8)** cuts WER by **33% vs Parakeet Ultra** and **69% vs FastConformer IT**, runs **23% faster than Parakeet on CPU**, and handles both English technical terms and full English segments inside Italian calls.
+- **Live**: **Parakeet Ultra int8** stays default (`TTFW 0.93s`). Nemotron 3.5 ONNX int4 saturates all 12 threads (`98.8%`) and drops sentences on CPU.
+- **Fusion**: Combining Parakeet (Transducer) + Cohere Nano (Encoder-Decoder) with Claude Haiku 4.5 in `cleanup.rs` costs **~$0.04 per 30-min meeting** (~$0.08/hour).
+
+<details>
+<summary><b>Real Teams side-by-side transcripts &amp; methodology</b></summary>
+
+| Real Speech | Cohere Nano ONNX int8 | Parakeet Ultra (Post-call) | FastConformer IT (Legacy) |
+| :--- | :--- | :--- | :--- |
+| *Node.js / build / container / file* | *"in **Node.js** non c'è nessuna **build** da fare puoi modificare i **file** dentro il **container**"* | *"in **9.js** non c'è nessuna **build** da fare puoi modificare i **fare** dentro il **container**"* | *"Toinojs non c'è nessun **obbente** da fare per modificare i **fili** entro il **contenente**"* |
+| *Copilot / API / token* | *"di sicuro **Copilot** espone **API**, quello sì. I **token** vengono pagati"* | *"di sicuro **Copy lo** dispone **api**, quello sì i **token** vengono pagati"* | *"coi **pj anche spugnati**, quello sì. I **tocken** vengono pagati"* |
+| *Full English block inside IT call* | *"Congress began funding the Obscenity Initiative in fiscal 2005..."* | *"Congress began funding the Obscenity Initiative in fiscal 2005..."* | *"cispiegenfing Abservi ... judasi Fytees"* |
+
+- **Subtitles**: Human-uploaded Italian YouTube subtitles only (`--write-subs --sub-langs it`; auto-captions excluded).
+- **Normalization**: Lowercase, punctuation stripped, apostrophes normalized (`jiwer 4.0`), sequential isolated runs.
+
+</details>
+
+Full breakdown, per-clip metrics, and model links: **[`docs/fork/asr-benchmark.md`](docs/fork/asr-benchmark.md)**.
 
 ---
 

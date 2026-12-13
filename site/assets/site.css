@@ -593,3 +593,114 @@ html.lenis, html.lenis body { height: auto; }
 /* feature icons (Lucide, ISC) */
 .cap h3 { display: flex; align-items: flex-start; gap: 8px; }
 .cap h3 .ci { flex: none; width: 16px; height: 16px; margin-top: 0.22em; fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- ASR CPU Benchmarks section --- */
+.bench {
+  padding: clamp(72px, 10vw, 128px) 0;
+  border-top: 1px solid var(--border);
+}
+.bench .head { max-width: 72ch; margin-bottom: 32px; }
+.bench .head h2 { font-size: clamp(28px, 3.6vw, 40px); margin: 8px 0 12px; }
+.bench .head p { color: var(--fg-2); }
+.bench-rig {
+  margin-top: 14px;
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.bench-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+@media (max-width: 900px) {
+  .bench-charts { grid-template-columns: minmax(0, 1fr); }
+}
+.bench-card {
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.bench-card img { width: 100%; height: auto; }
+.bench-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  margin-bottom: 24px;
+}
+.bench-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 680px;
+}
+.bench-table th, .bench-table td {
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.bench-table thead th {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--bg-deep);
+}
+.bench-table tbody tr:last-child td { border-bottom: 0; }
+.bench-table tbody tr.is-win {
+  background: color-mix(in srgb, #2563eb 7%, transparent);
+}
+.bench-table .muted { color: var(--muted); font-size: 12.5px; margin-left: 4px; }
+.bench-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+.bench-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.bench-pill.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.bench-pill.mid { background: var(--raised); color: var(--fg-2); }
+.bench-pill.bad { background: var(--rec-soft); color: var(--rec); }
+.bench-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+@media (max-width: 820px) {
+  .bench-cards { grid-template-columns: minmax(0, 1fr); }
+}
+.bench-stat {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  background: var(--card);
+}
+.bench-num {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--fg);
+  margin: 6px 0 8px;
+}
+.bench-stat p:last-child { color: var(--fg-2); font-size: 14px; }
+.bench-foot { color: var(--muted); font-size: 13px; }
+.bench-foot a { color: var(--fg); font-weight: 500; margin-left: 6px; }
