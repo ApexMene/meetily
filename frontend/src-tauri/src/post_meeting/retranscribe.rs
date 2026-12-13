@@ -8,10 +8,79 @@
 
 use super::{cleanup, Retranscribe};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use std::path::Path;
 use std::time::Instant;
 use tauri::{AppHandle, Runtime};
+
+const META_FILE: &str = "transcript-meta.json";
+
+/// Fork: provenance of a meeting's current transcript (stage + models that produced it).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TranscriptMeta {
+    /// "live" | "retranscribed" | "cleaned"
+    pub stage: String,
+    pub main_model: Option<String>,
+    pub second_model: Option<String>,
+    pub clean_model: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+impl Default for TranscriptMeta {
+    fn default() -> Self {
+        Self {
+            stage: "live".into(),
+            main_model: None,
+            second_model: None,
+            clean_model: None,
+            updated_at: None,
+        }
+    }
+}
+
+fn read_meta(folder: &Path) -> TranscriptMeta {
+    if let Ok(bytes) = std::fs::read(folder.join(META_FILE)) {
+        if let Ok(meta) = serde_json::from_slice::<TranscriptMeta>(&bytes) {
+            return meta;
+        }
+    }
+    // Fallback for older meetings recorded before transcript-meta.json existed.
+    if folder.join("transcripts.alt.json").is_file() {
+        return TranscriptMeta {
+            stage: "cleaned".into(),
+            main_model: Some("Parakeet".into()),
+            second_model: Some("second-opinion".into()),
+            clean_model: Some("claude".into()),
+            updated_at: None,
+        };
+    }
+    if folder.join("transcripts.live.json").is_file() {
+        return TranscriptMeta {
+            stage: "retranscribed".into(),
+            main_model: Some("Parakeet".into()),
+            second_model: None,
+            clean_model: None,
+            updated_at: None,
+        };
+    }
+    TranscriptMeta::default()
+}
+
+fn write_meta(folder: &Path, meta: &TranscriptMeta) {
+    if let Err(error) = crate::fork_store::write_json(&folder.join(META_FILE), meta) {
+        log::warn!("post-meeting: cannot write {}: {}", META_FILE, error);
+    }
+}
+
+#[tauri::command]
+pub async fn post_meeting_transcript_meta(folder_path: Option<String>) -> TranscriptMeta {
+    match folder_path.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(folder) => read_meta(Path::new(folder)),
+        None => TranscriptMeta::default(),
+    }
+}
 
 /// Returns false only when a new recording interrupted the work, which must then be redone.
 pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meeting_id: &str) -> bool {
@@ -50,6 +119,13 @@ pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meetin
         Retranscribe::Full => crate::custom_models::second_opinion::alt_model(app, &settings.second_opinion, model.as_deref()),
         _ => None,
     };
+    let main_model_label = model.clone();
+    let second_model_label = match &alt_model {
+        Some(crate::audio::retranscription::AltModel::Cohere(dir))
+        | Some(crate::audio::retranscription::AltModel::Ctc(dir)) => dir.file_name().map(|n| n.to_string_lossy().to_string()),
+        Some(crate::audio::retranscription::AltModel::Parakeet(name)) => Some(name.clone()),
+        None => None,
+    };
     let started = Instant::now();
     log::info!("post-meeting: re-transcribing {} ({:?})", meeting_id, model);
     let work = crate::audio::retranscription::start_retranscription_with_alt(
@@ -84,6 +160,16 @@ pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meetin
                 result.segments_count,
                 started.elapsed().as_secs_f64()
             );
+            write_meta(
+                Path::new(&folder),
+                &TranscriptMeta {
+                    stage: "retranscribed".into(),
+                    main_model: main_model_label.clone(),
+                    second_model: second_model_label.clone(),
+                    clean_model: None,
+                    updated_at: Some(Utc::now().to_rfc3339()),
+                },
+            );
             // Fork: mark the values the live and the precise reading disagree on
             match crate::glossary::second_pass::mark_uncertain(pool, meeting_id, Path::new(&folder)).await {
                 Ok(0) => {}
@@ -117,13 +203,26 @@ pub async fn run<R: Runtime>(app: &AppHandle<R>, pool: &sqlx::SqlitePool, meetin
     if settings.retranscribe == Retranscribe::Full {
         let started = Instant::now();
         match cleanup::run(app, pool, &settings.clean_model, meeting_id, Path::new(&folder)).await {
-            Ok((kept, dropped)) => log::info!(
-                "post-meeting: transcript of {} cleaned, {} segments kept, {} noise dropped in {:.0}s",
-                meeting_id,
-                kept,
-                dropped,
-                started.elapsed().as_secs_f64()
-            ),
+            Ok((kept, dropped)) => {
+                log::info!(
+                    "post-meeting: transcript of {} cleaned, {} segments kept, {} noise dropped in {:.0}s",
+                    meeting_id,
+                    kept,
+                    dropped,
+                    started.elapsed().as_secs_f64()
+                );
+                let mut meta = read_meta(Path::new(&folder));
+                meta.stage = "cleaned".into();
+                if meta.main_model.is_none() {
+                    meta.main_model = main_model_label;
+                }
+                if meta.second_model.is_none() {
+                    meta.second_model = second_model_label;
+                }
+                meta.clean_model = Some(settings.clean_model.clone());
+                meta.updated_at = Some(Utc::now().to_rfc3339());
+                write_meta(Path::new(&folder), &meta);
+            }
             Err(error) => log::warn!("post-meeting: clean-up of {} skipped: {}", meeting_id, error),
         }
     }

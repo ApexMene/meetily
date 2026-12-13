@@ -25,6 +25,32 @@ import {
 const AUDIO_EXTENSIONS = ['.mp4', '.m4a', '.wav', '.mp3', '.ogg', '.webm'];
 const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
 
+interface TranscriptMeta {
+  stage: 'live' | 'retranscribed' | 'cleaned' | string;
+  mainModel: string | null;
+  secondModel: string | null;
+  cleanModel: string | null;
+  updatedAt: string | null;
+}
+
+function shortAsrName(name: string | null): string | null {
+  if (!name) return null;
+  const clean = name.replace(/^custom-/, '').replace(/^parakeet:/, '');
+  if (clean.includes('parakeet') && clean.includes('ultra')) return 'Parakeet Ultra';
+  if (clean.includes('cohere-nano')) return 'Cohere Nano';
+  if (clean.includes('fastconformer')) return 'FastConformer IT';
+  return clean;
+}
+
+function shortCleanName(name: string | null): string | null {
+  if (!name) return null;
+  const low = name.toLowerCase();
+  if (low.includes('haiku')) return 'Haiku';
+  if (low.includes('sonnet')) return 'Sonnet';
+  if (low.includes('opus')) return 'Opus';
+  return name;
+}
+
 function formatClock(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
   const total = Math.floor(seconds);
@@ -131,6 +157,19 @@ export function TranscriptPanel({
 
   const [trimming, setTrimming] = useState(false); // Fork: remove parts of a meeting
   const [searchQuery, setSearchQuery] = useState('');
+  const [transcriptMeta, setTranscriptMeta] = useState<TranscriptMeta | null>(null);
+
+  useEffect(() => {
+    if (isRecording || !meetingFolderPath) {
+      setTranscriptMeta(null);
+      return;
+    }
+    let alive = true;
+    invoke<TranscriptMeta>('post_meeting_transcript_meta', { folderPath: meetingFolderPath })
+      .then((m) => alive && setTranscriptMeta(m))
+      .catch(() => alive && setTranscriptMeta(null));
+    return () => { alive = false; };
+  }, [meetingId, meetingFolderPath, isRecording, transcripts.length]);
   const [audioSrc, setAudioSrc] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -326,6 +365,37 @@ export function TranscriptPanel({
               >
                 Remove parts…
               </button>
+            )}
+          </div>
+        )}
+
+        {/* Transcript provenance: stage + models used (live / post-call / cleaned by Haiku) */}
+        {!isRecording && !trimming && transcriptMeta && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span
+              className={`px-1.5 py-0.5 rounded font-medium border ${
+                transcriptMeta.stage === 'cleaned'
+                  ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                  : transcriptMeta.stage === 'retranscribed'
+                    ? 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25'
+                    : 'bg-raised text-muted-foreground border-border'
+              }`}
+            >
+              {transcriptMeta.stage === 'cleaned'
+                ? 'Cleaned'
+                : transcriptMeta.stage === 'retranscribed'
+                  ? 'Post-call'
+                  : 'Live'}
+            </span>
+            {(transcriptMeta.mainModel || transcriptMeta.secondModel || transcriptMeta.cleanModel) && (
+              <span className="font-mono text-[10.5px] text-muted-foreground truncate">
+                {[
+                  [shortAsrName(transcriptMeta.mainModel), shortAsrName(transcriptMeta.secondModel)].filter(Boolean).join(' + '),
+                  shortCleanName(transcriptMeta.cleanModel),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
             )}
           </div>
         )}
