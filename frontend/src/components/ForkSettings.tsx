@@ -600,9 +600,41 @@ export function PostMeetingSettings() {
 
         {claude && (
           <>
-            <Row title="Second model" help="Optional: a second reading, for instance a model specialised in the meeting language. Claude merges the two.">
+            <Row title="Post-call transcription mode" help="Single runs only the main model (~2x faster). Dual adds a second model (e.g. Cohere Nano) and Claude Haiku merges both readings.">
+              <div className="inline-flex rounded-md border border-border bg-raised/60 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => save({ secondOpinion: '' })}
+                  className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+                    !opinion ? 'bg-background text-foreground shadow-sm border border-border' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  1x Single
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (opinion) return;
+                    const best = installed.find((m) => m.name === 'cohere-nano-int8') ?? installed[0];
+                    if (best) {
+                      save({ secondOpinion: best.name });
+                    } else {
+                      const other = parakeet.find((m) => m !== mainResolved);
+                      if (other) save({ secondOpinion: PARAKEET + other });
+                      else setShowMore(true);
+                    }
+                  }}
+                  className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+                    opinion ? 'bg-background text-foreground shadow-sm border border-border' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  2x Dual (Fusion)
+                </button>
+              </div>
+            </Row>
+            <Row title="Second model" help="Active in 2x Dual mode: Cohere Transcribe 2.0 Nano int8 is recommended for Italian + English technical terms and code-switching.">
               <TranscriptionModelSelect value={secondValue} parakeet={parakeet} exclude={mainResolved}
-                first={[NONE, 'None']}
+                first={[NONE, 'None (1x Single)']}
                 extra={installed.map((m) => [m.name, m.label] as [string, string])}
                 onChange={(v) => save({ secondOpinion: v === NONE ? '' : installed.some((m) => m.name === v) ? v : PARAKEET + v })} />
             </Row>

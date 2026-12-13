@@ -25,7 +25,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { MergeBar } from '@/components/MeetingEdit/MergeBar'; // Fork: merge meetings
-import { ProgressCard } from '@/components/PostMeeting/ProgressCard'; // Fork: after-meeting progress
+import { ProgressCard, usePostMeetingProgress, formatMeetingProgressBadge } from '@/components/PostMeeting/ProgressCard'; // Fork: after-meeting progress
 import { useRecordingState } from '@/contexts/RecordingStateContext';
 import { useImportDialog } from '@/contexts/ImportDialogContext';
 import { useConfig } from '@/contexts/ConfigContext';
@@ -80,6 +80,7 @@ const Sidebar: React.FC = () => {
 
   // Get recording state from RecordingStateContext (single source of truth)
   const { isRecording, isPaused, activeDuration } = useRecordingState();
+  const activePostMeeting = usePostMeetingProgress(); // Fork: per-meeting transcribe/second-model % badge
   const [meetingMeta, setMeetingMeta] = useState<MeetingMetaStore>(() => loadMeetingMeta());
   const [starredOnly, setStarredOnly] = useState(false);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -778,6 +779,21 @@ const Sidebar: React.FC = () => {
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-opacity ${isActive ? 'bg-foreground opacity-100' : 'bg-muted-foreground opacity-0 group-hover:opacity-40'}`} />
                 )}
                 <span className="flex-1 truncate">{item.title}</span>
+                {isMeetingItem && activePostMeeting?.meetingId === item.id && (() => {
+                  const b = formatMeetingProgressBadge(activePostMeeting);
+                  return (
+                    <span
+                      title={b.title}
+                      className={`shrink-0 group-hover:hidden px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums border ${
+                        b.isSecond
+                          ? 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30'
+                          : 'bg-raised text-muted-foreground border-border'
+                      }`}
+                    >
+                      {b.label}
+                    </span>
+                  );
+                })()}
                 {isMeetingItem && (
                   <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 shrink-0">
                     <button
