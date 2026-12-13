@@ -19,10 +19,24 @@ struct CatalogEntry {
     files: &'static [(&'static str, u64, &'static str, bool)],
 }
 
+const COHERE_REPO: &str = "AugmentedHearing/cohere-transcribe-2.0-nano-onnx";
+const COHERE_COMMIT: &str = "c0ae7fc1dd08f12e7bc4a381a08b271e0e9a7632";
 const IT_REPO: &str = "OpenVoiceOS/stt_it_fastconformer_hybrid_large_pc_onnx";
 const IT_COMMIT: &str = "e780cde1bcc30ce4ffffba310767cb90ea6ef62d";
 
 const CATALOG: &[CatalogEntry] = &[
+    CatalogEntry {
+        name: "cohere-nano-int8",
+        label: "Cohere Transcribe 2.0 Nano int8 (723 MB, IT+EN recommended)",
+        repo: COHERE_REPO,
+        commit: COHERE_COMMIT,
+        files: &[
+            ("preprocessor.onnx", 1_190_501, "af35125d4b94b6425f222d1d85c11fe839b66c709770177ad1c174ce347d548d", true),
+            ("encoder.int8.onnx", 569_336_058, "b06b9cb352dad7695657fd8e37c3d11f4a156e87297aaf41b208bbe8d72b6b98", true),
+            ("decoder.int8.onnx", 152_210_239, "ded4bc9fe0c527307fd2a14413a23a423ce09e5fc6e987dff6209898acca3ce6", true),
+            ("vocab.txt", 207_432, "4ec7dcee311e187c2b43b94372d4578e8c7f1549", false),
+        ],
+    },
     CatalogEntry {
         name: "fastconformer-it",
         label: "Italian FastConformer (457 MB)",
@@ -67,6 +81,14 @@ pub fn is_valid_setting(value: &str) -> bool {
     }
 }
 
+fn check_second_opinion_dir(dir: &std::path::Path) -> Option<String> {
+    if crate::parakeet_engine::cohere_model::is_cohere_dir(dir) {
+        crate::parakeet_engine::cohere_model::check_dir(dir)
+    } else {
+        crate::parakeet_engine::ctc_model::check_dir(dir)
+    }
+}
+
 /// The second-opinion model chosen in the settings, if usable.
 pub fn alt_model<R: Runtime>(app: &AppHandle<R>, setting: &str, main_model: Option<&str>) -> Option<crate::audio::retranscription::AltModel> {
     use crate::audio::retranscription::AltModel;
@@ -77,7 +99,13 @@ pub fn alt_model<R: Runtime>(app: &AppHandle<R>, setting: &str, main_model: Opti
         }
         Some(name) if !name.trim().is_empty() => Some(AltModel::Parakeet(name.to_string())),
         Some(_) => None,
-        None => model_dir(app, setting).map(AltModel::Ctc),
+        None => model_dir(app, setting).map(|dir| {
+            if crate::parakeet_engine::cohere_model::is_cohere_dir(&dir) {
+                AltModel::Cohere(dir)
+            } else {
+                AltModel::Ctc(dir)
+            }
+        }),
     }
 }
 
@@ -87,7 +115,7 @@ pub fn model_dir<R: Runtime>(app: &AppHandle<R>, name: &str) -> Option<PathBuf> 
         return None;
     }
     let dir = root(app)?.join(name);
-    match crate::parakeet_engine::ctc_model::check_dir(&dir) {
+    match check_second_opinion_dir(&dir) {
         None => Some(dir),
         Some(problem) => {
             log::warn!("second opinion model {} not usable: {}", name, problem);
@@ -111,7 +139,7 @@ pub async fn second_opinion_list<R: Runtime>(app: AppHandle<R>) -> Vec<SecondOpi
         .iter()
         .map(|e| {
             let dir = root.join(e.name);
-            let problem = dir.exists().then(|| crate::parakeet_engine::ctc_model::check_dir(&dir)).flatten();
+            let problem = dir.exists().then(|| check_second_opinion_dir(&dir)).flatten();
             SecondOpinionModel { name: e.name.into(), label: e.label.into(), installed: dir.exists() && problem.is_none(), problem }
         })
         .collect();
@@ -121,7 +149,7 @@ pub async fn second_opinion_list<R: Runtime>(app: AppHandle<R>) -> Vec<SecondOpi
             if !entry.path().is_dir() || !is_safe_name(&name) || CATALOG.iter().any(|e| e.name == name) {
                 continue;
             }
-            let problem = crate::parakeet_engine::ctc_model::check_dir(&entry.path());
+            let problem = check_second_opinion_dir(&entry.path());
             out.push(SecondOpinionModel { label: name.clone(), installed: problem.is_none(), problem, name });
         }
     }
@@ -158,7 +186,7 @@ pub async fn second_opinion_install<R: Runtime>(app: AppHandle<R>, name: String)
     let target = root.join(entry.name);
     let _ = std::fs::remove_dir_all(&target);
     std::fs::rename(&staging, &target).map_err(|e| e.to_string())?;
-    if let Some(problem) = crate::parakeet_engine::ctc_model::check_dir(&target) {
+    if let Some(problem) = check_second_opinion_dir(&target) {
         return Err(problem);
     }
     log::info!("second opinion: {} installed", entry.name);

@@ -29,6 +29,7 @@
     <a class="brand" href="./"><img src="assets/img/icon-64.png" alt="" width="26" height="26">Meetily <small>fork by ApexMene</small></a>
     <nav class="nav" aria-label="Main">
       <a class="opt" href="#features">Features</a>
+      <a class="opt" href="#benchmarks">Benchmarks</a>
       <a href="download/">Download</a>
       <a class="opt" href="install/">Install</a>
       <a class="gh" href="https://github.com/ApexMene/meetily" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="opt">GitHub</span></a>
@@ -188,6 +189,126 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="bench" id="benchmarks" aria-labelledby="bench-title">
+    <div class="wrap">
+      <div class="reveal head">
+        <p class="gl mono">CPU-Only Benchmarks</p>
+        <h2 id="bench-title">Measured on a laptop CPU, no GPU</h2>
+        <p>Local ONNX models tested sequentially on 21.2 min of human-subtitled Italian tech and finance talks, 6 min of real corporate Teams calls, and an IT↔EN same-call code-switching sequence.</p>
+        <p class="bench-rig mono">Intel Core i5-1335U (6C/12T, AVX2 + AVX-VNNI) · 7.6 GB RAM · CPU-only · ONNX Runtime 1.32 · jiwer 4.0</p>
+      </div>
+
+      <div class="bench-charts reveal">
+        <figure class="bench-card">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="assets/img/asr-wer-dark.svg">
+            <source media="(prefers-color-scheme: light)" srcset="assets/img/asr-wer-light.svg">
+            <img src="assets/img/asr-wer-light.svg" alt="Word Error Rate comparison across local ONNX ASR models (lower is better)" width="760" height="360" loading="lazy">
+          </picture>
+        </figure>
+        <figure class="bench-card">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="assets/img/asr-speed-dark.svg">
+            <source media="(prefers-color-scheme: light)" srcset="assets/img/asr-speed-light.svg">
+            <img src="assets/img/asr-speed-light.svg" alt="CPU throughput multiplier comparison across local ONNX ASR models (higher is faster)" width="760" height="290" loading="lazy">
+          </picture>
+        </figure>
+      </div>
+
+      <div class="bench-table-wrap reveal">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Precision</th>
+              <th>WER</th>
+              <th>EN / Tech</th>
+              <th>Speed</th>
+              <th>1h Call</th>
+              <th>CPU</th>
+              <th>IT↔EN Switch</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-win">
+              <td><strong>Cohere Transcribe 2.0 Nano</strong> <span class="bench-tag mono">Apache 2.0</span></td>
+              <td class="mono">ONNX int8 · 723 MB</td>
+              <td class="mono"><strong>3.41%</strong></td>
+              <td class="mono"><strong>100%</strong> (14/14)</td>
+              <td class="mono"><strong>9.0x RT</strong></td>
+              <td class="mono">6.6 min</td>
+              <td class="mono">70.6%</td>
+              <td><span class="bench-pill ok">Pass</span></td>
+            </tr>
+            <tr>
+              <td><strong>Parakeet Ultra v3</strong> <span class="muted">Post-call 25s</span></td>
+              <td class="mono">ONNX int8 · 637 MB</td>
+              <td class="mono">5.10%</td>
+              <td class="mono">93% (13/14)</td>
+              <td class="mono">6.9x RT</td>
+              <td class="mono">8.6 min</td>
+              <td class="mono">60.7%</td>
+              <td><span class="bench-pill ok">Pass</span></td>
+            </tr>
+            <tr>
+              <td><strong>FastConformer IT</strong> <span class="muted">Legacy 2nd-opinion</span></td>
+              <td class="mono">ONNX fp32 · 457 MB</td>
+              <td class="mono">11.08%</td>
+              <td class="mono">64% (9/14)</td>
+              <td class="mono">26.3x RT</td>
+              <td class="mono">2.3 min</td>
+              <td class="mono">57.3%</td>
+              <td><span class="bench-pill bad">Fail</span></td>
+            </tr>
+            <tr>
+              <td><strong>Parakeet Ultra v3</strong> <span class="muted">Live 3.5s chunks</span></td>
+              <td class="mono">ONNX int8 · 637 MB</td>
+              <td class="mono">18.23%</td>
+              <td class="mono">86% (12/14)</td>
+              <td class="mono">5.8x RT</td>
+              <td class="mono">TTFW 0.93s</td>
+              <td class="mono">92.5%</td>
+              <td><span class="bench-pill mid">Partial</span></td>
+            </tr>
+            <tr>
+              <td><strong>Nemotron 3.5 Streaming 0.6B</strong> <span class="muted">Live 560ms</span></td>
+              <td class="mono">ONNX int4 · 757 MB</td>
+              <td class="mono">71.21%*</td>
+              <td class="mono">—</td>
+              <td class="mono">1.06x RT</td>
+              <td class="mono">—</td>
+              <td class="mono">98.8%</td>
+              <td><span class="bench-pill bad">Fail</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bench-cards reveal">
+        <article class="bench-stat">
+          <p class="gl mono">Post-call winner</p>
+          <p class="bench-num mono">3.41% WER</p>
+          <p>Cohere Nano ONNX int8 cuts word errors by 33% vs Parakeet Ultra and 69% vs FastConformer IT, while running 23% faster than Parakeet on CPU.</p>
+        </article>
+        <article class="bench-stat">
+          <p class="gl mono">Live winner</p>
+          <p class="bench-num mono">0.93s TTFW</p>
+          <p>Parakeet Ultra int8 stays default for live captions. Nemotron 3.5 ONNX int4 saturates all 12 CPU threads (98.8%) and drops sentences.</p>
+        </article>
+        <article class="bench-stat">
+          <p class="gl mono">Hybrid fusion</p>
+          <p class="bench-num mono">~$0.04 / 30m</p>
+          <p>Fusing Parakeet (Transducer) + Cohere Nano (Encoder-Decoder) with Claude Haiku 5.5 preserves English tech terms and bilingual switches.</p>
+        </article>
+      </div>
+
+      <p class="bench-foot reveal">
+        *Apples-to-apples 4.0 min AI + Finance subset: Cohere Nano 2.73% · Parakeet Post-call 4.92% · FastConformer IT 14.39% · Parakeet Live 25.45% · Nemotron 3.5 int4 71.21%.
+        <a href="https://github.com/ApexMene/meetily/blob/custom/docs/fork/asr-benchmark.md">Read the full benchmark dossier on GitHub →</a>
+      </p>
     </div>
   </section>
 

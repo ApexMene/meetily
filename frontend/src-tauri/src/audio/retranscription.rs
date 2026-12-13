@@ -104,6 +104,8 @@ pub async fn start_retranscription<R: Runtime>(
 pub enum AltModel {
     /// NeMo CTC model folder (e.g. Italian FastConformer).
     Ctc(PathBuf),
+    /// Cohere Transcribe 2.0 Nano ONNX model folder (multilingual encoder-decoder).
+    Cohere(PathBuf),
     /// Any Parakeet model the main-model list offers (built-in or custom), by name.
     Parakeet(String),
 }
@@ -468,6 +470,30 @@ async fn run_retranscription<R: Runtime>(
             let started = std::time::Instant::now();
             let outcome = tokio::task::spawn_blocking(move || -> Result<Vec<String>> {
                 let mut model = crate::parakeet_engine::ctc_model::CtcModel::load(&dir).map_err(|e| anyhow!("second opinion model: {}", e))?;
+                let mut texts = Vec::with_capacity(indices.len());
+                for (n, &i) in indices.iter().enumerate() {
+                    if RETRANSCRIPTION_CANCELLED.load(Ordering::SeqCst) {
+                        return Err(anyhow!("Retranscription cancelled"));
+                    }
+                    crate::post_meeting::progress::advance(&progress_id, n as u32, Some(segments_for_alt[i].start_timestamp_ms / 1000.0));
+                    texts.push(model.transcribe(&segments_for_alt[i].samples).unwrap_or_default());
+                }
+                Ok(texts)
+            })
+            .await
+            .map_err(|e| anyhow!("second opinion task: {}", e))?;
+            alt_outcome(outcome, started)?
+        }
+        Some(AltModel::Cohere(dir)) if !all_transcripts.is_empty() => {
+            emit_progress(&app, &meeting_id, "transcribing", 80, "Second opinion model (Cohere Nano)...");
+            let alt_name = dir.file_name().map(|name| name.to_string_lossy().to_string());
+            crate::post_meeting::progress::step(&meeting_id, crate::post_meeting::progress::Step::SecondOpinion, alt_name, kept_segments.len() as u32, None);
+            let progress_id = meeting_id.clone();
+            let indices = kept_segments.clone();
+            let segments_for_alt = processable_segments;
+            let started = std::time::Instant::now();
+            let outcome = tokio::task::spawn_blocking(move || -> Result<Vec<String>> {
+                let mut model = crate::parakeet_engine::cohere_model::CohereModel::load(&dir).map_err(|e| anyhow!("cohere second opinion model: {}", e))?;
                 let mut texts = Vec::with_capacity(indices.len());
                 for (n, &i) in indices.iter().enumerate() {
                     if RETRANSCRIPTION_CANCELLED.load(Ordering::SeqCst) {

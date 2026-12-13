@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" width="760" height="360">
+<rect x="0.5" y="0.5" width="759" height="359" rx="10" fill="#161b22" stroke="#30363d"/>
+<rect x="24" y="24" width="12" height="12" rx="2" fill="#4ea7fc"/>
+<text x="44" y="35" font-family="Georgia, 'Times New Roman', serif" font-size="20" font-weight="600" fill="#e6edf3">Word Error Rate (WER) — Italian + English Tech &amp; Finance</text>
+<text x="24" y="56" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" fill="#8b949e">Lower is better · Human-subtitled YouTube (15.9 min verbatim) · Intel i5-1335U CPU-only (12 threads, ONNX Runtime 1.32)</text>
+<line x1="56" y1="260.0" x2="728" y2="260.0" stroke="#21262d" stroke-width="1"/>
+<text x="46" y="264.0" text-anchor="end" font-family="Inter, -apple-system, sans-serif" font-size="11" fill="#8b949e">0%</text>
+<line x1="56" y1="224.8" x2="728" y2="224.8" stroke="#21262d" stroke-width="1"/>
+<text x="46" y="228.8" text-anchor="end" font-family="Inter, -apple-system, sans-serif" font-size="11" fill="#8b949e">5%</text>
+<line x1="56" y1="189.6" x2="728" y2="189.6" stroke="#21262d" stroke-width="1"/>
+<text x="46" y="193.6" text-anchor="end" font-family="Inter, -apple-system, sans-serif" font-size="11" fill="#8b949e">10%</text>
+<line x1="56" y1="154.4" x2="728" y2="154.4" stroke="#21262d" stroke-width="1"/>
+<text x="46" y="158.4" text-anchor="end" font-family="Inter, -apple-system, sans-serif" font-size="11" fill="#8b949e">15%</text>
+<line x1="56" y1="119.2" x2="728" y2="119.2" stroke="#21262d" stroke-width="1"/>
+<text x="46" y="123.2" text-anchor="end" font-family="Inter, -apple-system, sans-serif" font-size="11" fill="#8b949e">20%</text>
+<line x1="56" y1="84.0" x2="728" y2="84.0" stroke="#21262d" stroke-width="1"/>
+<text x="46" y="88.0" text-anchor="end" font-family="Inter, -apple-system, sans-serif" font-size="11" fill="#8b949e">25%+</text>
+<rect x="84.2" y="233.0" width="78" height="27.0" rx="6" fill="none" stroke="#e6edf3" stroke-width="1.5" opacity="0.75"/>
+<rect x="87.2" y="236.0" width="72" height="24.0" rx="4" fill="#4ea7fc"/>
+<text x="123.2" y="230.0" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#e6edf3">3.41%</text>
+<text x="123.2" y="278" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#e6edf3">Cohere Nano 2.0</text>
+<text x="123.2" y="293" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10.5" fill="#8b949e">ONNX int8 · Post-call</text>
+<rect x="90.2" y="301" width="66" height="17" rx="3" fill="#16301f"/>
+<text x="123.2" y="313" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#6fcf97">Apache 2.0</text>
+<rect x="221.6" y="224.1" width="72" height="35.9" rx="4" fill="#6e7681"/>
+<text x="257.6" y="241.1" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#ffffff">5.10%</text>
+<text x="257.6" y="278" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12" font-weight="500" fill="#8b949e">Parakeet Ultra v3</text>
+<text x="257.6" y="293" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10.5" fill="#8b949e">ONNX int8 · Post-call</text>
+<rect x="224.6" y="301" width="66" height="17" rx="3" fill="#21262d"/>
+<text x="257.6" y="313" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#8b949e">CC-BY-4.0</text>
+<rect x="356.0" y="182.0" width="72" height="78.0" rx="4" fill="#6e7681"/>
+<text x="392.0" y="199.0" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#ffffff">11.08%</text>
+<text x="392.0" y="278" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12" font-weight="500" fill="#8b949e">FastConformer IT</text>
+<text x="392.0" y="293" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10.5" fill="#8b949e">ONNX fp32 · Legacy</text>
+<rect x="359.0" y="301" width="66" height="17" rx="3" fill="#21262d"/>
+<text x="392.0" y="313" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#8b949e">CC-BY-4.0</text>
+<rect x="490.4" y="131.7" width="72" height="128.3" rx="4" fill="#e0884a"/>
+<text x="526.4" y="148.7" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#ffffff">18.23%</text>
+<text x="526.4" y="278" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12" font-weight="500" fill="#8b949e">Parakeet Ultra v3</text>
+<text x="526.4" y="293" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10.5" fill="#8b949e">ONNX int8 · Live 3.5s</text>
+<rect x="493.4" y="301" width="66" height="17" rx="3" fill="#21262d"/>
+<text x="526.4" y="313" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#8b949e">CC-BY-4.0</text>
+<rect x="624.8" y="84.0" width="72" height="176.0" rx="4" fill="#f85149"/>
+<path d="M 624.8 112.0 L 696.8 102.0" stroke="#161b22" stroke-width="3"/>
+<path d="M 624.8 120.0 L 696.8 110.0" stroke="#161b22" stroke-width="3"/>
+<text x="660.8" y="101.0" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12.5" font-weight="600" fill="#ffffff">71.2%*</text>
+<text x="660.8" y="278" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="12" font-weight="500" fill="#8b949e">Nemotron 3.5 0.6B*</text>
+<text x="660.8" y="293" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10.5" fill="#8b949e">ONNX int4 · Live 560ms</text>
+<rect x="627.8" y="301" width="66" height="17" rx="3" fill="#21262d"/>
+<text x="660.8" y="313" text-anchor="middle" font-family="Inter, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#8b949e">OpenMDW</text>
+<text x="24" y="346" font-family="Inter, -apple-system, sans-serif" font-size="10.5" fill="#8b949e">*Nemotron 3.5 ONNX int4 evaluated on apples-to-apples 4.0 min AI+Finance subset (Cohere Nano: 2.73% · Parakeet Post-call: 4.92% · Parakeet Live: 25.45%).</text>
+</svg>

@@ -9,9 +9,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { Check, SkipForward } from 'lucide-react';
 import { toast } from 'sonner';
 
-type Step = 'preparing' | 'transcribing' | 'secondOpinion' | 'cleanup' | 'recap';
+export type PostMeetingStep = 'preparing' | 'transcribing' | 'secondOpinion' | 'cleanup' | 'recap';
+type Step = PostMeetingStep;
 
-interface Progress {
+export interface PostMeetingProgress {
   meetingId: string;
   step: Step;
   model: string | null;
@@ -22,13 +23,15 @@ interface Progress {
   stepStarted: string;
   jobStarted: string;
 }
+type Progress = PostMeetingProgress;
 
-interface Status {
+export interface PostMeetingStatus {
   current: Progress | null;
   steps: Step[];
   queued: number;
   recording: boolean;
 }
+type Status = PostMeetingStatus;
 
 const LABELS: Record<Step, string> = {
   preparing: 'Preparing audio',
@@ -63,6 +66,43 @@ function timeLeft(p: Progress): string | null {
 function shortModel(model: string | null): string | null {
   if (!model) return null;
   return model.replace(/^custom-/, '').replace(/^parakeet:/, '');
+}
+
+export function usePostMeetingProgress(): PostMeetingProgress | null {
+  const [current, setCurrent] = useState<PostMeetingProgress | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      invoke<Status>('post_meeting_progress').then(
+        (s) => alive && setCurrent(s?.current ?? null),
+        () => alive && setCurrent(null),
+      );
+    load();
+    const timer = setInterval(load, POLL_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
+  return current;
+}
+
+export function formatMeetingProgressBadge(p: PostMeetingProgress): { label: string; title: string; isSecond: boolean } {
+  const pct = p.total > 0 ? Math.min(100, Math.round((p.done / p.total) * 100)) : null;
+  const model = shortModel(p.model);
+  const left = timeLeft(p);
+  const label =
+    p.step === 'secondOpinion'
+      ? pct != null ? `2nd ${pct}%` : '2nd…'
+      : p.step === 'transcribing'
+        ? pct != null ? `1st ${pct}%` : '1st…'
+        : p.step === 'preparing'
+          ? 'Prep…'
+          : p.step === 'cleanup'
+            ? 'Haiku…'
+            : 'Notion…';
+  const title = [LABELS[p.step], model, pct != null ? `${pct}%` : null, left].filter(Boolean).join(' · ');
+  return { label, title, isSecond: p.step === 'secondOpinion' };
 }
 
 export function ProgressCard() {
