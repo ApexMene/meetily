@@ -1,0 +1,20 @@
+# Meetily (fork by ApexMene)
+
+> Local-first meeting recorder for Windows. It records system audio and microphone, transcribes on the PC (Parakeet v3 Ultra int8 on CPU, Whisper, or a custom ONNX model), recognises who spoke and writes structured notes to Notion, Obsidian or Markdown. No bot joins the call. MIT license. This is a fork of Meetily by Zackriya Solutions with its own features.
+
+## Pages
+- [Home](https://apexmene.github.io/meetily/): what the app does and how it differs from cloud meeting bots
+- [Download](https://apexmene.github.io/meetily/download/): latest Windows installer from GitHub releases
+- [Install guide](https://apexmene.github.io/meetily/install/): SmartScreen, speech model download, first recording
+
+## Source
+- [Repository](https://github.com/ApexMene/meetily): code, README and releases
+- [Local MCP server](https://github.com/ApexMene/meetily/blob/custom/mcp-server/README.md): read-only access to meeting notes for AI tools
+- [Upstream project](https://github.com/Zackriya-Solutions/meetily): Meetily by Zackriya Solutions
+
+## Key facts
+- Platform: Windows 10 and 11 (NSIS installer)
+- Speech-to-text runs locally; no GPU required with Parakeet int8
+- Speakers: You / Others live, Teams active speaker, voices named once are recognised later
+- Dictation: Ctrl+Alt+R in any app, with glossary and snippets
+- Notes: Notion, an Obsidian vault or .md files; action items hub synced to Notion or Obsidian
