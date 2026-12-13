@@ -201,14 +201,14 @@ flowchart LR
   A["Mic + System Audio"]:::capture --> B["1. Live: Parakeet Ultra int8\n(TTFW < 1s | 5.8x RT)"]:::engine
   A --> C["2a. Post-call A: Parakeet Ultra int8\n(Transducer TDT | 6.9x RT)"]:::engine
   A --> D["2b. Post-call B: Cohere Nano int8\n(Encoder-Decoder | 9.0x RT)"]:::win
-  C --> E["3. Claude Haiku 4.5 Fusion\n(~$0.04 / 30m call)"]:::surface
+  C --> E["3. Claude Haiku 5.5 Fusion\n(~$0.04 / 30m call)"]:::surface
   D --> E
   E --> F["Final Clean Transcript\n(IT + EN terms & code-switching)"]:::win
 ```
 
 - **Post-call**: **Cohere Transcribe 2.0 Nano (ONNX int8)** cuts WER by **33% vs Parakeet Ultra** and **69% vs FastConformer IT**, runs **23% faster than Parakeet on CPU**, and handles both English technical terms and full English segments inside Italian calls.
 - **Live**: **Parakeet Ultra int8** stays default (`TTFW 0.93s`). Nemotron 3.5 ONNX int4 saturates all 12 threads (`98.8%`) and drops sentences on CPU.
-- **Fusion**: Combining Parakeet (Transducer) + Cohere Nano (Encoder-Decoder) with Claude Haiku 4.5 in `cleanup.rs` costs **~$0.04 per 30-min meeting** (~$0.08/hour).
+- **Fusion**: Combining Parakeet (Transducer) + Cohere Nano (Encoder-Decoder) with Claude Haiku 5.5 in `cleanup.rs` costs **~$0.04 per 30-min meeting** (~$0.08/hour).
 
 <details>
 <summary><b>Real Teams side-by-side transcripts &amp; methodology</b></summary>

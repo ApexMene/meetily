@@ -102,14 +102,14 @@ Evaluated on identical subtitle-aligned 2-minute windows (`yt_ai_giussani_2m` + 
 
 ---
 
-## 4. Recommended 3-Stage Hybrid Pipeline & Claude Haiku 4.5 Cost
+## 4. Recommended 3-Stage Hybrid Pipeline & Claude Haiku 5.5 Cost
 
 ```mermaid
 flowchart LR
     Audio["Teams / Mic Audio"] --> Live["1. Live: Parakeet Ultra int8\n(3.5s chunks | TTFW < 1s | RTF 0.17)"]
     Audio --> PostA["2a. Post-call A: Parakeet Ultra int8\n(Transducer TDT | RTF 0.144)"]
     Audio --> PostB["2b. Post-call B: Cohere Nano ONNX int8\n(Encoder-Decoder | <unklang> | RTF 0.111)"]
-    PostA --> Merge["3. Fusion: Claude Haiku 4.5\n(cleanup.rs | 60-segment chunks)"]
+    PostA --> Merge["3. Fusion: Claude Haiku 5.5\n(cleanup.rs | 60-segment chunks)"]
     PostB --> Merge
     Merge --> Final["Final Clean Transcript\n(IT + EN terms & code-switching preserved)"]
 ```
@@ -117,7 +117,7 @@ flowchart LR
 ### Why Replacing `FastConformer IT` with `Cohere Nano` Works So Well
 - **Architectural diversity**: Parakeet Ultra (FastConformer-TDT transducer) + Cohere Nano (Encoder-Decoder Transformer) make uncorrelated errors, giving Claude Haiku two genuinely strong readings to fuse.
 - **Drop-in fit**: Meetily already implements 2-model post-call fusion in `frontend/src-tauri/src/post_meeting/retranscribe.rs` and `cleanup.rs` (`A: ... | B: ...`, `CHUNK = 60` segments).
-- **Haiku 4.5 Fusion Cost** (`$1 / MTok` input, `$5 / MTok` output):
+- **Haiku 5.5 Fusion Cost** (`$1 / MTok` input, `$5 / MTok` output):
   - **30-min meeting** (~4,000 words, ~12.2k input tok + ~5.5k output tok): **~$0.04 / meeting**
   - **60-min meeting** (~8,000 words, ~24.4k input tok + ~11k output tok): **~$0.08 / meeting**
 

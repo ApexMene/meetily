@@ -21,6 +21,7 @@ pub mod parakeet_engine;
 pub mod model;
 pub mod commands;
 pub mod ctc_model; // Fork: second-opinion CTC models
+pub mod cohere_model; // Fork: second-opinion Cohere Transcribe 2.0 Nano ONNX model
 
 pub use parakeet_engine::{ParakeetEngine, ParakeetEngineError, QuantizationType, ModelInfo, ModelStatus, DownloadProgress};
 pub use model::{ParakeetModel, ParakeetError, TimestampedResult};

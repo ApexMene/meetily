@@ -16,24 +16,46 @@ pub const PROMPT_FILE: &str = "transcript-cleanup.md";
 /// Segments per Claude call.
 const CHUNK: usize = 60;
 const TIMEOUT: Duration = Duration::from_secs(5 * 60);
-const SYSTEM_PROMPT: &str = "You clean automatic speech transcripts. Answer only with the requested lines.";
-const DEFAULT_PROMPT: &str = "# Transcript clean-up (edit freely; the segments are appended below)
+const SYSTEM_PROMPT: &str = "You are a precise speech-transcript fusion editor. Return only the numbered cleaned lines with no preamble or commentary.";
+const DEFAULT_PROMPT: &str = "# Transcript clean-up & dual-ASR fusion (edit freely; segments are appended below)
 
-This is the automatic transcript of a work meeting, split into numbered segments.
-It may contain English technical terms on purpose (deploy, backlog, pull request, feedback...).
-Speech models sometimes mishear words, switch to the wrong language by mistake, or invent
-phrases on noise and silence (fragments in unrelated languages or scripts, nonsense words).
+<role>
+You merge and clean automatic speech-to-text transcripts from work meetings.
+Meetings are often multilingual (e.g. Italian with English technical/financial terms, or full IT/EN code-switching within the same call).
+</role>
 
-When a segment has two versions, A is the main model (multilingual, good with technical terms)
-and B a second model specialised in the meeting language (good with ordinary words, weak with
-foreign terms). Combine them: take the words of B where A is garbled, keep the technical terms
-and names of A. If B is nonsense, ignore it.
+<models>
+When a segment provides two readings (`A: ... | B: ...`):
+- B is Cohere Transcribe 2.0 Nano (Encoder-Decoder): the **stronger primary reference** (~33% fewer word errors, 100% recall on English tech/finance terms, proper nouns, punctuation, and IT/EN code-switching). Give B higher weight by default.
+- A is Parakeet Ultra (FastConformer-TDT transducer): reliable secondary check for pacing and completeness; use A to recover words if B truncates, drops a clause, or repeats.
+Exception: if B is clearly an older monolingual model producing garbled gibberish on foreign words, trust A instead.
+</models>
 
-For EACH segment write the most likely version of what was actually said:
-- keep the language the meeting is held in; fix only obvious errors (garbled words, wrong language);
-- keep technical terms, names and numbers; do not invent, summarize or add content;
-- if the segment is noise or meaningless write exactly: [noise]
-Output: one line per segment, same order, format \"n. text\". Nothing else.
+<rules>
+1. Start from B as the baseline whenever B is fluent and coherent. Pull words from A only where A clearly fixes a drop, truncation, or mishearing in B.
+2. Preserve the speaker's actual language and intentional code-switching (both mid-sentence terms like Node.js, Copilot, API, container, ETF, spread, and full English sentences).
+3. Fix only clear ASR errors (misheard homophones, split/merged words, wrong-script drift such as random Cyrillic on silence). Never invent, paraphrase, summarize, or add content.
+4. Keep exact numbers, dates, acronyms, and names.
+5. If a segment is pure background noise, silence hallucination, or unintelligible gibberish, output exactly: [noise]
+6. Never copy speaker hint tags (`[mic]`, `[system]`) into your output.
+</rules>
+
+<examples>
+Input:
+1. A: Poi nel caso dato che in 9.js non c'e nessuna build da fare puoi modificare i fare dentro il container | B: Poi nel caso dato che in Node.js non c'e nessuna build da fare puoi modificare i file dentro il container
+2. A: di sicuro Copy lo dispone api quello si i token vengono pagati | B: di sicuro Copilot espone API, quello si. I token vengono pagati
+3. A: И кретичева. | B: 
+Output:
+1. Poi nel caso dato che in Node.js non c'è nessuna build da fare puoi modificare i file dentro il container
+2. Di sicuro Copilot espone API, quello sì. I token vengono pagati
+3. [noise]
+</examples>
+
+<output_format>
+Return only the cleaned lines, one per input segment in the exact same order, formatted as:
+n. text
+Do not include any reasoning, analysis, preamble, or text outside the numbered lines.
+</output_format>
 ";
 
 /// Writes the default prompt when the file is missing.
